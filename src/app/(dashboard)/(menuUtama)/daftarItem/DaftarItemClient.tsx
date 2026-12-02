@@ -9,13 +9,14 @@ import { useState } from 'react';
 import FormItem from './FormItem';
 import { SessionPayload } from "@/src/types/auth";
 import FormStock from "./FormStock";
+import FormHistoryHarga from "./FormHistoryHarga";
 
 interface DaftarItemClientProps {
     dataAwal: [];
     session: SessionPayload | null;
 }
 
-type ModalMode = 'add' | 'edit' | 'stock';
+type ModalMode = 'add' | 'edit' | 'stock' | 'history';
 
 export default function DaftarItemClient({ dataAwal, session }: DaftarItemClientProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -40,6 +41,12 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
         setIsModalOpen(true);
     }
 
+    const handleOpenHistoryModal = (item: DaftarItem) => {
+        setSelectedItem(item);
+        setModalMode('history');
+        setIsModalOpen(true);
+    }
+
     const handleCloseModal = () => {
         setSelectedItem(null);
         setIsModalOpen(false);
@@ -48,6 +55,8 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
     const modalTitle =
         modalMode === 'stock'
             ? "Kartu Stok"
+            : modalMode === 'history'
+            ? `History Harga${selectedItem ? ` - ${selectedItem.nama}` : ''}`
             : selectedItem
                 ? "Edit Data Harga"
                 : "Tambah Item Baru";
@@ -70,6 +79,7 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
                 dataAwal={dataAwal} 
                 onEdit={handleOpenEditModal}
                 onStock={handleOpenStockModal}
+                onHistory={handleOpenHistoryModal}
                 session={session}
             />
 
@@ -77,10 +87,14 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={modalTitle}
-                className={modalMode === 'stock' ? "max-w-[800px]" : "max-w-[500px]"}
+                className={modalMode === 'stock' || modalMode === 'history' ? "max-w-[800px]" : "max-w-[500px]"}
             >
                 {modalMode === 'stock' ? (
-                    <FormStock 
+                    <FormStock
+                        initialData={selectedItem}
+                    />
+                ) : modalMode === 'history' ? (
+                    <FormHistoryHarga
                         initialData={selectedItem}
                     />
                 ) : (

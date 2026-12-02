@@ -5,7 +5,7 @@ import { ItemService } from "@/src/features/menu/item/item.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarItem } from "@/src/types/menu";
-import { FileText, SquarePen, Trash2 } from "lucide-react";
+import { FileText, History, SquarePen, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -15,10 +15,11 @@ interface DaftarItemTableProps {
     dataAwal: DaftarItem[];
     onEdit: (item: DaftarItem) => void;
     onStock: (item: DaftarItem) => void;
+    onHistory: (item: DaftarItem) => void;
     session: SessionPayload | null;
 }
 
-export default function DaftarItemTable({ dataAwal, onEdit, onStock, session }: DaftarItemTableProps) {
+export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, session }: DaftarItemTableProps) {
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
     const isAdmin = session?.role === "Admin";
@@ -61,6 +62,17 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, session }: 
                         onClick={() => onStock(p)}
                     >
                         <FileText size={20}/>
+                    </button>
+                </div>
+                <div className="tooltip" data-tip="History Harga">
+                    <button
+                        className={cn(
+                            "p-1.5 rounded cursor-pointer",
+                            "hover:bg-base-300"
+                        )}
+                        onClick={() => onHistory(p)}
+                    >
+                        <History size={20}/>
                     </button>
                 </div>
                 <div className="tooltip" data-tip="Edit">
