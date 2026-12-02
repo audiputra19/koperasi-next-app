@@ -23,7 +23,6 @@ export interface GetStockItemResponse {
 }
 
 export interface HistoryHargaItem {
-    no_transaksi: string;
     tanggal: string;
     harga_beli: number;
     harga_jual: number | null;

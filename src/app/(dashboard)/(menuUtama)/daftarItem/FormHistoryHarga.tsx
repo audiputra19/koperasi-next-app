@@ -48,7 +48,6 @@ export default function FormHistoryHarga({ initialData }: FormHistoryHargaProps)
                 <table className="table table-sm table-pin-rows w-full">
                     <thead className="bg-base-200">
                         <tr>
-                            <th>No. Transaksi</th>
                             <th>Tanggal</th>
                             <th className="text-right">Harga Beli</th>
                             <th className="text-right">Harga Jual</th>
@@ -58,20 +57,19 @@ export default function FormHistoryHarga({ initialData }: FormHistoryHargaProps)
                     <tbody>
                         {isLoading ? (
                             <tr>
-                                <td colSpan={5} className="text-center py-6 text-gray-400">
+                                <td colSpan={4} className="text-center py-6 text-gray-400">
                                     Memuat data...
                                 </td>
                             </tr>
                         ) : data.length === 0 ? (
                             <tr>
-                                <td colSpan={5} className="text-center py-6 text-gray-400">
+                                <td colSpan={4} className="text-center py-6 text-gray-400">
                                     Belum ada history harga
                                 </td>
                             </tr>
                         ) : (
                             data.map((row, idx) => (
-                                <tr key={`${row.no_transaksi}-${idx}`}>
-                                    <td>{row.no_transaksi}</td>
+                                <tr key={idx}>
                                     <td>{formatTanggal(row.tanggal)}</td>
                                     <td className="text-right">{formatAngka(row.harga_beli)}</td>
                                     <td className="text-right">
