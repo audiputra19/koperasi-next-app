@@ -2,7 +2,7 @@
 
 import { useKasirStore } from "@/src/store/useKasirStore";
 import { addTransaksiKasir, editTransaksiKasir } from "@/src/features/penjualan/action";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KasirPayload, EditKasirPayload } from "@/src/types/penjualan";
 import { StrukData } from "@/src/types/struk";
@@ -32,7 +32,9 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
         resetKasir 
     } = useKasirStore();
 
-    const [isPending, startTransition] = useTransition();
+    const [isPending, setIsPending] = useState(false);
+    // kunci langsung (tanpa menunggu render) agar klik ganda tidak mengirim transaksi dua kali
+    const sedangKirim = useRef(false);
     // buat nentuin tombol mana yang lagi loading (Simpan vs Simpan & Cetak)
     const [aksiAktif, setAksiAktif] = useState<"simpan" | "cetak" | null>(null);
     const { showToast } = useToast();
@@ -71,6 +73,8 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
     };
 
     const handleBayar = async (cetak: boolean) => {
+        if (sedangKirim.current) return;
+
         if (!listPelanggan || !listPelanggan.kodePelanggan || !listPelanggan.namaPelanggan) {
             showToast("Pelanggan belum dipilih", "error");
             return;
@@ -106,9 +110,11 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
             dataPelanggan,
         };
 
+        sedangKirim.current = true;
+        setIsPending(true);
         setAksiAktif(cetak ? "cetak" : "simpan");
 
-        startTransition(async () => {
+        try {
             let result;
 
             if (isEditMode && idTransaksiEdit) {
@@ -132,11 +138,22 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
                 }
 
                 resetKasir();
-                router.push("/inputKasir");
-            }
 
+                if (isEditMode) {
+                    router.push("/inputKasir");
+                } else {
+                    // form langsung siap untuk pelanggan berikutnya, data item/pelanggan diperbarui di belakang
+                    router.refresh();
+                }
+            }
+        } catch (error) {
+            console.error("Simpan transaksi kasir gagal:", error);
+            showToast("Koneksi terputus, status transaksi belum pasti. Tekan Simpan lagi (tidak akan dobel).", "error");
+        } finally {
+            sedangKirim.current = false;
+            setIsPending(false);
             setAksiAktif(null);
-        });
+        }
     };
 
     return (

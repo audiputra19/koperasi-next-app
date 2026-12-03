@@ -11,12 +11,24 @@ import { jwtVerify, SignJWT } from "jose";
 import moment from "moment-timezone";
 import { revalidatePath } from "next/cache";
 
+// batas tunggu simpan transaksi, agar kasir tidak menunggu tanpa kepastian
+const KASIR_TIMEOUT_MS = 20000;
+
+function pesanGagalKasir(error: unknown) {
+    if ((error as { name?: string })?.name === "TimeoutError") {
+        // aman ditekan ulang: backend menolak transaksi yang sama disimpan dua kali
+        return "Server tidak merespons, status transaksi belum pasti. Tekan Simpan lagi (tidak akan dobel).";
+    }
+    return "Gagal terhubung ke server, transaksi belum tersimpan. Cek koneksi lalu tekan Simpan lagi.";
+}
+
 export async function addTransaksiKasir(
     payload: KasirPayload
 ): Promise<MenuState> {
     try {
         const response = await fetch(`${BASE_URL}/input-kasir`, {
             method: "POST",
+            signal: AbortSignal.timeout(KASIR_TIMEOUT_MS),
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -30,11 +42,10 @@ export async function addTransaksiKasir(
             return { error: result.message || "Gagal menyimpan transaksi ke server." };
         }
 
-        revalidatePath("/inputKasir");
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
         console.error("Add Transaksi Kasir Error:", error);
-        return { error: "Gagal terhubung ke server." };
+        return { error: pesanGagalKasir(error) };
     }
 }
 
@@ -44,6 +55,7 @@ export async function editTransaksiKasir(
     try {
         const response = await fetch(`${BASE_URL}/update-kasir`, {
             method: "POST",
+            signal: AbortSignal.timeout(KASIR_TIMEOUT_MS),
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -57,11 +69,10 @@ export async function editTransaksiKasir(
             return { error: result.message || "Gagal menyimpan transaksi ke server." };
         }
 
-        revalidatePath("/inputKasir");
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
         console.error("Edit Transaksi Kasir Error:", error);
-        return { error: "Gagal terhubung ke server." };
+        return { error: pesanGagalKasir(error) };
     }
 }
 const belanjaKey = new TextEncoder().encode(process.env.SESSION_SECRET);

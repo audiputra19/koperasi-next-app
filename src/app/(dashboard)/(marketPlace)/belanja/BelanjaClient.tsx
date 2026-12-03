@@ -189,7 +189,8 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 <button
                     className={cn(
                         "fixed bottom-[78px] right-4 z-30 flex items-center gap-2 rounded-full p-3.5",
-                        "bg-primary text-primary-content font-bold shadow-lg cursor-pointer hover:opacity-90",
+                        "bg-success text-success-content font-bold cursor-pointer hover:opacity-90",
+                        "border-2 border-white shadow-[0_6px_20px_rgba(0,0,0,0.35)]",
                         "sm:bottom-6 sm:right-6 sm:px-5 sm:py-3"
                     )}
                     onClick={() => setIsModalOpen(true)}

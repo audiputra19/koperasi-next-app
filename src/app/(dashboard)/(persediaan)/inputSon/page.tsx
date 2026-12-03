@@ -5,7 +5,7 @@ import { InputSonClient } from "./InputSonClient";
 
 export default async function InputSonPage() {
     const [itemData, session] = await Promise.all([
-        MenuService.getDaftarItems(),
+        MenuService.getDaftarItems(true),
         getSession(),
     ]);
 

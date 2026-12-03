@@ -5,7 +5,7 @@ import { getSession } from "@/src/lib/session";
 export default async function DaftarItemPage() {
     const session = await getSession();
     const [daftarItemRaw] = await Promise.all([
-        MenuService.getDaftarItems(),
+        MenuService.getDaftarItems(true),
     ]);
 
     return (

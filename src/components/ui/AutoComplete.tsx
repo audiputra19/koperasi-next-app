@@ -145,7 +145,8 @@ export function Autocomplete<T>({
             
             {!isLoading && isOpen && filteredOptions.length > 0 && (
                 <ul className="absolute z-50 w-full mt-1 bg-base-200 border border-base-300 rounded-lg max-h-60 overflow-y-auto shadow-lg divide-y divide-base-300">
-                    {filteredOptions.map((item, index) => {
+                    {/* render maksimal 100 baris agar tidak berat; ketik untuk mempersempit pencarian */}
+                    {filteredOptions.slice(0, 100).map((item, index) => {
                         // Gabungkan valueKey dan index agar Key dijamin unik
                         const uniqueKey = `${String(item[valueKey] ?? "")}-${index}`; 
                         

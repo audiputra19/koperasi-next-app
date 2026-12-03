@@ -15,10 +15,12 @@ export const MenuService = {
             cache: 'no-store'
         })
     },
-    getDaftarItems: async(): Promise<DaftarItem[]> => {
+    // sync = true: backend menyesuaikan stok dengan kartu stok dulu (berat, hanya untuk Daftar Item & SON)
+    getDaftarItems: async(sync?: boolean): Promise<DaftarItem[]> => {
         return apiFetch<DaftarItem[]>('/get-items', {
             method: 'POST',
-            cache: 'no-store'
+            cache: 'no-store',
+            body: JSON.stringify(sync ? { sync: true } : {}),
         })
     },
 }
