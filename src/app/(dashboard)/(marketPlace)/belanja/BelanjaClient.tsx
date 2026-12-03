@@ -5,7 +5,7 @@ import { cn } from "@/src/lib/cn";
 import { DaftarItem } from "@/src/types/menu";
 import { Package, PackageSearch, ShoppingCart } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DataPelanggan } from "@/src/types/belanja";
 import { useBelanjaStore } from "@/src/store/useBelanjaStore";
 import { SessionPayload } from "@/src/types/auth";
@@ -21,11 +21,27 @@ interface DaftarItemClientProps {
 export default function BelanjaClient({ dataAwal, session }: DaftarItemClientProps) {
     const [keyword, setKeyword] = useState<string>("");
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isSticky, setIsSticky] = useState(false);
+    const sentinelRef = useRef<HTMLDivElement>(null);
     const { listBarang, total, qrToken } = useBelanjaStore();
     const { showToast } = useToast();
 
     // keranjang disimpan di localStorage, tampilkan setelah di client saja
     const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+
+    // tandai search sedang menempel: sentinel di atasnya sudah lewat ke bawah navbar
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+        if (!sentinel) return;
+
+        const observer = new IntersectionObserver(
+            ([entry]) => setIsSticky(!entry.isIntersecting),
+            { rootMargin: "-62px 0px 0px 0px" }
+        );
+        observer.observe(sentinel);
+
+        return () => observer.disconnect();
+    }, []);
 
     const jumlahKeranjang = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
 
@@ -74,17 +90,29 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 </p>
             </div>
 
-            <div className="w-full max-w-md mt-4">
-                <Autocomplete
-                    options={dataAwal}
-                    placeholder="Ketik nama atau barcode item..."
-                    selectedValue={keyword}
-                    keepSelected
-                    valueKey="barcode"
-                    labelKey="nama"
-                    onSelect={(selected) => setKeyword(selected.nama)}
-                    onQueryChange={setKeyword}
-                />
+            {/* search menempel di bawah navbar (navbar ±57px, sm ke atas ±61px) saat di-scroll */}
+            <div ref={sentinelRef} className="h-px mt-[3px]" />
+            <div
+                className={cn(
+                    "sticky top-[56px] sm:top-[60px] z-30 -mx-5 px-5 py-3 border-b",
+                    "transition-[background-color,box-shadow,border-color] duration-300 ease-out",
+                    isSticky
+                        ? "bg-base-100/90 backdrop-blur-md shadow-md border-base-300"
+                        : "bg-base-200 shadow-none border-transparent"
+                )}
+            >
+                <div className="w-full max-w-md">
+                    <Autocomplete
+                        options={dataAwal}
+                        placeholder="Ketik nama atau barcode item..."
+                        selectedValue={keyword}
+                        keepSelected
+                        valueKey="barcode"
+                        labelKey="nama"
+                        onSelect={(selected) => setKeyword(selected.nama)}
+                        onQueryChange={setKeyword}
+                    />
+                </div>
             </div>
 
             {filteredItems.length === 0 ? (
@@ -94,7 +122,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 </div>
             ) : (
                 <div className={cn(
-                    "grid grid-cols-2 gap-3 mt-5 pb-24",
+                    "grid grid-cols-2 gap-3 mt-2 pb-24",
                     "md:grid-cols-3",
                     "lg:grid-cols-4 lg:gap-5"
                 )}>
@@ -160,15 +188,20 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
             {mounted && (jumlahKeranjang > 0 || qrToken) && (
                 <button
                     className={cn(
-                        "fixed bottom-24 right-5 z-30 flex items-center gap-2 rounded-full px-5 py-3",
+                        "fixed bottom-[78px] right-4 z-30 flex items-center gap-2 rounded-full p-3.5",
                         "bg-primary text-primary-content font-bold shadow-lg cursor-pointer hover:opacity-90",
-                        "md:bottom-8 md:right-8"
+                        "sm:bottom-6 sm:right-6 sm:px-5 sm:py-3"
                     )}
                     onClick={() => setIsModalOpen(true)}
                 >
-                    <ShoppingCart size={20} />
-                    <span>{jumlahKeranjang}</span>
-                    <span className="text-sm">· Rp {total.toLocaleString("id-ID")}</span>
+                    <span className="relative">
+                        <ShoppingCart size={22} />
+                        <span className="absolute -right-2.5 -top-2.5 min-w-5 h-5 px-1 rounded-full bg-error text-error-content text-[11px] leading-5 text-center sm:hidden">
+                            {jumlahKeranjang}
+                        </span>
+                    </span>
+                    <span className="hidden sm:inline">{jumlahKeranjang}</span>
+                    <span className="hidden sm:inline text-sm">· Rp {total.toLocaleString("id-ID")}</span>
                 </button>
             )}
 
