@@ -5,10 +5,13 @@ import { cn } from "@/src/lib/cn";
 import { DaftarItem } from "@/src/types/menu";
 import { Package, PackageSearch, ShoppingCart } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { DataPelanggan } from "@/src/types/belanja";
 import { useBelanjaStore } from "@/src/store/useBelanjaStore";
 import { SessionPayload } from "@/src/types/auth";
+import Modal from "@/src/components/ui/Modal";
+import { useToast } from "@/src/context/ToastContext";
+import FormKeranjang from "./FormKeranjang";
 
 interface DaftarItemClientProps {
     dataAwal: DaftarItem[];
@@ -17,6 +20,14 @@ interface DaftarItemClientProps {
 
 export default function BelanjaClient({ dataAwal, session }: DaftarItemClientProps) {
     const [keyword, setKeyword] = useState<string>("");
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const { listBarang, total, qrToken } = useBelanjaStore();
+    const { showToast } = useToast();
+
+    // keranjang disimpan di localStorage, tampilkan setelah di client saja
+    const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
+
+    const jumlahKeranjang = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
 
     const filteredItems = useMemo(() => {
         const q = keyword.trim().toLowerCase();
@@ -29,6 +40,12 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
     }, [dataAwal, keyword]);
 
     const handleCart = (p: DaftarItem) => {
+        const diKeranjang = listBarang.find((b) => b.kodeItem === p.kode)?.jumlah ?? 0;
+        if (diKeranjang >= Number(p.stok)) {
+            showToast(`Stok "${p.nama}" tidak mencukupi!`, "error");
+            return;
+        }
+
         const dataPelanggan: DataPelanggan = {
             kodePelanggan: String(session?.userId),
             namaPelanggan: String(session?.nama),
@@ -46,6 +63,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
 
         useBelanjaStore.getState().setListPelanggan(dataPelanggan);
         useBelanjaStore.getState().addBarang(dataBelanja);
+        showToast(`"${p.nama}" masuk keranjang`, "success");
     };
 
     return (
@@ -128,8 +146,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                                     <Button
                                         variant="primary"
                                         className="mt-auto w-full flex gap-2"
-                                        // disabled={harga <= 0}
-                                        disabled
+                                        disabled={harga <= 0}
                                         onClick={() => handleCart(item)}
                                     >
                                         <ShoppingCart size={18} /> Keranjang
@@ -140,6 +157,29 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                     })}
                 </div>
             )}
+
+            {mounted && (jumlahKeranjang > 0 || qrToken) && (
+                <button
+                    className={cn(
+                        "fixed bottom-24 right-5 z-30 flex items-center gap-2 rounded-full px-5 py-3",
+                        "bg-primary text-primary-content font-bold shadow-lg cursor-pointer hover:opacity-90",
+                        "md:bottom-8 md:right-8"
+                    )}
+                    onClick={() => setIsModalOpen(true)}
+                >
+                    <ShoppingCart size={20} />
+                    <span>{jumlahKeranjang}</span>
+                    <span className="text-sm">· Rp {total.toLocaleString("id-ID")}</span>
+                </button>
+            )}
+
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title={qrToken ? "QR Code Pembayaran" : "Keranjang"}
+            >
+                <FormKeranjang dataItem={dataAwal} onClose={() => setIsModalOpen(false)} />
+            </Modal>
         </div>
     );
 }

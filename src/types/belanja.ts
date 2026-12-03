@@ -25,3 +25,34 @@ export interface DaftarBelanja {
     metode: number;
     sumber: string;
 }
+
+export interface BelanjaQrPayload {
+    tipe: "belanja";
+    kodePelanggan: string;
+    tanggal: string;
+    items: [string, number][];
+}
+
+export interface BelanjaQrState {
+    error?: string;
+    token?: string;
+}
+
+export interface BelanjaStatusState {
+    error?: string;
+    status?: "menunggu" | "lunas" | "kadaluarsa";
+    idTransaksi?: string;
+}
+
+export interface BelanjaPreview {
+    token: string;
+    tanggal: string;
+    dataPelanggan: DataPelanggan;
+    dataKasir: DataBelanja[];
+    total: number;
+}
+
+export interface BelanjaPreviewState {
+    error?: string;
+    data?: BelanjaPreview;
+}

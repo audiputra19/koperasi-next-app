@@ -8,11 +8,14 @@ interface BelanjaState {
     listBarang: DataBelanja[];
     dateKasir: string;
     total: number;
+    qrToken: string | null;
 
     setListPelanggan: (pelanggan: DataPelanggan) => void;
     addBarang: (barangBaru: Omit<DataBelanja, "jumlah">) => void; 
     updateQtyBarang: (kodeItem: string, jumlahBaru: number) => void;
     removeBarang: (kodeItem: string) => void;
+    setQrToken: (token: string | null) => void;
+    resetBelanja: () => void;
 }
 
 export const useBelanjaStore = create<BelanjaState>() (
@@ -20,6 +23,7 @@ export const useBelanjaStore = create<BelanjaState>() (
         (set) => ({
             listPelanggan: null,
             listBarang: [],
+            qrToken: null,
             total: 0,
             dateKasir: moment().tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss"),
 
@@ -38,7 +42,7 @@ export const useBelanjaStore = create<BelanjaState>() (
                 }
 
                 const newTotal = updatedList.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
-                return { listBarang: updatedList, total: newTotal };
+                return { listBarang: updatedList, total: newTotal, qrToken: null };
             }),
 
             updateQtyBarang: (kodeItem, jumlahBaru) => set((state) => {
@@ -46,13 +50,23 @@ export const useBelanjaStore = create<BelanjaState>() (
                     b.kodeItem === kodeItem ? { ...b, jumlah: Math.max(1, jumlahBaru) } : b
                 );
                 const newTotal = updatedList.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
-                return { listBarang: updatedList, total: newTotal };
+                return { listBarang: updatedList, total: newTotal, qrToken: null };
             }),
 
             removeBarang: (kodeItem) => set((state) => {
                 const updatedList = state.listBarang.filter((b) => b.kodeItem !== kodeItem);
                 const newTotal = updatedList.reduce((sum, item) => sum + (item.harga * item.jumlah), 0);
-                return { listBarang: updatedList, total: newTotal };
+                return { listBarang: updatedList, total: newTotal, qrToken: null };
+            }),
+
+            setQrToken: (token) => set({ qrToken: token }),
+
+            resetBelanja: () => set({
+                listPelanggan: null,
+                listBarang: [],
+                total: 0,
+                qrToken: null,
+                dateKasir: moment().tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")
             }),
         }),
         {
