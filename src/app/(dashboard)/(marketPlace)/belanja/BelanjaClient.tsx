@@ -63,7 +63,6 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
 
         useBelanjaStore.getState().setListPelanggan(dataPelanggan);
         useBelanjaStore.getState().addBarang(dataBelanja);
-        showToast(`"${p.nama}" masuk keranjang`, "success");
     };
 
     return (
