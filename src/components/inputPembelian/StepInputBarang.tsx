@@ -59,9 +59,9 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
 
     return (
         <>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
-                {/* Kiri: pencarian + daftar barang */}
-                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:col-span-2">
+            <div className="space-y-4">
+                {/* Atas: pencarian + daftar barang (lebar penuh) */}
+                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex min-w-0 items-center gap-3">
                             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -115,17 +115,18 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                         ) : (
                             <div className="divide-y divide-base-200 max-h-[55vh] overflow-y-auto">
                                 {listBarang.map((item) => (
-                                    <div key={item.kodeItem} className="space-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5">
-                                        <div className="flex items-start gap-3">
-                                            <div className="min-w-0 flex-1">
+                                    <div key={item.kodeItem} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5 xl:flex-nowrap xl:gap-4">
+                                        {/* HP: nama + subtotal + hapus di baris 1, harga/qty/exp di baris 2. Layar besar: satu baris */}
+                                        <div className="contents">
+                                            <div className="order-1 min-w-0 flex-1 xl:min-w-[160px]">
                                                 <div className="truncate text-sm font-medium">{item.namaItem}</div>
                                                 <div className="truncate font-mono text-[11px] text-base-content/50">{item.barcode}</div>
                                             </div>
-                                            <div className="shrink-0 text-right">
+                                            <div className="order-2 shrink-0 text-right xl:order-3 xl:min-w-[120px]">
                                                 <div className="text-[10px] font-semibold uppercase tracking-wide text-base-content/50">Subtotal</div>
                                                 <div className="text-sm font-bold whitespace-nowrap">Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}</div>
                                             </div>
-                                            <div className="tooltip tooltip-left" data-tip="Hapus">
+                                            <div className="tooltip tooltip-left order-3 xl:order-4" data-tip="Hapus">
                                                 <button
                                                     onClick={() => removeBarang(item.kodeItem)}
                                                     className={cn(
@@ -138,7 +139,7 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                                             </div>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="order-4 flex w-full flex-wrap items-center gap-2 xl:order-2 xl:w-auto xl:shrink-0 xl:flex-nowrap">
                                             {/* Harga beli + edit harga */}
                                             <button
                                                 type="button"
@@ -205,9 +206,9 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                     </div>
                 </div>
 
-                {/* Kanan: ringkasan, selalu terlihat */}
-                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:sticky lg:top-[80px]">
-                    <div className="flex items-center gap-3 rounded-xl bg-base-200 p-3">
+                {/* Bawah: ringkasan + lanjut pembayaran */}
+                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 md:grid-cols-2 xl:flex xl:items-center">
+                    <div className="flex items-center gap-3 rounded-xl bg-base-200 p-3 xl:min-w-0 xl:flex-1">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 text-sm font-bold text-primary-content">
                             {listSupplier?.namaSupplier ? String(listSupplier.namaSupplier).charAt(0).toUpperCase() : <Truck size={16} />}
                         </span>
@@ -223,7 +224,7 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                         </button>
                     </div>
 
-                    <div className="space-y-2 text-sm">
+                    <div className="space-y-2 text-sm xl:w-[150px] xl:shrink-0">
                         <div className="flex justify-between text-base-content/70">
                             <span>Jenis barang</span>
                             <span className="font-semibold text-base-content">{listBarang.length}</span>
@@ -235,12 +236,12 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                     </div>
 
                     {/* Navigasi & Total Finansial */}
-                    <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                    <div className="min-w-0 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25 xl:w-[240px] xl:shrink-0">
                         <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Pembelian</span>
                         <span className="block truncate text-3xl font-black tracking-tight">Rp {totalHarga.toLocaleString("id-ID")}</span>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 xl:w-[280px] xl:shrink-0">
                         <Button
                             variant="outline"
                             onClick={prevStep}
