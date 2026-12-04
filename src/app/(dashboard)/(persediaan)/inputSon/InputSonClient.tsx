@@ -196,9 +196,9 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
-                {/* Kiri: pencarian + daftar item */}
-                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:col-span-2">
+            <div className="space-y-4">
+                {/* Atas: pencarian + daftar item (lebar penuh) */}
+                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4">
                     <div className="w-full space-y-1.5">
                         <label className="text-sm font-medium text-base-content/60 block">Cari Item</label>
                         <Autocomplete
@@ -237,15 +237,29 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                                 {itemList.map((item) => {
                                     const difference = item.physicalStock - item.systemStock;
                                     return (
-                                        <div key={item.itemCode} className="space-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5">
-                                            <div className="flex items-start gap-3">
-                                                <div className="min-w-0 flex-1">
+                                        <div key={item.itemCode} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5 xl:flex-nowrap xl:gap-4">
+                                            {/* HP: nama + selisih + hapus di baris 1, sistem/fisik di baris 2. Layar besar: satu baris */}
+                                            <div className="contents">
+                                                <div className="order-1 min-w-0 flex-1 xl:min-w-[160px]">
                                                     <div className="truncate text-sm font-medium">{item.itemName}</div>
                                                     <div className="truncate font-mono text-[11px] text-base-content/50">
                                                         {item.barcode}{item.unit ? ` · ${item.unit}` : ""}
                                                     </div>
                                                 </div>
-                                                <div className="tooltip tooltip-left" data-tip="Hapus">
+
+                                                {/* Selisih */}
+                                                <div className="order-2 shrink-0 text-right xl:order-3 xl:min-w-[110px]">
+                                                    <span className={cn(
+                                                        "inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold",
+                                                        difference > 0 && "bg-primary/10 text-primary",
+                                                        difference < 0 && "bg-error/10 text-error",
+                                                        difference === 0 && "bg-base-200 text-base-content/50"
+                                                    )}>
+                                                        {difference === 0 ? "Sesuai" : `Selisih ${difference > 0 ? `+${difference}` : difference}`}
+                                                    </span>
+                                                </div>
+
+                                                <div className="tooltip tooltip-left order-3 xl:order-4" data-tip="Hapus">
                                                     <button
                                                         onClick={() => removeItem(item.itemCode)}
                                                         className={cn(
@@ -258,7 +272,7 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                                                 </div>
                                             </div>
 
-                                            <div className="flex flex-wrap items-center gap-2">
+                                            <div className="order-4 flex w-full flex-wrap items-center gap-2 xl:order-2 xl:w-auto xl:shrink-0 xl:flex-nowrap">
                                                 {/* Stok sistem */}
                                                 <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-300 px-3 text-xs text-base-content/60">
                                                     Sistem <b className="text-base-content">{item.systemStock}</b>
@@ -304,16 +318,6 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                                                         </button>
                                                     </div>
                                                 </div>
-
-                                                {/* Selisih */}
-                                                <span className={cn(
-                                                    "ml-auto inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold",
-                                                    difference > 0 && "bg-primary/10 text-primary",
-                                                    difference < 0 && "bg-error/10 text-error",
-                                                    difference === 0 && "bg-base-200 text-base-content/50"
-                                                )}>
-                                                    {difference === 0 ? "Sesuai" : `Selisih ${difference > 0 ? `+${difference}` : difference}`}
-                                                </span>
                                             </div>
                                         </div>
                                     );
@@ -323,35 +327,34 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                     </div>
                 </div>
 
-                {/* Kanan: ringkasan, selalu terlihat */}
-                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:sticky lg:top-[80px]">
-                    <div className="space-y-2 text-sm">
-                        <div className="flex justify-between text-base-content/70">
-                            <span>Stok sesuai</span>
-                            <span className="font-semibold text-base-content">{jumlahSesuai}</span>
-                        </div>
-                        <div className="flex justify-between text-base-content/70">
-                            <span>Stok lebih</span>
-                            <span className="font-semibold text-base-content">{jumlahLebih}</span>
-                        </div>
-                        <div className="flex justify-between text-base-content/70">
-                            <span>Stok kurang</span>
-                            <span className="font-semibold text-base-content">{jumlahKurang}</span>
-                        </div>
-                        <div className="flex justify-between border-t border-base-200 pt-2 text-base-content/70">
-                            <span>Total selisih qty</span>
-                            <span className="font-semibold text-base-content">
-                                {totalSelisih > 0 ? `+${totalSelisih}` : totalSelisih}
-                            </span>
-                        </div>
+                {/* Bawah: ringkasan + simpan */}
+                <div className="grid grid-cols-1 gap-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 md:grid-cols-2 xl:flex xl:items-center">
+                    <div className="grid grid-cols-3 gap-2 xl:min-w-0 xl:flex-1">
+                        {[
+                            { label: "Sesuai", nilai: jumlahSesuai },
+                            { label: "Lebih", nilai: jumlahLebih },
+                            { label: "Kurang", nilai: jumlahKurang },
+                        ].map((s) => (
+                            <div key={s.label} className="min-w-0 rounded-xl bg-base-200 px-3 py-2">
+                                <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-base-content/50">{s.label}</div>
+                                <div className="text-lg font-bold">{s.nilai}</div>
+                            </div>
+                        ))}
                     </div>
 
-                    <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                    <div className="flex items-center justify-between gap-2 text-sm text-base-content/70 xl:w-[150px] xl:shrink-0 xl:flex-col xl:items-start xl:gap-0.5">
+                        <span>Total selisih qty</span>
+                        <span className="text-lg font-bold text-base-content">
+                            {totalSelisih > 0 ? `+${totalSelisih}` : totalSelisih}
+                        </span>
+                    </div>
+
+                    <div className="min-w-0 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25 xl:w-[200px] xl:shrink-0">
                         <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Item</span>
                         <span className="block truncate text-3xl font-black tracking-tight">{itemList.length}</span>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 xl:w-[260px] xl:shrink-0">
                         <Button
                             variant="outline"
                             onClick={resetSon}

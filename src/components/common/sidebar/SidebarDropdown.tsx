@@ -44,19 +44,25 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                     onClick={() => !isCollapsed && setIsOpen(!isOpen)}
                     disabled={isCollapsed}
                     className={clsx(
-                        "group w-full flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors",
+                        "group relative w-full flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors",
                         isChildActive && !isDropdownOpen
-                            ? "bg-primary/10 text-primary"
+                            ? "bg-linear-to-r from-primary/15 to-primary/5 text-primary"
                             : isChildActive
                                 ? "text-primary hover:bg-base-200"
                                 : "text-base-content/80 hover:bg-base-200 hover:text-base-content"
                     )}
                 >
+                    {/* garis penanda menu aktif di tepi kiri sidebar */}
                     <span className={clsx(
-                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                        "absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-linear-to-b from-primary to-blue-400 transition-opacity duration-300",
+                        isChildActive ? "opacity-100" : "opacity-0"
+                    )} />
+
+                    <span className={clsx(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
                         isChildActive
                             ? "bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
-                            : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary"
+                            : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105"
                     )}>
                         {item.icon}
                     </span>
@@ -93,7 +99,8 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
 
             <div
                 className={clsx(
-                    "ml-[26px] border-l-2 border-base-300 pl-3 space-y-0.5 transition-all duration-300 overflow-hidden",
+                    "ml-[26px] border-l-2 pl-3 space-y-0.5 transition-all duration-300 overflow-hidden",
+                    isChildActive ? "border-primary/25" : "border-base-300",
                     isDropdownOpen ? 'max-h-40 opacity-100 py-1 mt-0.5 visible' : 'max-h-0 opacity-0 py-0 invisible'
                 )}
             >
@@ -112,7 +119,7 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                             className={clsx(
                                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors",
                                 isSubActive
-                                    ? "bg-primary/10 text-primary font-semibold"
+                                    ? "bg-linear-to-r from-primary/15 to-primary/5 text-primary font-semibold"
                                     : "font-medium text-base-content/60 hover:bg-base-200 hover:text-base-content"
                             )}
                         >

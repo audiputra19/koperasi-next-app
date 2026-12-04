@@ -10,7 +10,7 @@ import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sid
 import { ChevronDown, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
-import { useActionState, useState } from "react";
+import { Fragment, useActionState, useState } from "react";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
 
@@ -110,6 +110,17 @@ export default function Sidebar({ session }: SidebarProps) {
 
     const tampilCollapsed = isCollapsed && !isMobileOpen;
 
+    // pengelompokan menu (label di atas tiap grup), mengikuti id menuData
+    const grupMenu: Record<string, string> = {
+        "1": "Utama",
+        "2": "Data Master",
+        "3": "Data Master",
+        "4": "Transaksi",
+        "5": "Transaksi",
+        "6": "Lainnya",
+        "7": "Lainnya",
+    };
+
     return (
         <>
             {isMobileOpen && (
@@ -120,7 +131,7 @@ export default function Sidebar({ session }: SidebarProps) {
             )}
             <aside
                 className={cn(
-                    "bg-base-100 border-r border-base-300 transition-all duration-300 z-50 hidden md:flex md:flex-col md:sticky top-0",
+                    "bg-base-100 bg-linear-to-b from-base-100 from-60% to-primary/5 border-r border-base-300 transition-all duration-300 z-50 hidden md:flex md:flex-col md:sticky top-0",
                     isCollapsed ? 'sm:w-[78px]' : 'sm:w-[240px]',
 
                     // Mobile
@@ -131,7 +142,7 @@ export default function Sidebar({ session }: SidebarProps) {
                 {/* posisi logo & tombol tetap; saat diciutkan hanya memudar/bergeser halus (tanpa lompat layout) */}
                 <div className={cn(
                     "relative mx-3 mt-3 h-[55px] shrink-0 overflow-hidden rounded-xl transition-colors duration-300 ease-in-out",
-                    tampilCollapsed ? "bg-transparent" : "bg-base-200/60"
+                    tampilCollapsed ? "bg-transparent" : "bg-linear-to-br from-primary/10 to-blue-400/5 ring-1 ring-inset ring-primary/10"
                 )}>
                     <div
                         className={cn(
@@ -141,7 +152,7 @@ export default function Sidebar({ session }: SidebarProps) {
                                 : "opacity-100 duration-300 delay-100"
                         )}
                     >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-base-100 shadow-sm ring-1 ring-base-300">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-base-100 shadow-sm shadow-primary/10 ring-1 ring-primary/20">
                             <Image
                                 src={logo}
                                 alt="Login Image"
@@ -152,7 +163,7 @@ export default function Sidebar({ session }: SidebarProps) {
                             />
                         </span>
                         <div className="leading-tight">
-                            <h1 className="font-black text-lg whitespace-nowrap text-primary">Kopsa</h1>
+                            <h1 className="font-black text-lg whitespace-nowrap bg-linear-to-r from-primary to-blue-400 bg-clip-text text-transparent">Kopsa</h1>
                             <p className="text-[10px] font-semibold tracking-wide text-base-content/50 whitespace-nowrap">Koperasi Karyawan</p>
                         </div>
                     </div>
@@ -179,19 +190,34 @@ export default function Sidebar({ session }: SidebarProps) {
                     </button>
                 </div>
 
-                <p className={cn(
-                    "mx-3 mt-5 mb-1.5 px-[11px] h-4 overflow-hidden text-[10px] font-bold uppercase tracking-widest text-base-content/40 whitespace-nowrap transition-opacity ease-in-out",
-                    tampilCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100"
-                )}>
-                    Menu
-                </p>
+                {/* px (bukan mx) agar garis penanda menu aktif di tepi kiri tidak terpotong overflow */}
+                <div className="mt-4 px-3 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3">
+                    {visibleMenu.map((item, idx) => {
+                        const grup = grupMenu[item.id] ?? "Menu";
+                        const tampilLabel = idx === 0 || (grupMenu[visibleMenu[idx - 1].id] ?? "Menu") !== grup;
 
-                <div className="mx-3 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3">
-                    {visibleMenu.map((item) => {
-                        if ('subMenu' in item && item.subMenu && item.subMenu.length > 0) {
-                            return <SidebarDropdown key={item.id} item={item as MenuItemWithDropdown} isCollapsed={isCollapsed} />;
-                        }
-                        return <SidebarLink key={item.id} item={item as MenuItem} isCollapsed={isCollapsed} />
+                        return (
+                            <Fragment key={item.id}>
+                                {tampilLabel && (
+                                    // saat diciutkan label memudar, diganti garis pendek di tengah ikon
+                                    <div className={cn("relative h-4 overflow-hidden mb-1.5", idx === 0 ? "mt-0" : "mt-4")}>
+                                        <span className={cn(
+                                            "absolute inset-y-0 left-[11px] text-[10px] font-bold uppercase tracking-widest text-base-content/40 whitespace-nowrap transition-opacity ease-in-out",
+                                            tampilCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100"
+                                        )}>
+                                            {grup}
+                                        </span>
+                                        <span className={cn(
+                                            "absolute left-[19px] top-1/2 h-px w-4 bg-base-300 transition-opacity ease-in-out",
+                                            tampilCollapsed ? "opacity-100 duration-300 delay-100" : "opacity-0 duration-150"
+                                        )} />
+                                    </div>
+                                )}
+                                {'subMenu' in item && item.subMenu && item.subMenu.length > 0
+                                    ? <SidebarDropdown item={item as MenuItemWithDropdown} isCollapsed={isCollapsed} />
+                                    : <SidebarLink item={item as MenuItem} isCollapsed={isCollapsed} />}
+                            </Fragment>
+                        );
                     })}
                 </div>
 
