@@ -31,7 +31,7 @@ function sisaWaktu(tanggalSelesai: string) {
 
 export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelanggan, onSuccess }: KartuPreOrderProps) {
     const router = useRouter();
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
     const [qty, setQty] = useState<Record<string, number>>(() =>
         Object.fromEntries((pesananAktif?.items ?? []).map((item) => [item.kodeItem, item.jumlah]))
     );
@@ -60,7 +60,7 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelangga
     const jalankan = async (jenis: "kirim" | "batal") => {
         if (prosesRef.current) return;
 
-        if (jenis === "batal" && (!pesananAktif || !window.confirm(`Batalkan pesanan ${pesananAktif.noPesanan}?`))) {
+        if (jenis === "batal" && (!pesananAktif || !(await konfirmasi({ judul: "Batalkan Pesanan", pesan: `Pesanan ${pesananAktif.noPesanan} akan dibatalkan.`, teksYa: "Batalkan", teksBatal: "Kembali", bahaya: true })))) {
             return;
         }
         if (jenis === "kirim" && jumlahDipilih === 0) {

@@ -1,10 +1,11 @@
 import logo from '@/public/images/koperasi-logo.jpg';
+import { ChartColumnBig, Package, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 
 const poin = [
-    { judul: "Kasir & pesanan", ket: "Penjualan anggota, order belanja, dan pre order." },
-    { judul: "Persediaan", ket: "Pembelian, stock opname, dan kartu stok barang." },
-    { judul: "Laporan", ket: "Rekap penjualan, rugi laba, dan laporan kasir." },
+    { ikon: ShoppingCart, judul: "Kasir & pesanan", ket: "Penjualan anggota, order belanja, dan pre order." },
+    { ikon: Package, judul: "Persediaan", ket: "Pembelian, stock opname, dan kartu stok barang." },
+    { ikon: ChartColumnBig, judul: "Laporan", ket: "Rekap penjualan, rugi laba, dan laporan kasir." },
 ];
 
 export default function LoginBrand() {
@@ -39,16 +40,16 @@ export default function LoginBrand() {
                     Belanja, stok, dan laporan koperasi tercatat rapi.
                 </h2>
                 <p className="mt-3 text-sm text-white/75 xl:text-base">
-                    Untuk pengurus, kasir, dan anggota Koperasi Karyawan.
+                    Pencatatan transaksi, persediaan, dan pelaporan koperasi dalam satu sistem terintegrasi.
                 </p>
             </div>
 
-            {/* poin bernomor */}
-            <ol className="mt-10 max-w-[300px] xl:max-w-[340px]">
-                {poin.map((p, i) => (
-                    <li key={p.judul} className="flex gap-4 border-t border-white/15 py-3.5">
-                        <span className="w-6 shrink-0 text-xs font-semibold tabular-nums text-white/50">
-                            {String(i + 1).padStart(2, "0")}
+            {/* poin dengan ikon */}
+            <ul className="mt-10 max-w-[300px] xl:max-w-[340px]">
+                {poin.map((p) => (
+                    <li key={p.judul} className="flex items-start gap-3.5 border-t border-white/15 py-3.5">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-inset ring-white/15">
+                            <p.ikon size={16} />
                         </span>
                         <div className="min-w-0">
                             <p className="text-sm font-semibold">{p.judul}</p>
@@ -56,7 +57,7 @@ export default function LoginBrand() {
                         </div>
                     </li>
                 ))}
-            </ol>
+            </ul>
             </div>
         </div>
     )

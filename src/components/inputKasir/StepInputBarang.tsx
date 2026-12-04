@@ -44,9 +44,10 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
     const totalQty = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
 
     return (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_360px]">
+            {/* kartu kanan lebar tetap: 300px di laptop (≤1535px, agar daftar barang tetap 1 baris), 360px di layar besar (≥1536px) */}
             {/* Kiri: pencarian + daftar barang */}
-            <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:col-span-2">
+            <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4">
                 <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <ScanBarcode size={20} />
@@ -73,8 +74,9 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                     </p>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-base-300">
-                    <div className="hidden grid-cols-[1fr_110px_130px_120px_44px] items-center gap-3 bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60 sm:grid">
+                {/* @container: tata letak baris mengikuti lebar kartu (bukan layar), agar tidak terjepit di laptop kecil */}
+                <div className="@container overflow-hidden rounded-xl border border-base-300">
+                    <div className="hidden grid-cols-[minmax(0,1fr)_100px_120px_110px_40px] items-center gap-3 bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60 @[600px]:grid">
                         <span>Barang</span>
                         <span className="text-right">Harga</span>
                         <span className="text-center">Jumlah</span>
@@ -98,31 +100,31 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                                 <div
                                     key={item.kodeItem}
                                     className={cn(
-                                        "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors sm:grid-cols-[1fr_110px_130px_120px_44px]",
-                                        kurang
-                                            ? "bg-error/5 shadow-[inset_3px_0_0_var(--color-error)] hover:bg-error/10"
-                                            : "hover:bg-primary/5"
+                                        "grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors @[600px]:grid-cols-[minmax(0,1fr)_100px_120px_110px_40px]",
+                                        "hover:bg-primary/5",
+                                        // aksen tipis di tepi kiri sebagai penanda stok kurang (tanpa latar merah)
+                                        kurang && "shadow-[inset_2px_0_0_var(--color-error)]"
                                     )}
                                 >
                                     <div className="min-w-0">
-                                        <div className={cn("truncate text-sm font-medium", kurang && "text-error")}>{item.namaItem}</div>
+                                        <div className="truncate text-sm font-medium">{item.namaItem}</div>
                                         <div className="truncate font-mono text-[11px] text-base-content/50">
                                             {item.barcode}
-                                            <span className="font-sans sm:hidden"> · Rp {item.harga.toLocaleString("id-ID")}</span>
+                                            <span className="font-sans @[600px]:hidden"> · Rp {item.harga.toLocaleString("id-ID")}</span>
                                         </div>
                                         {kurang ? (
                                             <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-error/10 px-2 py-0.5 text-[11px] font-semibold text-error">
+                                                <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-error/10 px-1.5 py-0.5 text-[11px] font-semibold text-error">
                                                     <PackageX size={12} />
-                                                    {stok <= 0 ? "Stok habis" : `Stok kurang · sisa ${stok.toLocaleString("id-ID")}`}
+                                                    {stok <= 0 ? "Stok habis" : `Sisa ${stok.toLocaleString("id-ID")} ${item.satuan}`}
                                                 </span>
                                                 {!isEditMode && (
                                                     <button
                                                         type="button"
                                                         onClick={() => setKodeEditStok(item.kodeItem)}
-                                                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-primary/30 px-2 py-0.5 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                                                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-content cursor-pointer"
                                                     >
-                                                        <PencilLine size={12} /> Edit Stok
+                                                        <PencilLine size={12} /> Edit stok
                                                     </button>
                                                 )}
                                             </div>
@@ -132,12 +134,12 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                                             </div>
                                         )}
                                     </div>
-                                    <div className="hidden text-right text-sm text-base-content/70 whitespace-nowrap sm:block">
+                                    <div className="hidden text-right text-sm text-base-content/70 whitespace-nowrap @[600px]:block">
                                         Rp {item.harga.toLocaleString("id-ID")}
                                     </div>
 
                                     {/* Edit Kuantitas/Jumlah */}
-                                    <div className="col-start-1 row-start-2 flex items-center justify-start sm:col-start-auto sm:row-start-auto sm:justify-center">
+                                    <div className="col-start-1 row-start-2 flex items-center justify-start @[600px]:col-start-auto @[600px]:row-start-auto @[600px]:justify-center">
                                         <div className="flex items-center gap-0.5 rounded-full bg-base-200 p-0.5">
                                             <button
                                                 onClick={() => updateQtyBarang(item.kodeItem, item.jumlah - 1)}
@@ -174,10 +176,10 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                                         </div>
                                     </div>
 
-                                    <div className="col-start-2 row-start-1 text-right text-sm font-bold whitespace-nowrap sm:col-start-auto sm:row-start-auto">
+                                    <div className="col-start-2 row-start-1 text-right text-sm font-bold whitespace-nowrap @[600px]:col-start-auto @[600px]:row-start-auto">
                                         Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}
                                     </div>
-                                    <div className="col-start-2 row-start-2 flex justify-end sm:col-start-auto sm:row-start-auto sm:justify-center">
+                                    <div className="col-start-2 row-start-2 flex justify-end @[600px]:col-start-auto @[600px]:row-start-auto @[600px]:justify-center">
                                         <div className="tooltip tooltip-left" data-tip="Hapus">
                                             <button
                                                 onClick={() => removeBarang(item.kodeItem)}
@@ -199,9 +201,9 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
             </div>
 
             {/* Kanan: ringkasan, selalu terlihat */}
-            <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:sticky lg:top-[80px]">
-                <div className="flex items-center gap-3 rounded-xl bg-base-200 p-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 text-sm font-bold text-primary-content">
+            <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm space-y-3 lg:sticky lg:top-[80px] 2xl:space-y-4 2xl:p-5">
+                <div className="flex items-center gap-2.5 rounded-xl bg-base-200 p-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 text-sm font-bold text-primary-content">
                         {listPelanggan?.namaPelanggan ? String(listPelanggan.namaPelanggan).charAt(0).toUpperCase() : <UserRound size={16} />}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -216,7 +218,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                     </button>
                 </div>
 
-                <div className="space-y-2 text-sm">
+                <div className="space-y-1.5 px-1 text-sm">
                     <div className="flex justify-between text-base-content/70">
                         <span>Jenis barang</span>
                         <span className="font-semibold text-base-content">{listBarang.length}</span>
@@ -228,22 +230,20 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                 </div>
 
                 {/* Navigasi & Total Finansial */}
-                <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 px-4 py-3 text-primary-content shadow-md shadow-primary/25 2xl:py-4">
                     <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Tagihan</span>
-                    <span className="block break-words text-3xl font-black leading-tight tracking-tight">Rp {totalHarga.toLocaleString("id-ID")}</span>
+                    <span className="block break-words text-2xl font-black leading-tight tracking-tight 2xl:text-3xl">Rp {totalHarga.toLocaleString("id-ID")}</span>
                 </div>
 
                 {jumlahStokKurang > 0 && (
-                    <div className="flex gap-2.5 rounded-xl border border-error/30 bg-error/5 p-3 text-xs">
-                        <TriangleAlert size={18} className="shrink-0 text-error" />
-                        <div className="min-w-0 space-y-0.5">
-                            <div className="font-semibold text-error">{jumlahStokKurang} barang stoknya tidak cukup</div>
-                            <div className="text-base-content/70">
-                                {isEditMode
-                                    ? "Kurangi jumlah atau hapus barang yang ditandai merah. Kalau barangnya baru masuk, buat transaksi penjualan baru."
-                                    : "Klik Edit Stok kalau stok fisik ada, atau kurangi jumlah / hapus barang yang ditandai merah."}
-                            </div>
-                        </div>
+                    <div className="flex items-center gap-2.5 rounded-xl bg-error/5 px-3 py-2.5 text-xs ring-1 ring-inset ring-error/15">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-error/10 text-error">
+                            <TriangleAlert size={15} />
+                        </span>
+                        <span className="min-w-0">
+                            <b className="text-error">{jumlahStokKurang} barang</b>
+                            <span className="text-base-content/70"> stoknya tidak cukup</span>
+                        </span>
                     </div>
                 )}
 
@@ -251,7 +251,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                     <Button
                         variant="outline"
                         onClick={prevStep}
-                        className="rounded-xl h-11"
+                        className="rounded-xl h-10 2xl:h-11"
                         aria-label="Kembali"
                     >
                         <ArrowLeft size={18} />
@@ -260,7 +260,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                         variant="primary"
                         onClick={nextStep}
                         disabled={listBarang.length === 0 || jumlahStokKurang > 0}
-                        className="flex-1 flex gap-2 rounded-xl h-11 disabled:bg-base-300"
+                        className="flex-1 flex gap-1.5 rounded-xl h-10 px-3 text-sm whitespace-nowrap disabled:bg-base-300 2xl:h-11"
                     >
                         Lanjut ke Pembayaran <ArrowRight size={18} />
                     </Button>

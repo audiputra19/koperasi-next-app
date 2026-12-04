@@ -24,13 +24,13 @@ export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaP
     const [metode, setMetode] = useState("2");
     const [proses, setProses] = useState<"acc" | "batal" | null>(null);
     const prosesRef = useRef(false);
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
     const bisaDiproses = order.status === "menunggu";
 
     const jalankan = async (jenis: "acc" | "batal") => {
         if (prosesRef.current) return;
 
-        if (jenis === "batal" && !window.confirm(`Batalkan order ${order.noOrder} atas nama ${order.namaPelanggan}?`)) {
+        if (jenis === "batal" && !(await konfirmasi({ judul: "Batalkan Order", pesan: `Order ${order.noOrder} atas nama ${order.namaPelanggan} akan dibatalkan.`, teksYa: "Batalkan", teksBatal: "Kembali", bahaya: true }))) {
             return;
         }
 

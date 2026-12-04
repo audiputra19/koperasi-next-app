@@ -1,6 +1,7 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
+import { useToast } from "@/src/context/ToastContext";
 import { ItemService } from "@/src/features/menu/item/item.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
@@ -22,6 +23,7 @@ interface DaftarItemTableProps {
 
 export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, session, tombolAtas }: DaftarItemTableProps) {
     const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
     // kode item yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
@@ -30,7 +32,7 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
     const canEdit = isAdmin || isKasir;
 
     const handleDelete = async (kode: string) => {
-        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus item ini?`);
+        const confirmed = await konfirmasi({ judul: "Hapus Item", pesan: "Item ini akan dihapus. Tindakan ini tidak bisa dibatalkan.", teksYa: "Hapus", bahaya: true });
         if (!confirmed) return;
 
         try {
@@ -41,12 +43,12 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
             setIdDihapus((prev) => [...prev, kode]);
             router.refresh();
 
-            alert(res?.message || "Data item berhasil dihapus.");
+            showToast(res?.message || "Data item berhasil dihapus.", "success");
 
             // alert("Data item berhasil dihapus.");
         } catch (error) {
             console.error("Gagal menghapus item:", error);
-            // alert("Terjadi kesalahan saat menghapus data.");
+            showToast("Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }
@@ -163,7 +165,7 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
         },
         { 
             header: 'STOK MINIMUM', 
-            sortKey: 'stokMinimum', 
+            sortKey: 'stokMinimal', 
             className: 'text-center',
             renderCell: (p) => p.stokMinimal 
         },

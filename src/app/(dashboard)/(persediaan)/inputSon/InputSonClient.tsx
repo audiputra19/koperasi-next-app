@@ -5,6 +5,7 @@ import { Button } from "@/src/components/ui/Button";
 import { addSon, editSon } from "@/src/features/persediaan/action";
 import { SonService } from "@/src/features/persediaan/persediaan.service";
 import { cn } from "@/src/lib/cn";
+import { useToast } from "@/src/context/ToastContext";
 import { useSonStore } from "@/src/store/useSonStore";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarItem } from "@/src/types/menu";
@@ -19,6 +20,7 @@ interface InputSonClientProps {
 
 export function InputSonClient({ itemData, session }: InputSonClientProps) {
     const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
     const searchParams = useSearchParams();
     const editId = searchParams.get("id"); // ada = mode edit
     const isEditMode = !!editId;
@@ -79,7 +81,7 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                 });
             } catch (error) {
                 console.error("Gagal memuat data SON:", error);
-                alert("Gagal memuat data SON.");
+                showToast("Gagal memuat data SON.", "error");
             } finally {
                 if (!cancelled) setIsLoading(false);
             }
@@ -118,15 +120,17 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
 
     const handleSave = async () => {
         if (itemList.length === 0) {
-            alert("Belum ada item yang diinput.");
+            showToast("Belum ada item yang diinput.", "warning");
             return;
         }
 
-        const confirmed = window.confirm(
-            isEditMode
-                ? `Perubahan SON ${editId} akan disimpan untuk ${itemList.length} item.\nLanjutkan simpan?`
-                : `Stock Opname akan diterapkan untuk ${itemList.length} item yang diinput.\nLanjutkan simpan?`
-        );
+        const confirmed = await konfirmasi({
+            judul: isEditMode ? "Simpan Perubahan SON" : "Simpan Stock Opname",
+            pesan: isEditMode
+                ? `Perubahan SON ${editId} akan disimpan untuk ${itemList.length} item.`
+                : `Stock opname akan diterapkan untuk ${itemList.length} item yang diinput.`,
+            teksYa: "Simpan",
+        });
         if (!confirmed) return;
 
         try {
@@ -145,16 +149,16 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                 });
 
             if (result.error) {
-                alert(result.error);
+                showToast(result.error, "error");
                 return;
             }
 
-            alert(result.success || "Data SON berhasil disimpan.");
+            showToast(result.success || "Data SON berhasil disimpan.", "success");
             resetSon();
             router.push("/daftarSon");
         } catch (error) {
             console.error("Gagal menyimpan data SON:", error);
-            alert("Terjadi kesalahan saat menyimpan data SON.");
+            showToast("Terjadi kesalahan saat menyimpan data SON.", "error");
         } finally {
             setIsSaving(false);
         }

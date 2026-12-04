@@ -34,7 +34,7 @@ export default function PreOrderAdminClient({
     const [poEdit, setPoEdit] = useState<PreOrder | null>(null);
     const [idDihapus, setIdDihapus] = useState<number[]>([]);
     const hapusRef = useRef(false);
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
 
     const handleHapus = async (po: PreOrder) => {
         if (hapusRef.current) return;
@@ -43,7 +43,7 @@ export default function PreOrderAdminClient({
         const pesan = jumlahPesanan > 0
             ? `Hapus pre order ${po.noPo}? ${jumlahPesanan} pesanan anggota yang menunggu ikut terhapus.`
             : `Hapus pre order ${po.noPo}?`;
-        if (!window.confirm(pesan)) return;
+        if (!(await konfirmasi({ judul: "Hapus Pre Order", pesan, teksYa: "Hapus", bahaya: true }))) return;
 
         hapusRef.current = true;
         try {

@@ -29,7 +29,7 @@ interface DetailPreOrderProps {
 
 export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPelanggan, onEdit, onHapus, pauseRefresh }: DetailPreOrderProps) {
     const router = useRouter();
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
     const [pesananDipilih, setPesananDipilih] = useState<PesananPreOrder | null>(null);
     const [proses, setProses] = useState<string | null>(null);
     const [isTambahOpen, setIsTambahOpen] = useState(false);
@@ -66,12 +66,18 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
     const ubahStatus = async (aksi: "tutup" | "buka" | "batal") => {
         if (prosesRef.current) return;
 
-        const konfirmasi = {
+        const pesanKonfirmasi = {
             tutup: `Tutup pre order ${po.noPo}? Anggota tidak bisa memesan lagi.`,
             buka: `Buka kembali pre order ${po.noPo}?`,
             batal: `Batalkan pre order ${po.noPo}? Semua pesanan yang belum diproses ikut dibatalkan.`,
         }[aksi];
-        if (!window.confirm(konfirmasi)) return;
+        const ok = await konfirmasi({
+            judul: { tutup: "Tutup Pre Order", buka: "Buka Pre Order", batal: "Batalkan Pre Order" }[aksi],
+            pesan: pesanKonfirmasi,
+            teksYa: { tutup: "Tutup", buka: "Buka", batal: "Batalkan" }[aksi],
+            bahaya: aksi === "batal",
+        });
+        if (!ok) return;
 
         prosesRef.current = true;
         setProses(aksi);

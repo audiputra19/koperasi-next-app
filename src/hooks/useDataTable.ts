@@ -46,12 +46,17 @@ export function useDataTable<T extends Record<string, unknown>>({
     const sortedData = useMemo(() => {
         const urutanData = [...filteredData];
         if (sortConfig !== null) {
+            const arah = sortConfig.direction === 'asc' ? 1 : -1;
             urutanData.sort((a, b) => {
                 const aValue = a[sortConfig.key];
                 const bValue = b[sortConfig.key];
-                if (aValue < bValue) return sortConfig.direction === 'asc' ? -1 : 1;
-                if (aValue > bValue) return sortConfig.direction === 'asc' ? 1 : -1;
-                return 0;
+                // nilai kosong selalu di bawah
+                const aKosong = aValue === null || aValue === undefined || aValue === '';
+                const bKosong = bValue === null || bValue === undefined || bValue === '';
+                if (aKosong || bKosong) return aKosong === bKosong ? 0 : aKosong ? 1 : -1;
+                if (typeof aValue === 'number' && typeof bValue === 'number') return (aValue - bValue) * arah;
+                // teks: tidak peka huruf besar/kecil & angka di dalam teks diurutkan wajar (0002 < 0010)
+                return String(aValue).localeCompare(String(bValue), 'id', { numeric: true, sensitivity: 'base' }) * arah;
             });
         }
         return urutanData;

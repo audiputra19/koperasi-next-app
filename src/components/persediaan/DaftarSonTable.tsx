@@ -1,6 +1,7 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
+import { useToast } from "@/src/context/ToastContext";
 import { SonService } from "@/src/features/persediaan/persediaan.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
@@ -20,6 +21,7 @@ interface DaftarSonTableProps {
 
 export default function DaftarSonTable({ initialData, session, tombolAtas }: DaftarSonTableProps) {
     const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
     // sonNumber yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
@@ -36,7 +38,7 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
     };
 
     const handleDelete = async (sonNumber: string) => {
-        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus data SON ${sonNumber}?`);
+        const confirmed = await konfirmasi({ judul: "Hapus SON", pesan: `Data SON ${sonNumber} akan dihapus dan stok dikembalikan. Tindakan ini tidak bisa dibatalkan.`, teksYa: "Hapus", bahaya: true });
         if (!confirmed) return;
 
         try {
@@ -47,10 +49,10 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
             setIdDihapus((prev) => [...prev, sonNumber]);
             router.refresh();
 
-            alert(res?.message || "Data SON berhasil dihapus.");
+            showToast(res?.message || "Data SON berhasil dihapus.", "success");
         } catch (error) {
             console.error("Gagal menghapus data SON:", error);
-            alert("Terjadi kesalahan saat menghapus data.");
+            showToast("Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }

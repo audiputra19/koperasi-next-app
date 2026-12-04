@@ -1,6 +1,7 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
+import { useToast } from "@/src/context/ToastContext";
 import { PembelianService } from "@/src/features/pembelian/pembelian.service";
 import { cn } from "@/src/lib/cn";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
@@ -23,6 +24,7 @@ interface DaftarPembelianTableProps {
 
 export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSampai }: DaftarPembelianTableProps) {
     const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
     const pathname = usePathname();
     const [isDeleting, setIsDeleting] = useState(false);
     // idTransaksi yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
@@ -58,7 +60,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
     };
 
     const handleDelete = async (idTransaksi: string) => {
-        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus transaksi ${idTransaksi}?`);
+        const confirmed = await konfirmasi({ judul: "Hapus Pembelian", pesan: `Transaksi ${idTransaksi} akan dihapus. Tindakan ini tidak bisa dibatalkan.`, teksYa: "Hapus", bahaya: true });
         if (!confirmed) return;
 
         try {
@@ -72,12 +74,13 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
             }
             router.refresh();
 
-            alert(res?.message || "Data transaksi berhasil dihapus.");
+            // hapus bisa ditolak (stok tidak cukup) walau status 200
+            showToast(res?.message || "Data transaksi berhasil dihapus.", !res?.message || res.message === "Data berhasil dihapus" ? "success" : "warning");
 
             // alert("Data transaksi berhasil dihapus.");
         } catch (error) {
             console.error("Gagal menghapus transaksi:", error);
-            // alert("Terjadi kesalahan saat menghapus data.");
+            showToast("Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }
@@ -120,7 +123,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
     const dataColumns: TableColumn<TablePembelian>[] = [
         { 
             header: 'NO. TRANSAKSI', 
-            sortKey: 'noTransaksi', 
+            sortKey: 'idTransaksi', 
             className: 'text-center',
             renderCell: (p) => p.idTransaksi 
         },
@@ -132,7 +135,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
         },
         { 
             header: 'KODE SUPPLIER', 
-            sortKey: 'kodeSupplier', 
+            sortKey: 'kdSupplier', 
             className: 'text-center',
             renderCell: (p) => p.kdSupplier
         },

@@ -11,6 +11,7 @@ import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { exportRekapExcel } from "@/src/features/laporan/excel/rekapExcel";
 import { SessionPayload } from "@/src/types/auth";
 import { cn } from "@/src/lib/cn";
+import { useToast } from "@/src/context/ToastContext";
 
 interface DaftarLaporanClientProps {
     dataPelanggan: DaftarPelanggan[];
@@ -30,6 +31,7 @@ const formatTgl = (tgl: string) => tgl ? moment(tgl).format("DD MMM YYYY") : "-"
 
 export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLaporanClientProps) {
     const router = useRouter();
+    const { showToast } = useToast();
     // const [exportingRugiLaba, setExportingRugiLaba] = useState(false);
     const [exportingRekap, setExportingRekap] = useState(false);
     const { 
@@ -66,7 +68,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
 
     const handleNavigasi = (path: string, autoPrint: boolean) => {
         if (!startDate || !endDate) {
-            alert("Silakan pilih periode tanggal terlebih dahulu!");
+            showToast("Silakan pilih periode tanggal terlebih dahulu.", "warning");
             return;
         }
 
@@ -105,16 +107,16 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
 
     const handleExportRekapExcel = async () => {
         if (!startDate || !endDate) {
-            alert("Silakan pilih periode tanggal terlebih dahulu!");
+            showToast("Silakan pilih periode tanggal terlebih dahulu.", "warning");
             return;
         }
         try {
             setExportingRekap(true);
             const result = await exportRekapExcel(startDate, endDate, listPelanggan?.kodePelanggan);
-            if (!result.success) alert(result.message);
+            if (!result.success) showToast(result.message ?? "Gagal membuat file Excel.", "error");
         } catch (error) {
             console.error(error);
-            alert("Gagal membuat file Excel. Silakan coba lagi.");
+            showToast("Gagal membuat file Excel. Silakan coba lagi.", "error");
         } finally {
             setExportingRekap(false);
         }

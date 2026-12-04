@@ -1,6 +1,7 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
+import { useToast } from "@/src/context/ToastContext";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { cn } from "@/src/lib/cn";
 import { useKasirStore } from "@/src/store/useKasirStore";
@@ -22,6 +23,7 @@ interface DaftarPenjualanTableProps {
 
 export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSampai }: DaftarPenjualanTableProps) {
     const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
     const pathname = usePathname();
     const [isDeleting, setIsDeleting] = useState(false);
     // idTransaksi yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
@@ -56,7 +58,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     };
 
     const handleDelete = async (idTransaksi: string) => {
-        const confirmed = window.confirm(`Apakah Anda yakin ingin menghapus transaksi ${idTransaksi}?`);
+        const confirmed = await konfirmasi({ judul: "Hapus Penjualan", pesan: `Transaksi ${idTransaksi} akan dihapus. Tindakan ini tidak bisa dibatalkan.`, teksYa: "Hapus", bahaya: true });
         if (!confirmed) return;
 
         try {
@@ -67,12 +69,12 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
             setIdDihapus((prev) => [...prev, idTransaksi]);
             router.refresh();
 
-            alert(res?.message || "Data transaksi berhasil dihapus.");
+            showToast(res?.message || "Data transaksi berhasil dihapus.", "success");
 
             // alert("Data transaksi berhasil dihapus.");
         } catch (error) {
             console.error("Gagal menghapus transaksi:", error);
-            // alert("Terjadi kesalahan saat menghapus data.");
+            showToast("Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }
@@ -115,7 +117,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     const dataColumns: TableColumn<TablePenjualan>[] = [
         { 
             header: 'NO. TRANSAKSI', 
-            sortKey: 'noTransaksi', 
+            sortKey: 'idTransaksi', 
             className: 'text-center',
             renderCell: (p) => p.idTransaksi 
         },
@@ -127,7 +129,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
         },
         { 
             header: 'KODE PELANGGAN', 
-            sortKey: 'kodePelanggan', 
+            sortKey: 'kdPelanggan', 
             className: 'text-center',
             renderCell: (p) => p.kdPelanggan
         },

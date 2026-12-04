@@ -88,3 +88,39 @@
 .tabel-tooltip .tooltip[data-tip]::after {
   display: none;
 }
+
+/* garis sisa waktu toast (components/ui/Toast.tsx) */
+@keyframes toast-waktu {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* kolom form yang belum valid (ditandai ToastContext saat submit):
+   garis merah lembut + latar merah sangat tipis, label ikut merah, sekali goyang halus saat ditandai */
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"],
+.input:has(> input[aria-invalid="true"]) {
+  border-color: color-mix(in oklab, var(--color-error) 70%, transparent);
+  background-color: color-mix(in oklab, var(--color-error) 4%, var(--color-base-100));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 12%, transparent);
+  animation: kolom-goyang 0.3s ease-in-out;
+}
+input[aria-invalid="true"]:focus,
+select[aria-invalid="true"]:focus,
+textarea[aria-invalid="true"]:focus,
+.input:has(> input[aria-invalid="true"]:focus) {
+  outline: none;
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-error) 22%, transparent);
+}
+/* label kolom yang belum valid ikut merah */
+:has(> [aria-invalid="true"]) > label,
+:has(> .input > input[aria-invalid="true"]) > label {
+  color: var(--color-error);
+}
+@keyframes kolom-goyang {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}

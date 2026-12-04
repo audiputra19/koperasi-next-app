@@ -7,18 +7,28 @@ import { cn } from "@/src/lib/cn";
 import { routeAccess } from '@/src/lib/roleAccess';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
-import { ChevronDown, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
-import { Fragment, useActionState, useRef, useState } from "react";
+import { Fragment, useActionState, useRef, useState, useSyncExternalStore } from "react";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
 
-// lebar sidebar (sama dengan sm:w-[240px] / sm:w-[78px]) & lama animasinya (duration-300)
+// layar HP/tablet kecil (< md): sidebar berupa panel geser, tidak pernah diciutkan
+const MEDIA_LAYAR_KECIL = "(max-width: 767px)";
+const pantauLayarKecil = (ubah: () => void) => {
+    const media = window.matchMedia(MEDIA_LAYAR_KECIL);
+    media.addEventListener("change", ubah);
+    return () => media.removeEventListener("change", ubah);
+};
+
+// lebar sidebar (sama dengan md:w-[240px] / md:w-[78px]) & lama animasinya (duration-300)
 const LEBAR_BUKA = 240;
 const LEBAR_CIUT = 78;
 const DURASI_ANIMASI_MS = 300;
+// jumlah elemen di isi halaman; di atas ini animasi sidebar memakai mode ringan (lebar konten dikunci)
+const BATAS_ELEMEN_HALAMAN_BERAT = 2500;
 
 interface SidebarProps {
     session: SessionPayload | null
@@ -116,15 +126,22 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
         return null;
     }).filter((item): item is SidebarMenuItem => item !== null);
 
-    const tampilCollapsed = isCollapsed && !isMobileOpen;
+    // status ciut (tersimpan) hanya berlaku di desktop; di layar kecil menu selalu lengkap
+    const layarKecil = useSyncExternalStore(
+        pantauLayarKecil,
+        () => window.matchMedia(MEDIA_LAYAR_KECIL).matches,
+        () => false
+    );
+    const tampilCollapsed = isCollapsed && !layarKecil && !isMobileOpen;
 
     const timerAnimasiLebar = useRef<ReturnType<typeof setTimeout> | null>(null);
     const toggleSidebar = () => {
         const ciut = !isCollapsed;
-        // agar ringan: selama animasi lebar sidebar, lebar isi halaman langsung dikunci ke ukuran akhir,
-        // jadi isi halaman cukup disusun ulang 1x (bukan tiap frame) dan hanya bergeser mengikuti sidebar
+        // Halaman ringan (mis. Input Kasir, dashboard): isi halaman ikut menyesuaikan lebar tiap frame → paling mulus.
+        // Halaman berat (banyak elemen, mis. tabel panjang): lebar isi halaman langsung dikunci ke ukuran akhir,
+        // jadi cukup disusun ulang 1x (bukan tiap frame) dan hanya bergeser mengikuti sidebar → tetap ringan.
         const konten = document.getElementById("konten-utama");
-        if (konten) {
+        if (konten && konten.getElementsByTagName("*").length > BATAS_ELEMEN_HALAMAN_BERAT) {
             const selisih = LEBAR_BUKA - LEBAR_CIUT;
             const lebarAkhir = konten.clientWidth + (ciut ? selisih : -selisih);
             const anak = Array.from(konten.children) as HTMLElement[];
@@ -176,7 +193,7 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
             <aside
                 className={cn(
                     "bg-base-100 bg-linear-to-b from-base-100 from-60% to-primary/5 border-r border-base-300 transition-[width,translate] duration-300 ease-in-out z-50 hidden md:flex md:flex-col md:sticky top-0",
-                    isCollapsed ? 'sm:w-[78px]' : 'sm:w-[240px]',
+                    tampilCollapsed ? 'md:w-[78px]' : 'md:w-[240px]',
 
                     // Mobile
                     "fixed top-0 left-0 w-[250px] flex flex-col h-dvh md:h-screen",
@@ -282,54 +299,85 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
                                 {'subMenu' in item && item.subMenu && item.subMenu.length > 0
                                     ? <SidebarDropdown
                                         item={item as MenuItemWithDropdown}
-                                        isCollapsed={isCollapsed}
+                                        isCollapsed={tampilCollapsed}
                                         isOpen={dropdownTerbuka === item.id}
                                         onToggle={() => setDropdownTerbuka((id) => (id === item.id ? null : item.id))}
                                     />
-                                    : <SidebarLink item={item as MenuItem} isCollapsed={isCollapsed} />}
+                                    : <SidebarLink item={item as MenuItem} isCollapsed={tampilCollapsed} />}
                             </Fragment>
                         );
                     })}
                 </div>
 
                 <div className="sm:hidden mt-auto shrink-0 border-t border-base-300 bg-base-100 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                    <div className="flex items-center justify-between gap-2 rounded-xl bg-base-200/60 p-2">
-                        <div className="flex min-w-0 items-center gap-2.5">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary to-blue-400 font-bold text-primary-content shadow-md shadow-primary/25">
-                                {session?.nama?.charAt(0)?.toUpperCase() || "?"}
+                    {/* seluruh kartu profil = tombol menu (dropdown CSS daisyUI), menu terbuka ke atas selebar footer */}
+                    <div className="dropdown dropdown-top block w-full group">
+                        <div
+                            tabIndex={0}
+                            role="button"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-base-200/60 p-2 transition-colors cursor-pointer active:bg-base-200 group-focus-within:bg-base-200"
+                        >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary to-blue-400 font-bold text-primary-content shadow-md shadow-primary/25">
+                                    {session?.nama?.charAt(0)?.toUpperCase() || "?"}
+                                </div>
+                                <div className="min-w-0">
+                                    <p className="truncate text-sm font-bold">{session?.nama}</p>
+                                    <p className="truncate text-[11px] text-base-content/50">{session?.role}</p>
+                                </div>
                             </div>
-                            <div className="min-w-0">
-                                <p className="truncate text-sm font-bold">{session?.nama}</p>
-                                <p className="truncate text-[11px] text-base-content/50">{session?.role}</p>
+                            <ChevronDown size={18} className="mr-1 shrink-0 rotate-180 text-base-content/50 transition-transform duration-200 group-focus-within:rotate-0" />
+                        </div>
+
+                        <div
+                            tabIndex={0}
+                            className="dropdown-content z-50 mb-2 w-full overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-xl shadow-base-content/5"
+                        >
+                            {/* kepala: siapa yang sedang login */}
+                            <div className="relative overflow-hidden bg-linear-to-br from-primary to-blue-400 px-4 py-3.5 text-primary-content">
+                                <div className="pointer-events-none absolute -right-6 -top-8 h-24 w-24 rounded-full bg-white/10" />
+                                <div className="relative flex items-center gap-3">
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-lg font-bold text-primary shadow-sm">
+                                        {session?.nama?.charAt(0)?.toUpperCase() || "?"}
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-bold">{session?.nama}</p>
+                                        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px]">
+                                            <span className="shrink-0 rounded-full bg-white/20 px-2 py-px font-medium">{session?.role ? session.role : "Anggota"}</span>
+                                            {session?.userId ? <span className="truncate text-white/80">ID {session.userId}</span> : null}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="p-1.5">
+                                <Link
+                                    href="/settings"
+                                    onClick={() => {
+                                        (document.activeElement as HTMLElement | null)?.blur();
+                                        closeSidebar();
+                                    }}
+                                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
+                                >
+                                    <Settings2 size={17} className="shrink-0 text-base-content/50" />
+                                    <span className="min-w-0 flex-1 truncate">Pengaturan Akun</span>
+                                    <ChevronRight size={16} className="shrink-0 text-base-content/30" />
+                                </Link>
+                                <div className="mx-3 my-1 h-px bg-base-200" />
+                                {/* tombol di luar form (form-nya di bawah) agar seluruh baris bisa diklik */}
+                                <button
+                                    type="submit"
+                                    form="form-logout-mobile"
+                                    disabled={isPending}
+                                    className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-error transition-colors cursor-pointer hover:bg-error/5 active:bg-error/5 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <LogOut size={17} className="shrink-0" />
+                                    {isPending ? "Keluar..." : "Keluar"}
+                                </button>
                             </div>
                         </div>
-                        
-                        <div className="dropdown dropdown-top dropdown-end">
-                            <div tabIndex={0} className="cursor-pointer rounded-lg p-2 text-base-content/60 hover:bg-primary/10 hover:text-primary">
-                                <ChevronDown size={20} />
-                            </div>
-                            <ul tabIndex={0} className="dropdown-content gap-2 menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-xl border border-base-300 mb-2">
-                                <li>
-                                    <Link href="/settings">
-                                        <Settings2 size={20} />Settings
-                                    </Link>
-                                </li>
-                                <li className="border-t border-base-300 pt-2">
-                                    {/* tombol langsung jadi item menu agar seluruh baris bisa diklik (form-nya di luar list) */}
-                                    <button
-                                        type="submit"
-                                        form="form-logout-mobile"
-                                        disabled={isPending}
-                                        className="w-full flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        <LogOut size={20} />
-                                        {isPending ? "Logging out..." : "Logout"}
-                                    </button>
-                                </li>
-                            </ul>
-                        </div>
-                        <form id="form-logout-mobile" action={formAction} className="hidden" />
                     </div>
+                    <form id="form-logout-mobile" action={formAction} className="hidden" />
                 </div>
             </aside>
         </>

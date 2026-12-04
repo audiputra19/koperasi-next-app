@@ -13,67 +13,85 @@ interface ToastProps {
     duration?: number;
 }
 
-const config: Record<ToastType, { icon: React.ReactNode; className: string }> = {
+// kartu putih + ikon berwarna lembut (warna status hanya di ikon & garis waktu)
+const config: Record<ToastType, { icon: React.ReactNode; judul: string; ikon: string; garis: string }> = {
     success: {
-        icon: <CheckCircle2 size={20} />,
-        className: "bg-success/90 text-success-content",
+        icon: <CheckCircle2 size={18} />,
+        judul: "Berhasil",
+        ikon: "bg-success/10 text-success",
+        garis: "bg-success",
     },
     error: {
-        icon: <XCircle size={20} />,
-        className: "bg-error/90 text-error-content",
+        icon: <XCircle size={18} />,
+        judul: "Gagal",
+        ikon: "bg-error/10 text-error",
+        garis: "bg-error",
     },
     warning: {
-        icon: <AlertTriangle size={20} />,
-        className: "bg-warning/90 text-warning-content",
+        icon: <AlertTriangle size={18} />,
+        judul: "Perhatian",
+        ikon: "bg-warning/15 text-warning",
+        garis: "bg-warning",
     },
     info: {
-        icon: <Info size={20} />,
-        className: "bg-info/90 text-info-content",
+        icon: <Info size={18} />,
+        judul: "Informasi",
+        ikon: "bg-primary/10 text-primary",
+        garis: "bg-primary",
     },
 };
 
+// lama animasi keluar (sama dengan duration-200 di className)
+const ANIMASI_KELUAR_MS = 200;
+
 export default function Toast({ message, type, onClose, duration = 4000 }: ToastProps) {
-    const [isVisible, setIsVisible] = useState(false);
     const [isLeaving, setIsLeaving] = useState(false);
 
     const handleClose = useCallback(() => {
         setIsLeaving(true);
-        setTimeout(onClose, 300);
+        setTimeout(onClose, ANIMASI_KELUAR_MS);
     }, [onClose]);
-
-    useEffect(() => {
-        const enterTimer = requestAnimationFrame(() => setIsVisible(true));
-        return () => cancelAnimationFrame(enterTimer);
-    }, []);
 
     useEffect(() => {
         const dismissTimer = setTimeout(() => handleClose(), duration);
         return () => clearTimeout(dismissTimer);
     }, [duration, handleClose]);
 
-    const { icon, className } = config[type];
+    const { icon, judul, ikon, garis } = config[type];
 
     return (
         <div
+            role={type === "error" ? "alert" : "status"}
             className={cn(
-                "flex items-center gap-3 w-full sm:min-w-[280px] sm:max-w-sm px-4 py-3 rounded-lg shadow-lg pointer-events-auto",
-                "transition-all duration-300 ease-out",
-                className,
-                isLeaving
-                    ? "opacity-0 translate-x-full scale-95"
-                    : isVisible
-                        ? "opacity-100 translate-x-0 scale-100"
-                        : "opacity-0 translate-x-full scale-95"
+                "pointer-events-auto relative w-full overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-lg sm:w-[360px]",
+                // masuk/keluar: hanya opacity + geser (ringan). HP dari bawah, layar besar dari kanan
+                "transition-[opacity,translate] duration-200 ease-out",
+                "starting:opacity-0 starting:translate-y-2 sm:starting:translate-y-0 sm:starting:translate-x-4",
+                isLeaving && "opacity-0 translate-y-2 sm:translate-y-0 sm:translate-x-4"
             )}
         >
-            <span className="shrink-0">{icon}</span>
-            <p className="text-sm font-medium flex-1">{message}</p>
+            <div className="flex items-start gap-3 p-3.5 pr-10">
+                <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", ikon)}>
+                    {icon}
+                </span>
+                <div className="min-w-0 pt-0.5">
+                    <p className="text-sm font-semibold leading-tight">{judul}</p>
+                    <p className="mt-0.5 break-words text-[13px] leading-snug text-base-content/70">{message}</p>
+                </div>
+            </div>
             <button
+                type="button"
                 onClick={handleClose}
-                className="shrink-0 opacity-70 hover:opacity-100 transition-opacity"
+                aria-label="Tutup"
+                className="absolute right-2 top-2 rounded-md p-1 text-base-content/40 transition-colors hover:bg-base-200 hover:text-base-content cursor-pointer"
             >
-                <X size={16} />
+                <X size={15} />
             </button>
+            {/* garis sisa waktu tampil (CSS saja) */}
+            <span
+                className={cn("absolute bottom-0 left-0 h-0.5 w-full origin-left opacity-60", garis)}
+                style={{ animation: `toast-waktu ${duration}ms linear forwards` }}
+            />
         </div>
     );
 }

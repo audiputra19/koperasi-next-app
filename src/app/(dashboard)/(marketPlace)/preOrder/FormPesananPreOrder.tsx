@@ -20,13 +20,13 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
     const [metode, setMetode] = useState("2");
     const [proses, setProses] = useState<"proses" | "batal" | null>(null);
     const prosesRef = useRef(false);
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
     const bisaDiproses = pesanan.status === "menunggu";
 
     const jalankan = async (jenis: "proses" | "batal") => {
         if (prosesRef.current) return;
 
-        if (jenis === "batal" && !window.confirm(`Batalkan pesanan ${pesanan.noPesanan} atas nama ${pesanan.namaPelanggan}?`)) {
+        if (jenis === "batal" && !(await konfirmasi({ judul: "Batalkan Pesanan", pesan: `Pesanan ${pesanan.noPesanan} atas nama ${pesanan.namaPelanggan} akan dibatalkan.`, teksYa: "Batalkan", teksBatal: "Kembali", bahaya: true }))) {
             return;
         }
 
