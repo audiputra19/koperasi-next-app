@@ -29,13 +29,13 @@ export default function Sidebar({ session }: SidebarProps) {
         {
             id: '1',
             name: 'Dashboard',
-            icon: <LayoutDashboard size={22} />,
+            icon: <LayoutDashboard size={18} />,
             path: '/dashboard',
         },
         {
             id: '2',
             name: 'Menu Utama',
-            icon: <Layers size={22} />,
+            icon: <Layers size={18} />,
             subMenu: [
                 { id: '2-1', name: 'Daftar Pelanggan', path: '/daftarPelanggan' },
                 { id: '2-2', name: 'Daftar Supplier', path: '/daftarSupplier' },
@@ -45,7 +45,7 @@ export default function Sidebar({ session }: SidebarProps) {
         {
             id: '3',
             name: 'Persediaan',
-            icon: <Warehouse size={22} />,
+            icon: <Warehouse size={18} />,
             subMenu: [
                 { id: '3-1', name: 'Daftar SON', path: '/daftarSon' },
                 { id: '3-2', name: 'Input SON', path: '/inputSon' }
@@ -54,7 +54,7 @@ export default function Sidebar({ session }: SidebarProps) {
         {
             id: '4',
             name: 'Pembelian',
-            icon: <Package size={22} />,
+            icon: <Package size={18} />,
             subMenu: [
                 { id: '4-1', name: 'Daftar Pembelian', path: '/daftarPembelian' },
                 { id: '43-2', name: 'Input Pembelian', path: '/inputPembelian' }
@@ -63,7 +63,7 @@ export default function Sidebar({ session }: SidebarProps) {
         {
             id: '5',
             name: 'Penjualan',
-            icon: <PackageOpen size={22} />,
+            icon: <PackageOpen size={18} />,
             subMenu: [
                 { id: '5-1', name: 'Daftar Penjualan', path: '/daftarPenjualan' },
                 { id: '5-2', name: 'Input Kasir', path: '/inputKasir' },
@@ -73,13 +73,13 @@ export default function Sidebar({ session }: SidebarProps) {
         {
             id: '6',
             name: 'Laporan',
-            icon: <FileText size={22} />,
+            icon: <FileText size={18} />,
             path: '/laporan'
         },
         {
             id: '7',
             name: 'Marketplace',
-            icon: <Store size={22} />,
+            icon: <Store size={18} />,
             subMenu: [
                 { id: '7-1', name: 'Pre Order', path: '/preOrder' },
                 { id: '7-2', name: 'Belanja', path: '/belanja' }
@@ -108,6 +108,8 @@ export default function Sidebar({ session }: SidebarProps) {
         return null;
     }).filter((item): item is SidebarMenuItem => item !== null);
 
+    const tampilCollapsed = isCollapsed && !isMobileOpen;
+
     return (
         <>
             {isMobileOpen && (
@@ -118,7 +120,7 @@ export default function Sidebar({ session }: SidebarProps) {
             )}
             <aside
                 className={cn(
-                    "bg-base-100 border-r border-base-300 p-3 transition-all duration-300 z-50 hidden md:flex md:flex-col md:sticky top-0",
+                    "bg-base-100 border-r border-base-300 transition-all duration-300 z-50 hidden md:flex md:flex-col md:sticky top-0",
                     isCollapsed ? 'sm:w-[78px]' : 'sm:w-[240px]',
 
                     // Mobile
@@ -126,24 +128,33 @@ export default function Sidebar({ session }: SidebarProps) {
                     isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
                 )}
             >
-                <div className={`flex items-center pl-3 py-3 pr-2 h-[55px] ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
+                {/* posisi logo & tombol tetap; saat diciutkan hanya memudar/bergeser halus (tanpa lompat layout) */}
+                <div className={cn(
+                    "relative mx-3 mt-3 h-[55px] shrink-0 overflow-hidden rounded-xl transition-colors duration-300 ease-in-out",
+                    tampilCollapsed ? "bg-transparent" : "bg-base-200/60"
+                )}>
                     <div
                         className={cn(
-                            "flex gap-3.5 items-center overflow-hidden transition-all duration-300",
-                            (isCollapsed && !isMobileOpen)
-                                ? "w-0 opacity-0 invisible pointer-events-none"
-                                : "w-auto opacity-100 visible"
+                            "absolute inset-y-0 left-2 flex items-center gap-2.5 transition-opacity ease-in-out",
+                            tampilCollapsed
+                                ? "opacity-0 duration-150 pointer-events-none"
+                                : "opacity-100 duration-300 delay-100"
                         )}
                     >
-                        <Image
-                            src={logo}
-                            alt="Login Image"
-                            width={30}
-                            height={30}
-                            className="z-999 shrink-0"
-                            priority
-                        />
-                        <h1 className="font-black text-xl whitespace-nowrap">Kopsa</h1>
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-base-100 shadow-sm ring-1 ring-base-300">
+                            <Image
+                                src={logo}
+                                alt="Login Image"
+                                width={26}
+                                height={26}
+                                className="z-999 shrink-0 rounded-md"
+                                priority
+                            />
+                        </span>
+                        <div className="leading-tight">
+                            <h1 className="font-black text-lg whitespace-nowrap text-primary">Kopsa</h1>
+                            <p className="text-[10px] font-semibold tracking-wide text-base-content/50 whitespace-nowrap">Koperasi Karyawan</p>
+                        </div>
                     </div>
                     
                     <button 
@@ -154,18 +165,28 @@ export default function Sidebar({ session }: SidebarProps) {
                                 setIsCollapsed(!isCollapsed);
                             }
                         }}
-                        className="rounded-lg hover:bg-base-300 transition-colors cursor-pointer p-1.5"
+                        className={cn(
+                            "absolute top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-base-content/60 transition-all duration-300 ease-in-out cursor-pointer hover:bg-primary/10 hover:text-primary",
+                            tampilCollapsed ? "right-[11px]" : "right-1.5"
+                        )}
                     >
                         <span className="md:hidden">
-                            <X size={22} />
+                            <X size={20} />
                         </span>
                         <span className="hidden md:block">
-                            {!isCollapsed ? <PanelLeftClose size={22} /> : <PanelLeftOpen size={22} />}
+                            {!isCollapsed ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
                         </span>
                     </button>
                 </div>
 
-                <div className="mt-3 mx-1 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3 sm:pb-3">
+                <p className={cn(
+                    "mx-3 mt-5 mb-1.5 px-[11px] h-4 overflow-hidden text-[10px] font-bold uppercase tracking-widest text-base-content/40 whitespace-nowrap transition-opacity ease-in-out",
+                    tampilCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100"
+                )}>
+                    Menu
+                </p>
+
+                <div className="mx-3 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3">
                     {visibleMenu.map((item) => {
                         if ('subMenu' in item && item.subMenu && item.subMenu.length > 0) {
                             return <SidebarDropdown key={item.id} item={item as MenuItemWithDropdown} isCollapsed={isCollapsed} />;
@@ -174,21 +195,20 @@ export default function Sidebar({ session }: SidebarProps) {
                     })}
                 </div>
 
-                <div className="sm:hidden mt-auto pt-3 px-1 pb-[env(safe-area-inset-bottom)] bg-base-100 border-t border-base-300 shrink-0">
-                    <div className={cn(
-                        "flex items-center gap-2 justify-between"
-                    )}>
-                        <div className="flex gap-2 items-center min-w-0">
-                            <div className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-400 text-white font-bold shrink-0">
+                <div className="sm:hidden mt-auto shrink-0 border-t border-base-300 bg-base-100 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    <div className="flex items-center justify-between gap-2 rounded-xl bg-base-200/60 p-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-primary to-blue-400 font-bold text-primary-content shadow-md shadow-primary/25">
                                 {session?.nama?.charAt(0)?.toUpperCase() || "?"}
                             </div>
-                            <div className="truncate">
-                                <p className="text-sm font-bold truncate">{session?.nama}</p>
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-bold">{session?.nama}</p>
+                                <p className="truncate text-[11px] text-base-content/50">{session?.role}</p>
                             </div>
                         </div>
                         
                         <div className="dropdown dropdown-top dropdown-end">
-                            <div tabIndex={0} className="cursor-pointer p-2 rounded-full hover:bg-base-300">
+                            <div tabIndex={0} className="cursor-pointer rounded-lg p-2 text-base-content/60 hover:bg-primary/10 hover:text-primary">
                                 <ChevronDown size={20} />
                             </div>
                             <ul tabIndex={0} className="dropdown-content gap-2 menu bg-base-100 rounded-box z-1 w-52 p-2 shadow-xl border border-base-300 mb-2">

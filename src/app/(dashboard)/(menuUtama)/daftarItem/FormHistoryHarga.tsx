@@ -70,7 +70,7 @@ export default function FormHistoryHarga({ initialData }: FormHistoryHargaProps)
                         ) : (
                             data.map((row, idx) => (
                                 <tr key={idx}>
-                                    <td>{formatTanggal(row.tanggal)}</td>
+                                    <td className="whitespace-nowrap">{formatTanggal(row.tanggal)}</td>
                                     <td className="text-right">{formatAngka(row.harga_beli)}</td>
                                     <td className="text-right">
                                         {row.harga_jual !== null ? formatAngka(row.harga_jual) : '-'}

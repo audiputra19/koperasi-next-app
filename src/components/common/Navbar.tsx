@@ -43,7 +43,7 @@ export default function Navbar({ session }: NavbarProps) {
     };
 
     return (
-        <div className="sticky top-0 px-5 py-3 bg-base-100 border-b border-base-300 z-40">
+        <div className="sticky top-0 px-5 py-3 bg-base-100/85 backdrop-blur-md border-b border-base-300 z-40">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
                     <button 
@@ -52,18 +52,21 @@ export default function Navbar({ session }: NavbarProps) {
                     >
                         <Menu size={24} />
                     </button>
-                    <h1 className="font-bold">{formattedTitle}</h1>
+                    <div className="flex items-center gap-2.5">
+                        <span className="hidden sm:block h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
+                        <h1 className="font-bold">{formattedTitle}</h1>
+                    </div>
                 </div>
                 <div className="hidden sm:block">
                     <div className="flex items-center gap-2">
                         <div
-                            className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-400 text-white font-bold"
+                            className="w-8 h-8 flex items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 text-primary-content font-bold shadow-sm ring-2 ring-primary/15"
                             >
                             {session?.nama.charAt(0)?.toUpperCase()}
                         </div>
                         <div>
                             <p className="text-sm font-bold">{session?.nama?.split(" ").slice(0, 2).join(" ")}</p>
-                            <p className="text-xs font-medium text-gray-400">{session?.role ? session.role : "Anggota"}</p>
+                            <p className="text-xs font-medium text-base-content/50">{session?.role ? session.role : "Anggota"}</p>
                         </div>
                         <div className="dropdown dropdown-bottom dropdown-end">
                             <div tabIndex={0} className="cursor-pointer p-2 rounded-full hover:bg-base-300">

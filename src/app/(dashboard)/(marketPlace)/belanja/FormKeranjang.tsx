@@ -75,7 +75,9 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
     if (listBarang.length === 0) {
         return (
             <div className="flex flex-col items-center gap-2 py-8 text-base-content/50">
-                <ShoppingCart size={40} />
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-base-200">
+                    <ShoppingCart size={30} />
+                </span>
                 <p className="text-sm">Keranjang masih kosong</p>
             </div>
         );
@@ -96,9 +98,9 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 rounded-full bg-base-200 p-0.5">
                                 <button
-                                    className="p-1.5 rounded cursor-pointer hover:bg-base-300 disabled:opacity-40"
+                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
                                     disabled={item.jumlah <= 1}
                                     onClick={() => updateQtyBarang(item.kodeItem, item.jumlah - 1)}
                                 >
@@ -106,7 +108,7 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                                 </button>
                                 <span className="w-8 text-center font-semibold">{item.jumlah}</span>
                                 <button
-                                    className="p-1.5 rounded cursor-pointer hover:bg-base-300 disabled:opacity-40"
+                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
                                     disabled={item.jumlah >= stok}
                                     onClick={() => updateQtyBarang(item.kodeItem, item.jumlah + 1)}
                                 >
@@ -115,7 +117,7 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                             </div>
 
                             <button
-                                className="p-1.5 rounded cursor-pointer hover:bg-base-300"
+                                className="p-1.5 rounded-full cursor-pointer text-base-content/50 hover:bg-base-200 hover:text-error"
                                 onClick={() => removeBarang(item.kodeItem)}
                             >
                                 <Trash2 size={18} />
@@ -125,7 +127,7 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                 })}
             </div>
 
-            <div className="flex justify-between border-t border-base-300 pt-3 text-sm font-bold">
+            <div className="flex items-center justify-between rounded-xl bg-base-200 px-4 py-3 text-sm font-bold">
                 <span>Total Belanja:</span>
                 <span className="text-primary text-base">Rp {total.toLocaleString("id-ID")}</span>
             </div>

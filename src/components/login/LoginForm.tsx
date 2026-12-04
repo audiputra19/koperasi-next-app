@@ -38,7 +38,7 @@ export default function LoginForm() {
     }, [state]);
 
     return (
-        <div className="relative p-10 sm:p-20 bg-base-100 rounded-l-xl flex flex-col sm:justify-center">
+        <div className="relative h-full p-10 sm:p-20 bg-base-100 flex flex-col sm:justify-center">
             <form action={formAction}>
                 <div className="flex items-center gap-2 text-base-content">
                     <Image 

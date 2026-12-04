@@ -69,7 +69,7 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
         {
             header: 'TANGGAL',
             sortKey: 'tanggal',
-            className: 'text-center',
+            className: 'text-center whitespace-nowrap',
             renderCell: (o) => moment(o.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")
         },
         {

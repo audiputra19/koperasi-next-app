@@ -8,7 +8,7 @@ import { hapusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
-import { Plus } from "lucide-react";
+import { ClipboardList, ClipboardPen, LayoutList, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -74,17 +74,52 @@ export default function PreOrderAdminClient({
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1000px]">
             {/* admin/kasir juga karyawan: bisa memesan untuk diri sendiri di tab "Isi Pre Order" */}
-            <div role="tablist" className="tabs tabs-box w-fit">
-                <Link href="/preOrder" role="tab" className={cn("tab", tab === "kelola" && "tab-active")}>
-                    Kelola Pre Order
-                </Link>
-                <Link href="/preOrder?tab=isi" role="tab" className={cn("tab", tab === "isi" && "tab-active")}>
-                    Isi Pre Order
-                </Link>
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                    <div className="flex items-center gap-4 min-w-0">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                            <ClipboardList size={24} />
+                        </span>
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-bold">Pre Order</h1>
+                            <p className="text-sm text-base-content/60">
+                                {tab === "isi" ? "Pesan barang untuk diri sendiri selama periode berlangsung." : "Buat pre order, pantau kuota & proses pesanan anggota."}
+                            </p>
+                        </div>
+                    </div>
+                    <div role="tablist" className="flex w-full min-w-0 gap-1 rounded-xl bg-base-200 p-1 sm:w-fit sm:shrink-0">
+                        <Link
+                            href="/preOrder"
+                            role="tab"
+                            className={cn(
+                                "flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm",
+                                tab === "kelola"
+                                    ? "bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
+                                    : "text-base-content/60 hover:bg-base-100 hover:text-base-content"
+                            )}
+                        >
+                            <LayoutList size={16} className="shrink-0" /> <span className="truncate">Kelola<span className="hidden min-[380px]:inline"> Pre Order</span></span>
+                        </Link>
+                        <Link
+                            href="/preOrder?tab=isi"
+                            role="tab"
+                            className={cn(
+                                "flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-sm",
+                                tab === "isi"
+                                    ? "bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
+                                    : "text-base-content/60 hover:bg-base-100 hover:text-base-content"
+                            )}
+                        >
+                            <ClipboardPen size={16} className="shrink-0" /> <span className="truncate">Isi Pre Order</span>
+                        </Link>
+                    </div>
+                </div>
             </div>
 
             {tab === "isi" ? (
                 <PreOrderAnggotaClient
+                    tanpaJudul
                     daftarPreOrder={daftarPreOrder.filter((po) => po.status === "berlangsung")}
                     pesananSaya={pesananSaya}
                 />

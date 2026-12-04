@@ -6,30 +6,40 @@ import { Button } from "../ui/Button";
 import { Autocomplete } from "../ui/AutoComplete";
 import moment from "moment-timezone";
 import { SessionPayload } from "@/src/types/auth";
+import { ArrowRight, CalendarDays, Keyboard, UserRound } from "lucide-react";
 
 interface StepInputPelangganProps {
     dataPelanggan: DaftarPelanggan[];
     session: SessionPayload | null;
+    isEditMode?: boolean; // saat edit tidak langsung fokus ke pencarian
 }
 
-export function StepInputPelanggan({ dataPelanggan, session }: StepInputPelangganProps) {
+export function StepInputPelanggan({ dataPelanggan, session, isEditMode = false }: StepInputPelangganProps) {
     const { listPelanggan, setListPelanggan, nextStep, dateKasir, setDateKasir } = useKasirStore();
 
     const tanggalValue = moment(dateKasir).tz("Asia/Jakarta").format("YYYY-MM-DD");
     const isAdmin = session?.role === "Admin";
 
     return (
-        <div className="p-6 border border-base-300 rounded-lg bg-base-100 space-y-4 max-w-md mx-auto">
-            <div>
-                <h3 className="text-lg font-bold">Pilih Pelanggan</h3>
+        <div className="max-w-xl mx-auto rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6 space-y-5">
+            <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <UserRound size={20} />
+                </span>
+                <div className="min-w-0">
+                    <h3 className="text-lg font-bold">Pilih Pelanggan</h3>
+                    <p className="text-xs text-base-content/60">Setelah dipilih, langsung lanjut ke input barang.</p>
+                </div>
             </div>
 
             {(isAdmin) && (
-            <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-500">Tanggal Transaksi</label>
+            <div className="flex flex-col gap-1.5">
+                <label className="flex items-center gap-1.5 text-sm font-medium text-base-content/60">
+                    <CalendarDays size={15} /> Tanggal Transaksi
+                </label>
                 <input
                     type="date"
-                    className="input input-bordered w-full"
+                    className="input w-full rounded-lg"
                     value={tanggalValue}
                     onChange={(e) => {
                         if (!e.target.value) return;
@@ -42,36 +52,50 @@ export function StepInputPelanggan({ dataPelanggan, session }: StepInputPelangga
             </div>
             )}
 
-            <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-500">Cari Pelanggan</label>
+            <div className="flex flex-col gap-1.5">
+                <label className="text-sm font-medium text-base-content/60">Cari Pelanggan</label>
                 <Autocomplete
                     options={dataPelanggan}
                     placeholder="Ketik nama atau kode pelanggan..."
                     selectedValue={""}
                     valueKey="kode"
                     labelKey="nama"
+                    autoFocus={!isEditMode}
                     onSelect={(pelanggan) => {
                         setListPelanggan({
                             kodePelanggan: pelanggan.kode,
                             namaPelanggan: pelanggan.nama,
                             sumberPelanggan: pelanggan.sumber
                         });
+                        // langsung ke langkah input barang
+                        nextStep();
                     }}
                 />
+                <p className="flex items-center gap-1.5 text-[11px] text-base-content/50">
+                    <Keyboard size={13} /> Gunakan ↑ ↓ lalu Enter untuk memilih tanpa mouse
+                </p>
             </div>
 
             {listPelanggan?.kodePelanggan && (
-                <div className="p-2.5 bg-base-100 border border-base-300 rounded-lg text-xs text-blue-700">
-                    Terpilih: <span className="font-semibold">{listPelanggan.namaPelanggan}</span> ({listPelanggan.kodePelanggan})
+                <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 font-bold text-primary-content">
+                        {String(listPelanggan.namaPelanggan ?? "?").charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wide text-primary">Pelanggan terpilih</div>
+                        <div className="truncate text-sm font-semibold">{listPelanggan.namaPelanggan}</div>
+                        <div className="truncate text-xs text-base-content/50">{listPelanggan.kodePelanggan}</div>
+                    </div>
                 </div>
             )}
+
             <Button
                 variant="primary"
                 onClick={nextStep}
                 disabled={!listPelanggan?.kodePelanggan}
-                className="w-full disabled:bg-gray-300"
+                className="w-full flex gap-2 rounded-xl h-11 disabled:bg-base-300"
             >
-                Lanjut ke Input Barang
+                Lanjut ke Input Barang <ArrowRight size={18} />
             </Button>
         </div>
     );

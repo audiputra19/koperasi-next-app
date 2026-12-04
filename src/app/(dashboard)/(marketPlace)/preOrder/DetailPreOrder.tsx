@@ -93,7 +93,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
     return (
         <div className="flex flex-col gap-4 w-full">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href="/preOrder" className="flex items-center gap-2 text-sm font-medium hover:underline">
+                <Link href="/preOrder" className="flex items-center gap-2 rounded-lg border border-base-300 bg-base-100 px-3 py-1.5 text-sm font-medium shadow-sm transition-colors hover:border-primary/40 hover:text-primary">
                     <ArrowLeft size={18} /> Daftar Pre Order
                 </Link>
 
@@ -125,7 +125,9 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 </div>
             </div>
 
-            <div className="rounded-box border border-base-300 bg-base-100 p-4 flex flex-col gap-3 text-sm">
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+            <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+            <div className="p-4 sm:p-5 flex flex-col gap-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <div className="text-xs text-base-content/60">{po.noPo}</div>
@@ -137,17 +139,17 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 </div>
                 {po.keterangan && <p className="text-base-content/70 whitespace-pre-line">{po.keterangan}</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
+                    <div className="rounded-xl bg-base-200 px-3 py-2.5">
                         <div className="text-xs text-base-content/60">Periode</div>
                         <div className="font-medium">{formatPeriode(po)}</div>
                     </div>
-                    <div>
+                    <div className="rounded-xl bg-base-200 px-3 py-2.5">
                         <div className="text-xs text-base-content/60">Pesanan</div>
                         <div className="font-medium">{po.pesananMenunggu} menunggu · {po.pesananSelesai} selesai</div>
                     </div>
-                    <div>
+                    <div className="rounded-xl bg-base-200 px-3 py-2.5">
                         <div className="text-xs text-base-content/60">Total Nilai</div>
-                        <div className="font-medium">Rp {po.totalNilai.toLocaleString("id-ID")}</div>
+                        <div className="font-bold text-primary">Rp {po.totalNilai.toLocaleString("id-ID")}</div>
                     </div>
                 </div>
                 <div className="text-xs text-base-content/50">
@@ -155,10 +157,14 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                     {po.userUbah && ` · Diubah ${po.userUbah}${po.tanggalUbah ? ` · ${moment(po.tanggalUbah).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm")}` : ""}`}
                 </div>
             </div>
+            </div>
 
-            <div className="rounded-box border border-base-300 bg-base-100 overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 p-3">
-                    <span className="font-bold text-sm">Rekap Item</span>
+            <div className="rounded-2xl border border-base-300 bg-base-100 overflow-hidden shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-300 px-4 py-3">
+                    <span className="font-bold text-sm flex items-center gap-2">
+                        <span className="h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
+                        Rekap Item
+                    </span>
                     {totalKurang > 0 && (
                         <span className="text-xs text-warning font-medium">
                             Ada item yang stoknya belum cukup untuk pesanan yang menunggu
@@ -168,7 +174,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 <div className="overflow-x-auto">
                     <table className="table table-sm">
                         <thead>
-                            <tr>
+                            <tr className="bg-base-200 text-[11px] uppercase tracking-wide text-base-content/60">
                                 <th>Barang</th>
                                 <th className="text-right">Harga Jual</th>
                                 <th className="text-center">Kuota</th>
@@ -206,7 +212,10 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
 
             <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-sm">Pesanan Anggota</span>
+                    <span className="font-bold text-sm flex items-center gap-2">
+                        <span className="h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
+                        Pesanan Anggota
+                    </span>
                     {po.status === "berlangsung" && (
                         <Button variant="primary" size="sm" className="flex gap-2" onClick={() => setIsTambahOpen(true)}>
                             <UserPlus size={16} /> Tambah Pesanan Anggota

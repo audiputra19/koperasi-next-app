@@ -22,9 +22,9 @@ export const labelStatusPesanan: Record<string, string> = {
 };
 
 export const warnaStatusPesanan: Record<string, string> = {
-    menunggu: "badge-warning",
-    selesai: "badge-success",
-    batal: "badge-error",
+    menunggu: "badge-soft badge-warning",
+    selesai: "badge-soft badge-success",
+    batal: "badge-soft badge-error",
 };
 
 const ringkasItem = (p: PesananPreOrder) =>

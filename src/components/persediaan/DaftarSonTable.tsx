@@ -96,7 +96,7 @@ export default function DaftarSonTable({ initialData, session }: DaftarSonTableP
         {
             header: 'TANGGAL',
             sortKey: 'date',
-            className: 'text-center min-w-[150px]',
+            className: 'text-center min-w-[150px] whitespace-nowrap',
             renderCell: (row) => moment(row.date).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss") 
         },
         {

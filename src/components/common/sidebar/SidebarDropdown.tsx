@@ -44,33 +44,38 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                     onClick={() => !isCollapsed && setIsOpen(!isOpen)}
                     disabled={isCollapsed}
                     className={clsx(
-                        "w-full flex items-center px-3 py-2.5 rounded-lg text-sm font-semibold relative justify-between",
-                        isChildActive && !isOpen ? "bg-base-300 text-primary" : "hover:bg-base-300 text-base-content"
+                        "group w-full flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors",
+                        isChildActive && !isDropdownOpen
+                            ? "bg-primary/10 text-primary"
+                            : isChildActive
+                                ? "text-primary hover:bg-base-200"
+                                : "text-base-content/80 hover:bg-base-200 hover:text-base-content"
                     )}
                 >
-                    <div className={clsx("flex items-center layout-container", !isCollapsed && "gap-5")}>
-                        <span className={clsx("shrink-0 block",
-                            isChildActive ? "text-primary" : (isCollapsed ? "text-base-content" : "text-gray-400")
-                        )}>
-                            {item.icon}
-                        </span>
+                    <span className={clsx(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                        isChildActive
+                            ? "bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
+                            : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary"
+                    )}>
+                        {item.icon}
+                    </span>
 
-                        <span className={clsx(
-                            "truncate text-left",
-                            isCollapsed ? "w-0 opacity-0 invisible" : "w-auto opacity-100 visible",
-                            isChildActive && "text-primary font-bold"
-                        )}>
-                            {item.name}
-                        </span>
-                    </div>
+                    <span className={clsx(
+                        "min-w-0 flex-1 truncate text-left transition-opacity ease-in-out",
+                        isCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100",
+                        isChildActive && "font-bold"
+                    )}>
+                        {item.name}
+                    </span>
 
                     <ChevronDown
                         size={16}
                         className={clsx(
-                            "shrink-0",
-                            isChildActive ? "text-primary" : "text-gray-400",
-                            isOpen && !isCollapsed ? 'rotate-180' : '',
-                            isCollapsed ? "opacity-0 invisible w-0" : "opacity-100 visible w-auto"
+                            "shrink-0 transition-all duration-300 ease-in-out",
+                            isChildActive ? "text-primary" : "text-base-content/40",
+                            isDropdownOpen ? 'rotate-180' : '',
+                            isCollapsed ? "opacity-0" : "opacity-100"
                         )}
                     />
                 </button>
@@ -88,8 +93,8 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
 
             <div
                 className={clsx(
-                    "border-l-2 border-base-300 ml-5.5 pl-5 space-y-1 transition-all duration-300 overflow-hidden",
-                    isDropdownOpen ? 'max-h-40 opacity-100 py-1 visible' : 'max-h-0 opacity-0 py-0 invisible'
+                    "ml-[26px] border-l-2 border-base-300 pl-3 space-y-0.5 transition-all duration-300 overflow-hidden",
+                    isDropdownOpen ? 'max-h-40 opacity-100 py-1 mt-0.5 visible' : 'max-h-0 opacity-0 py-0 invisible'
                 )}
             >
                 {item.subMenu?.map((sub) => {
@@ -105,13 +110,17 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                                 }
                             }}
                             className={clsx(
-                                "block px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors",
+                                "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors",
                                 isSubActive
-                                    ? "bg-primary text-primary-content"
-                                    : "text-gray-400 hover:bg-base-300"
+                                    ? "bg-primary/10 text-primary font-semibold"
+                                    : "font-medium text-base-content/60 hover:bg-base-200 hover:text-base-content"
                             )}
                         >
-                            {sub.name}
+                            <span className={clsx(
+                                "h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
+                                isSubActive ? "bg-primary ring-4 ring-primary/20" : "bg-base-content/25"
+                            )} />
+                            <span className="truncate">{sub.name}</span>
                         </Link>
                     );
                 })}

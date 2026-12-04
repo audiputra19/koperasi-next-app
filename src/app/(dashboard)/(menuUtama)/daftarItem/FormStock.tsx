@@ -122,8 +122,8 @@ export default function FormStock({ initialData }: FormStockProps) {
                         ) : (
                             data.map((row, idx) => (
                                 <tr key={`${row.no_transaksi}-${idx}`}>
-                                    <td>{row.no_transaksi}</td>
-                                    <td>{formatTanggal(row.tanggal)}</td>
+                                    <td className="whitespace-nowrap">{row.no_transaksi}</td>
+                                    <td className="whitespace-nowrap">{formatTanggal(row.tanggal)}</td>
                                     <td>{row.keterangan}</td>
                                     <td className="text-right text-green-600">
                                         {row.masuk > 0 ? formatAngka(row.masuk) : '-'}

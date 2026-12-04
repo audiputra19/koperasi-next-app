@@ -5,16 +5,28 @@ import { useRouter } from "next/navigation";
 import moment from "moment-timezone";
 import { useLaporanStore } from "@/src/store/useLaporanStore";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { Loader2, Printer, SheetIcon } from "lucide-react";
+import { CalendarRange, ChevronRight, ClipboardList, FileBarChart, FileText, Loader2, LucideIcon, Printer, Receipt, SheetIcon, TrendingUp } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 // import { exportRugiLabaExcel } from "@/src/features/laporan/excel/rugiLabaExcel";
 import { exportRekapExcel } from "@/src/features/laporan/excel/rekapExcel";
 import { SessionPayload } from "@/src/types/auth";
+import { cn } from "@/src/lib/cn";
 
 interface DaftarLaporanClientProps {
     dataPelanggan: DaftarPelanggan[];
     session: SessionPayload | null;
 }
+
+interface KartuLaporan {
+    path: string;
+    judul: string;
+    keterangan: string;
+    icon: LucideIcon;
+    tampil: boolean;
+    excel?: boolean;
+}
+
+const formatTgl = (tgl: string) => tgl ? moment(tgl).format("DD MMM YYYY") : "-";
 
 export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLaporanClientProps) {
     const router = useRouter();
@@ -31,7 +43,6 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
 
     const isAnggota = session?.role === "Anggota";
     const isKasir = session?.role === "Kasir";
-    const isPengawas = session?.role === "Pengawas";
 
     useEffect(() => {
         if (!startDate) {
@@ -108,161 +119,203 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
             setExportingRekap(false);
         }
     };
+
+    // pilihan cepat periode (hanya mengisi tanggal awal & akhir)
+    const hariIni = moment().tz("Asia/Jakarta");
+    const pilihanPeriode = [
+        { label: "Hari Ini", awal: hariIni.format("YYYY-MM-DD"), akhir: hariIni.format("YYYY-MM-DD") },
+        { label: "7 Hari", awal: hariIni.clone().subtract(6, "days").format("YYYY-MM-DD"), akhir: hariIni.format("YYYY-MM-DD") },
+        { label: "Bulan Ini", awal: hariIni.clone().startOf("month").format("YYYY-MM-DD"), akhir: hariIni.format("YYYY-MM-DD") },
+        { label: "Bulan Lalu", awal: hariIni.clone().subtract(1, "month").startOf("month").format("YYYY-MM-DD"), akhir: hariIni.clone().subtract(1, "month").endOf("month").format("YYYY-MM-DD") },
+    ];
+
+    const daftarLaporan: KartuLaporan[] = [
+        {
+            path: "/laporanPenjualanDetail",
+            judul: "Penjualan Detail",
+            keterangan: "Rincian setiap transaksi beserta item yang dibeli.",
+            icon: FileText,
+            tampil: true,
+        },
+        {
+            path: "/laporanPenjualanRekap",
+            judul: "Penjualan Rekap",
+            keterangan: "Ringkasan total per transaksi & metode bayar.",
+            icon: ClipboardList,
+            tampil: true,
+            excel: true,
+        },
+        {
+            path: "/laporanRugiLaba",
+            judul: "Rugi Laba",
+            keterangan: "Total beli, total jual & profit per transaksi.",
+            icon: TrendingUp,
+            tampil: !isAnggota && !isKasir,
+        },
+        {
+            path: "/laporanKasir",
+            judul: "Laporan Kasir",
+            keterangan: "Penerimaan kasir per transaksi & metode bayar.",
+            icon: Receipt,
+            tampil: !isAnggota,
+        },
+    ];
      
     return (
-        <div className="w-full max-w-5xl bg-base-100 border border-base-300 rounded-lg p-6">
-            <h2 className="text-lg font-bold mb-5">Laporan Penjualan</h2>
-            <div className="flex flex-col gap-5">
-                <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4 flex-1">
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Periode Awal
-                            </label>
-                            <input 
-                                type="date" 
-                                className="input border border-base-300 text-gray-500 w-full focus:input-primary h-11" 
-                                value={startDate || ""} 
-                                onChange={(e) => setStartDate(e.target.value)} 
-                            />
-                        </div>
-                        
-                        <div className="hidden sm:block pb-3 font-medium text-gray-400">-</div>
-                        
-                        <div className="flex flex-col gap-1.5">
-                            <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                Periode Akhir
-                            </label>
-                            <input 
-                                type="date" 
-                                className="input border border-base-300 text-gray-500 w-full focus:input-primary h-11" 
-                                value={endDate || ""} 
-                                onChange={(e) => setEndDate(e.target.value)} 
-                            />
-                        </div>
-                        {(!isAnggota && !isKasir) && (
-                            <div className="flex flex-col gap-1.5 flex-1 lg:max-w-[400px]">
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    Filter Pelanggan
-                                </label>
-                                <Autocomplete 
-                                    options={dataPelanggan}
-                                    placeholder="Semua Pelanggan"
-                                    selectedValue={listPelanggan?.namaPelanggan || ""}
-                                    valueKey="kode"
-                                    labelKey="nama"
-                                    keepSelected
-                                    onSelect={(pelanggan) => {
-                                        setListPelanggan({
-                                            kodePelanggan: pelanggan.kode,
-                                            namaPelanggan: pelanggan.nama
-                                        });
-                                    }}
-                                    onClear={() => setListPelanggan({ kodePelanggan: "", namaPelanggan: "" })}
-                                />
-                            </div>
-                        )}
+        <div className="flex w-full max-w-5xl flex-col gap-3">
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex items-center gap-4 p-4 sm:p-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                        <FileBarChart size={24} />
+                    </span>
+                    <div className="min-w-0">
+                        <h1 className="text-xl font-bold">Laporan</h1>
+                        <p className="text-sm text-base-content/60">Pilih periode, lalu lihat atau cetak laporan.</p>
                     </div>
-                </div> 
-                <div className="flex flex-col gap-3">
-                    <div className="flex justify-between rounded-lg overflow-hidden border border-base-300">
-                        <button
-                            type="button"
-                            onClick={() => handleNavigasi("/laporanPenjualanDetail", false)}
-                            className="flex-1 justify-start btn btn-ghost bg-base-100 hover:bg-primary/10 text-primary rounded-none border-none h-11 min-h-0 normal-case px-4 font-medium"
-                        >
-                            Laporan Penjualan Detail
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleNavigasi("/laporanPenjualanDetail", true)}
-                            className="btn btn-primary bg-primary hover:bg-primary/70 text-white rounded-none border-none h-11 min-h-0 px-3"
-                            title="Cetak Laporan Detail"
-                        >
-                            <Printer size={16} />
-                        </button>
-                    </div>
+                </div>
+            </div>
 
-                    <div className="flex justify-between rounded-lg overflow-hidden border border-base-300">
-                        <button
-                            type="button"
-                            onClick={() => handleNavigasi("/laporanPenjualanRekap", false)}
-                            className="flex-1 justify-start btn btn-ghost bg-base-100 hover:bg-primary/10 text-primary rounded-none border-none h-11 min-h-0 normal-case px-4 font-medium"
-                        >
-                            Laporan Penjualan Rekap
-                        </button>
-                        <div>
-                            <button
-                                type="button"
-                                onClick={() => handleNavigasi("/laporanPenjualanRekap", true)}
-                                className="btn btn-primary bg-primary hover:bg-primary/70 text-white rounded-none border-none h-11 min-h-0 px-3"
-                                title="Cetak Laporan Rekap"
-                            >
-                                <Printer size={16} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleExportRekapExcel}
-                                className="btn btn-primary bg-emerald-600 hover:bg-emerald-500 text-white rounded-none border-none h-11 min-h-0 px-3"
-                                title="Excel Laporan Rugi Laba"
-                            >
-                                {exportingRekap ? <Loader2 size={16} className="animate-spin" /> : <SheetIcon size={16} />}
-                            </button>
-                        </div>
+            <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <CalendarRange size={16} />
+                        </span>
+                        <p className="font-semibold">Filter Laporan</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {pilihanPeriode.map((p) => {
+                            const aktif = startDate === p.awal && endDate === p.akhir;
+                            return (
+                                <button
+                                    key={p.label}
+                                    type="button"
+                                    onClick={() => { setStartDate(p.awal); setEndDate(p.akhir); }}
+                                    className={cn(
+                                        "whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                                        aktif
+                                            ? "border-transparent bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-sm shadow-primary/25"
+                                            : "border-base-300 text-base-content/60 hover:border-primary/40 hover:text-primary"
+                                    )}
+                                >
+                                    {p.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", (!isAnggota && !isKasir) && "lg:grid-cols-[1fr_1fr_1.4fr]")}>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+                            Periode Awal
+                        </label>
+                        <input 
+                            type="date" 
+                            className="input h-11 w-full border border-base-300 focus:input-primary" 
+                            value={startDate || ""} 
+                            onChange={(e) => setStartDate(e.target.value)} 
+                        />
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                        <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+                            Periode Akhir
+                        </label>
+                        <input 
+                            type="date" 
+                            className="input h-11 w-full border border-base-300 focus:input-primary" 
+                            value={endDate || ""} 
+                            onChange={(e) => setEndDate(e.target.value)} 
+                        />
                     </div>
                     {(!isAnggota && !isKasir) && (
-                        <div className="flex justify-between rounded-lg overflow-hidden border border-base-300">
-                            <button
-                                type="button"
-                                onClick={() => handleNavigasi("/laporanRugiLaba", false)}
-                                className="flex-1 justify-start btn btn-ghost bg-base-100 hover:bg-primary/10 text-primary rounded-none border-none h-11 min-h-0 normal-case px-4 font-medium"
-                            >
-                                Laporan Rugi Laba
-                            </button>
-                            <div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleNavigasi("/laporanRugiLaba", true)}
-                                    className="btn btn-primary bg-primary hover:bg-primary/70 text-white rounded-none border-none h-11 min-h-0 px-3"
-                                    title="Cetak Laporan Rugi Laba"
-                                >
-                                    <Printer size={16} />
-                                </button>
-                                {/* <button
-                                    type="button"
-                                    onClick={handleExportRugiLabaExcel}
-                                    disabled={exportingRugiLaba}
-                                    className="btn btn-primary bg-emerald-600 hover:bg-emerald-500 text-white rounded-none border-none h-11 min-h-0 px-3"
-                                    title="Excel Laporan Rugi Laba"
-                                >
-                                    {exportingRugiLaba ? <Loader2 size={16} className="animate-spin" /> : <SheetIcon size={16} />}
-                                </button> */}
-                            </div>
-                        </div>
-                    )}
-
-                    {!isAnggota && (
-                        <div className="flex justify-between rounded-lg overflow-hidden border border-base-300">
-                            <button
-                                type="button"
-                                onClick={() => handleNavigasi("/laporanKasir", false)}
-                                className="flex-1 justify-start btn btn-ghost bg-base-100 hover:bg-primary/10 text-primary rounded-none border-none h-11 min-h-0 normal-case px-4 font-medium"
-                            >
-                                Laporan Kasir 
-                            </button>
-                            <div>
-                                <button
-                                    type="button"
-                                    onClick={() => handleNavigasi("/laporanKasir", true)}
-                                    className="btn btn-primary bg-primary hover:bg-primary/70 text-white rounded-none border-none h-11 min-h-0 px-3"
-                                    title="Cetak Laporan Kasir"
-                                >
-                                    <Printer size={16} />
-                                </button>
-                            </div>
+                        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+                                Filter Pelanggan
+                            </label>
+                            <Autocomplete 
+                                options={dataPelanggan}
+                                placeholder="Semua Pelanggan"
+                                selectedValue={listPelanggan?.namaPelanggan || ""}
+                                valueKey="kode"
+                                labelKey="nama"
+                                keepSelected
+                                onSelect={(pelanggan) => {
+                                    setListPelanggan({
+                                        kodePelanggan: pelanggan.kode,
+                                        namaPelanggan: pelanggan.nama
+                                    });
+                                }}
+                                onClear={() => setListPelanggan({ kodePelanggan: "", namaPelanggan: "" })}
+                            />
                         </div>
                     )}
                 </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-base-200/60 px-3 py-2 text-xs text-base-content/60">
+                    <span className="whitespace-nowrap">Periode:</span>
+                    <span className="whitespace-nowrap font-semibold text-base-content">{formatTgl(startDate)} – {formatTgl(endDate)}</span>
+                    {listPelanggan?.namaPelanggan && (
+                        <>
+                            <span className="text-base-content/30">•</span>
+                            <span className="min-w-0 truncate font-semibold text-base-content">{listPelanggan.namaPelanggan}</span>
+                        </>
+                    )}
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {daftarLaporan.filter((l) => l.tampil).map((laporan) => {
+                    const Icon = laporan.icon;
+                    return (
+                        <div key={laporan.path} className="group flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm transition-shadow hover:shadow-md">
+                            <button
+                                type="button"
+                                onClick={() => handleNavigasi(laporan.path, false)}
+                                className="flex flex-1 items-center gap-3 p-4 text-left"
+                            >
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-linear-to-br group-hover:from-primary group-hover:to-blue-400 group-hover:text-primary-content">
+                                    <Icon size={20} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block font-semibold">{laporan.judul}</span>
+                                    <span className="block text-xs text-base-content/60">{laporan.keterangan}</span>
+                                </span>
+                                <ChevronRight size={18} className="shrink-0 text-base-content/30 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                            </button>
+                            <div className="flex flex-wrap gap-2 border-t border-base-300 bg-base-200/40 px-4 py-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => handleNavigasi(laporan.path, false)}
+                                    className="btn btn-sm h-9 flex-1 border-none bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-sm shadow-primary/25 hover:opacity-90"
+                                >
+                                    <FileText size={15} /> Lihat
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleNavigasi(laporan.path, true)}
+                                    className="btn btn-sm h-9 flex-1 border-base-300 bg-base-100 text-primary hover:border-primary/40 hover:bg-primary/10"
+                                    title={`Cetak Laporan ${laporan.judul}`}
+                                >
+                                    <Printer size={15} /> Cetak
+                                </button>
+                                {laporan.excel && (
+                                    <button
+                                        type="button"
+                                        onClick={handleExportRekapExcel}
+                                        disabled={exportingRekap}
+                                        className="btn btn-sm h-9 flex-1 border-base-300 bg-base-100 text-base-content/70 hover:bg-base-200"
+                                        title={`Excel Laporan ${laporan.judul}`}
+                                    >
+                                        {exportingRekap ? <Loader2 size={15} className="animate-spin" /> : <SheetIcon size={15} />} Excel
+                                    </button>
+                                )}
+                                {/* Excel rugi laba dinonaktifkan (lihat handleExportRugiLabaExcel) */}
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );

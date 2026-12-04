@@ -6,7 +6,7 @@ import { StepPembayaran } from "@/src/components/inputKasir/StepPembayaran";
 import { Button } from "@/src/components/ui/Button";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
-import { CreditCard, ShoppingBag, User } from "lucide-react"; // Install lucide-react jika belum
+import { Check, CreditCard, ShoppingBag, SquarePen, Store, User } from "lucide-react"; // Install lucide-react jika belum
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { useKasirStore } from "../../../../store/useKasirStore";
@@ -25,7 +25,7 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
     const searchParams = useSearchParams();
     const idTransaksi = searchParams.get("id");
     const isEditMode = !!idTransaksi;
-    const { step, resetKasir } = useKasirStore((state) => state);
+    const { step, resetKasir, setStep, listPelanggan, listBarang } = useKasirStore((state) => state);
 
     useEffect(() => {
         if (!idTransaksi) {
@@ -66,70 +66,91 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
         { id: 3, label: "Pembayaran", icon: CreditCard },
     ];
 
+    // langkah bisa diklik langsung selama syaratnya sudah terpenuhi
+    const bisaKeLangkah = (id: number) => {
+        if (id === 1) return true;
+        if (id === 2) return !!listPelanggan?.kodePelanggan;
+        return !!listPelanggan?.kodePelanggan && listBarang.length > 0;
+    };
+
     const renderStepContent = () => {
         switch(step) {
             case 1:
-                return <StepInputPelanggan dataPelanggan={dataPelanggan} session={session} />;
-            case 2:    
-                return <StepInputBarang dataItem={dataItem} />;
+                return <StepInputPelanggan dataPelanggan={dataPelanggan} session={session} isEditMode={isEditMode} />;
+            case 2:
+                return <StepInputBarang dataItem={dataItem} isEditMode={isEditMode} />;
             case 3:
                 return <StepPembayaran initialUser={initialUser} />;
             default:
-                return <div className="p-8 text-center text-gray-500">Langkah tidak ditemukan</div>;        
+                return <div className="p-8 text-center text-gray-500">Langkah tidak ditemukan</div>;
         }
     };
 
     return (
-        <div className={cn("w-full max-w-[1000px] mx-auto space-y-5 md:px-0")}>
-            {isEditMode && (
-                <div className="flex justify-between items-center px-1 gap-5">
-                    <div className="flex items-center gap-2 text-gray-500">
-                        <span className="text-sm font-medium">
-                            No. Transaksi: <strong className="font-bold text-base-content">{idTransaksi}</strong>
+        <div className={cn("w-full max-w-[1100px] mx-auto space-y-4 md:px-0")}>
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex min-w-0 items-center gap-4">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                            {isEditMode ? <SquarePen size={24} /> : <Store size={24} />}
                         </span>
+                        <div className="min-w-0">
+                            <h1 className="truncate text-xl font-bold">{isEditMode ? "Edit Penjualan" : "Input Kasir"}</h1>
+                            <p className="truncate text-sm text-base-content/60">
+                                {isEditMode
+                                    ? <>No. Transaksi <b className="text-base-content">{idTransaksi}</b></>
+                                    : "Pilih pelanggan, scan/cari barang, lalu simpan."}
+                            </p>
+                        </div>
                     </div>
-                    <Button 
-                        variant="secondary"
-                        onClick={handleBatalEdit}
-                        className="min-w-[110px]"
-                    >
-                        Batal Edit
-                    </Button>
-                </div>
-            )}
 
-            <div className="bg-base-100 border border-base-300 rounded-lg p-5">
-                <div className="flex items-center justify-between max-w-3xl mx-auto relative">
-                    <div className="absolute top-4 left-0 right-0 h-0.5 bg-base-300 -translate-y-1/2 z-0 hidden sm:block" />
-                    
-                    {stepsConfig.map((s, index) => {
-                        const IconComponent = s.icon;
-                        const isCompleted = step > s.id;
-                        const isActive = step === s.id;
+                    <div className="flex items-center gap-2">
+                        {/* Stepper: langkah yang sudah bisa dibuka dapat diklik */}
+                        <div className="flex min-w-0 flex-1 items-center gap-1 rounded-xl bg-base-200 p-1 lg:flex-none">
+                            {stepsConfig.map((s) => {
+                                const IconComponent = s.icon;
+                                const isCompleted = step > s.id;
+                                const isActive = step === s.id;
+                                const bisa = bisaKeLangkah(s.id);
 
-                        return (
-                            <div key={s.id} className="flex flex-col items-center flex-1 z-10 relative">
-                                <div className={cn(
-                                    "w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300 border-2 font-semibold",
-                                    isCompleted && "bg-blue-600 border-blue-600 text-white",
-                                    isActive && "bg-base-100 border-blue-500 text-blue-600 scale-110 ring-4 ring-base-100",
-                                    !isActive && !isCompleted && "bg-base-100 border-base-300 text-gray-400"
-                                )}>
-                                    {isCompleted ? (
-                                        <span className="text-sm">✓</span>
-                                    ) : (
-                                        <IconComponent size={16} />
-                                    )}
-                                </div>
-                                <span className={cn(
-                                    "mt-2 text-xs font-medium tracking-wide transition-colors duration-300 hidden sm:block",
-                                    isActive ? "text-blue-600 font-semibold" : isCompleted ? "text-gray-500" : "text-gray-400"
-                                )}>
-                                    {s.label}
-                                </span>
-                            </div>
-                        );
-                    })}
+                                return (
+                                    <button
+                                        key={s.id}
+                                        type="button"
+                                        disabled={!bisa || isActive}
+                                        onClick={() => setStep(s.id)}
+                                        className={cn(
+                                            "flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-2 text-xs font-semibold transition-colors sm:px-3 sm:text-sm lg:flex-none",
+                                            isActive && "bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25",
+                                            !isActive && isCompleted && "text-primary hover:bg-base-100 cursor-pointer",
+                                            !isActive && !isCompleted && bisa && "text-base-content/70 hover:bg-base-100 cursor-pointer",
+                                            !isActive && !bisa && "text-base-content/35 cursor-not-allowed"
+                                        )}
+                                    >
+                                        <span className={cn(
+                                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px]",
+                                            isActive ? "bg-primary-content/20" : isCompleted ? "bg-primary/15" : "bg-base-300/70"
+                                        )}>
+                                            {isCompleted ? <Check size={12} strokeWidth={3} /> : <IconComponent size={12} />}
+                                        </span>
+                                        <span className="truncate">{s.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        {isEditMode && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={handleBatalEdit}
+                                className="shrink-0 rounded-xl"
+                            >
+                                Batal Edit
+                            </Button>
+                        )}
+                    </div>
                 </div>
             </div>
 

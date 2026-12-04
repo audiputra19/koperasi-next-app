@@ -2,7 +2,7 @@ import Image from "next/image";
 
 export default function LoginBrand() {
     return (
-        <div className="p-20 bg-primary rounded-r-xl">
+        <div className="h-full p-20 bg-primary">
             <div className="flex flex-col gap-5 justify-center items-center">
                 <div className="relative flex justify-center items-center">
                     <div className="absolute bg-gradient-to-t from-primary from-30% to-blue-400 w-80 h-80 rounded-full"></div>

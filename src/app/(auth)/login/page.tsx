@@ -6,7 +6,8 @@ export default function LoginPage() {
         <main>
             <div className="hidden sm:block">
                 <div className="flex min-h-screen items-center justify-center bg-base-200">
-                    <div className="w-[950px] border border-base-300 rounded-xl">
+                    <div className="w-[950px] border border-base-300 rounded-xl overflow-hidden bg-base-100 shadow-sm">
+                        <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                         <div className="grid grid-cols-2">
                             <LoginForm />
                             <div className="hidden sm:block">
@@ -19,6 +20,7 @@ export default function LoginPage() {
 
             {/* MOBILE SCREEN */}
             <div className="sm:hidden">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                 <LoginForm />
             </div>
         </main>

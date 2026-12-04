@@ -24,11 +24,11 @@ export const labelStatusPreOrder: Record<string, string> = {
 };
 
 export const warnaStatusPreOrder: Record<string, string> = {
-    akan_datang: "badge-info",
-    berlangsung: "badge-success",
-    berakhir: "badge-neutral",
-    ditutup: "badge-warning",
-    batal: "badge-error",
+    akan_datang: "badge-soft badge-info",
+    berlangsung: "badge-soft badge-success",
+    berakhir: "badge-soft badge-neutral",
+    ditutup: "badge-soft badge-warning",
+    batal: "badge-soft badge-error",
 };
 
 export const formatPeriode = (po: Pick<PreOrder, "tanggalMulai" | "tanggalSelesai">) =>

@@ -122,7 +122,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
         { 
             header: 'TANGGAL', 
             sortKey: 'tanggal', 
-            className: 'text-center',
+            className: 'text-center whitespace-nowrap',
             renderCell: (p) => moment(p.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")
         },
         { 

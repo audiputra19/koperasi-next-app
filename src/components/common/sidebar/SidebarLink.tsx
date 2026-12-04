@@ -43,26 +43,27 @@ export default function SidebarLink({ item, isCollapsed }: ExtendedLinkProps) {
                     }
                 }}
                 className={clsx(
-                    "flex items-center rounded-lg text-sm font-semibold px-3 py-2.5",
+                    "group flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors",
                     isActive
-                        ? "bg-primary text-primary-content"
-                        : "hover:bg-base-300 text-base-content"
+                        ? "bg-primary/10 text-primary"
+                        : "text-base-content/80 hover:bg-base-200 hover:text-base-content"
                 )}
             >
-                <div className={clsx("flex items-center layout-container", !isCollapsed && "gap-5")}>
-                    <span className={clsx("shrink-0 block",
-                        isActive ? "text-primary-content" : (isCollapsed ? "text-base-content" : "text-gray-400")
-                    )}>
-                        {item.icon}
-                    </span>
+                <span className={clsx(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
+                    isActive
+                        ? "bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
+                        : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary"
+                )}>
+                    {item.icon}
+                </span>
 
-                    <span className={clsx(
-                        "truncate origin-left overflow-hidden transition-all duration-300 ease-in-out",
-                        isCollapsed ? "w-0 opacity-0 invisible" : "w-auto opacity-100 visible"
-                    )}>
-                        {item.name}
-                    </span>
-                </div>
+                <span className={clsx(
+                    "min-w-0 flex-1 truncate transition-opacity ease-in-out",
+                    isCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100"
+                )}>
+                    {item.name}
+                </span>
             </Link>
 
             {isCollapsed && showTooltip && typeof document !== "undefined" && createPortal(

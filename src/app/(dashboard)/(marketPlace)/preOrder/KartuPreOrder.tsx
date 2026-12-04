@@ -6,7 +6,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { batalPesananPreOrder, kirimPesananPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
-import { CalendarClock, Minus, Plus } from "lucide-react";
+import { CalendarClock, Clock, Minus, Plus } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -97,20 +97,23 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelangga
 
     return (
         <div className="flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
-            <div className="bg-gradient-to-br from-primary/10 to-secondary/10 p-4 flex flex-col gap-2">
+            <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+            <div className="bg-linear-to-br from-primary/10 to-blue-400/5 p-4 flex flex-col gap-2">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <div className="text-[11px] font-semibold uppercase tracking-wide text-base-content/50">{po.noPo}</div>
                         <h2 className="text-lg font-bold">{po.judul}</h2>
                     </div>
-                    <span className="badge badge-success badge-sm whitespace-nowrap">{sisaWaktu(po.tanggalSelesai)}</span>
+                    <span className="flex items-center gap-1 whitespace-nowrap rounded-full bg-base-100 px-2.5 py-1 text-[11px] font-semibold text-primary shadow-sm">
+                        <Clock size={12} /> {sisaWaktu(po.tanggalSelesai)}
+                    </span>
                 </div>
                 {po.keterangan && <p className="text-sm text-base-content/70 whitespace-pre-line">{po.keterangan}</p>}
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-base-content/70">
                     <span className="flex items-center gap-1"><CalendarClock size={14} /> {formatPeriode(po)}</span>
                 </div>
                 {pesananAktif && (
-                    <div className="text-xs rounded-lg bg-base-100/70 px-3 py-2">
+                    <div className="text-xs rounded-xl border border-primary/20 bg-base-100/80 px-3 py-2">
                         {pelanggan ? `Pesanan ${pelanggan.nama}` : "Pesanan Anda"} <span className="font-semibold">{pesananAktif.noPesanan}</span> sudah tercatat. Ubah jumlah lalu tekan Simpan Perubahan bila perlu.
                     </div>
                 )}
@@ -141,9 +144,9 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelangga
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 rounded-full bg-base-200 p-0.5">
                                 <button
-                                    className="p-1.5 rounded cursor-pointer hover:bg-base-300 disabled:opacity-40"
+                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
                                     disabled={nilai <= 0 || !!proses}
                                     onClick={() => ubahQty(item.kodeItem, nilai - 1)}
                                 >
@@ -154,13 +157,13 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelangga
                                     min={0}
                                     max={batas}
                                     inputMode="numeric"
-                                    className="input input-bordered input-sm w-14 text-center px-1 bg-base-100"
+                                    className="input input-sm w-14 text-center px-1 bg-base-100 border-0 rounded-full"
                                     value={nilai}
                                     disabled={!!proses || habis}
                                     onChange={(e) => ubahQty(item.kodeItem, Number(e.target.value))}
                                 />
                                 <button
-                                    className="p-1.5 rounded cursor-pointer hover:bg-base-300 disabled:opacity-40"
+                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
                                     disabled={nilai >= batas || !!proses}
                                     onClick={() => ubahQty(item.kodeItem, nilai + 1)}
                                 >
@@ -175,14 +178,14 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelangga
             <div className="flex flex-col gap-3 border-t border-base-300 p-4">
                 <input
                     type="text"
-                    className="input input-bordered input-sm w-full bg-base-100"
+                    className="input input-sm w-full rounded-xl border-0 bg-base-200"
                     placeholder="Catatan untuk kasir (opsional)"
                     maxLength={255}
                     value={catatan}
                     disabled={!!proses}
                     onChange={(e) => setCatatan(e.target.value)}
                 />
-                <div className="flex justify-between text-sm font-bold">
+                <div className="flex items-center justify-between rounded-xl bg-base-200 px-4 py-3 text-sm font-bold">
                     <span>Perkiraan Total ({jumlahDipilih} item):</span>
                     <span className="text-primary text-base">Rp {total.toLocaleString("id-ID")}</span>
                 </div>

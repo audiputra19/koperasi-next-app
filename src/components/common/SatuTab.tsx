@@ -31,14 +31,23 @@ export default function SatuTab({ children }: SatuTabProps) {
             return new Promise<void>((resolve) => { lepasKunci = resolve; });
         };
 
-        navigator.locks.request(NAMA_KUNCI, { ifAvailable: true }, (kunci) => {
-            if (kunci) return tahanKunci();
+        // tunggu kunci sebentar (bukan ifAvailable): saat kembali (Back) dari halaman laporan/struk,
+        // kunci tab ini sendiri bisa belum selesai dilepas -> jangan langsung dianggap tab kedua
+        const batal = new AbortController();
+        const batasTunggu = setTimeout(() => batal.abort(), 2000);
+
+        navigator.locks.request(NAMA_KUNCI, { signal: batal.signal }, () => {
+            clearTimeout(batasTunggu);
+            return tahanKunci();
+        }).catch(() => {
             // tab kedua diblokir total, hanya peringatan (tidak aktif sendiri walau tab pertama ditutup)
             if (!selesai) setStatus("diblokir");
         });
 
         return () => {
             selesai = true;
+            clearTimeout(batasTunggu);
+            batal.abort();
             lepasKunci?.();
         };
     }, []);
@@ -50,10 +59,10 @@ export default function SatuTab({ children }: SatuTabProps) {
             <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-base-200 p-4 sm:p-6">
                 {/* hiasan latar */}
                 <div className="pointer-events-none absolute -top-32 -left-32 h-80 w-80 rounded-full bg-primary/15 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-warning/15 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-blue-400/15 blur-3xl" />
 
                 <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-xl">
-                    <div className="h-1.5 bg-linear-to-r from-primary via-info to-warning" />
+                    <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
 
                     <div className="px-6 pt-6 pb-7 text-center sm:px-8">
                         <div className="flex items-center justify-center gap-2">
@@ -67,12 +76,12 @@ export default function SatuTab({ children }: SatuTabProps) {
                         <div className="relative mx-auto mt-7 mb-6 h-32 w-44">
                             <div className="absolute top-0 left-0 h-24 w-32 rounded-xl border border-base-300 bg-base-100 shadow-md">
                                 <div className="flex gap-1 border-b border-base-300 px-2 py-1.5">
-                                    <span className="h-1.5 w-1.5 rounded-full bg-error/70" />
-                                    <span className="h-1.5 w-1.5 rounded-full bg-warning/70" />
-                                    <span className="h-1.5 w-1.5 rounded-full bg-success/70" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-primary/60" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-primary/40" />
+                                    <span className="h-1.5 w-1.5 rounded-full bg-primary/20" />
                                 </div>
                                 <div className="flex h-[calc(100%-22px)] items-center justify-center">
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-success/15 text-success">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
                                         <CheckCircle2 size={22} />
                                     </span>
                                 </div>
@@ -84,7 +93,7 @@ export default function SatuTab({ children }: SatuTabProps) {
                                     <span className="h-1.5 w-1.5 rounded-full bg-base-content/20" />
                                 </div>
                                 <div className="flex h-[calc(100%-22px)] items-center justify-center">
-                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-error/15 text-error">
+                                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-base-300 text-base-content/50">
                                         <Ban size={22} />
                                     </span>
                                 </div>

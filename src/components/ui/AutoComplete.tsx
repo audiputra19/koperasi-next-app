@@ -15,6 +15,7 @@ interface AutocompleteProps<T> {
     onClear?: () => void;
     onQueryChange?: (query: string) => void;
     keepSelected?: boolean; // baru: tampilkan nama terpilih di input (default false)
+    autoFocus?: boolean; // langsung fokus ke input saat tampil
 }
 
 export function Autocomplete<T>({ 
@@ -27,12 +28,16 @@ export function Autocomplete<T>({
     isLoading = false,
     onClear,
     onQueryChange,
-    keepSelected = false // baru
+    keepSelected = false, // baru
+    autoFocus = false
 }: AutocompleteProps<T>) {
     const [query, setQuery] = useState("");
     const [isOpen, setIsOpen] = useState(false);
     const [isTyping, setIsTyping] = useState(false); // baru
+    // baris yang disorot lewat tombol panah atas/bawah (-1 = tidak ada)
+    const [indexAktif, setIndexAktif] = useState(-1);
     const containerRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
 
     // Menutup dropdown saat klik di luar area komponen
     useEffect(() => {
@@ -53,6 +58,7 @@ export function Autocomplete<T>({
     // baru: setelah memilih item, kosongkan query kecuali keepSelected aktif
     const resetQueryAfterSelect = () => {
         setIsTyping(false);
+        setIndexAktif(-1);
         if (!keepSelected) setQuery("");
     };
 
@@ -71,8 +77,36 @@ export function Autocomplete<T>({
         });
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        const jumlahTampil = Math.min(filteredOptions.length, 100);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            if (jumlahTampil === 0) return;
+            e.preventDefault();
+            setIsOpen(true);
+            const berikut = e.key === "ArrowDown"
+                ? (indexAktif + 1) % jumlahTampil
+                : (indexAktif <= 0 ? jumlahTampil - 1 : indexAktif - 1);
+            setIndexAktif(berikut);
+            listRef.current?.children[berikut]?.scrollIntoView({ block: "nearest" });
+            return;
+        }
+
+        if (e.key === "Escape") {
+            setIsOpen(false);
+            setIndexAktif(-1);
+            return;
+        }
+
         if (e.key === "Enter") {
             e.preventDefault(); 
+
+            // pilih baris yang disorot dengan panah
+            if (isOpen && indexAktif >= 0 && indexAktif < jumlahTampil) {
+                const terpilih = filteredOptions[indexAktif];
+                resetQueryAfterSelect();
+                onSelect(terpilih);
+                setIsOpen(false);
+                return;
+            }
 
             const currentQuery = activeQuery.trim().toLowerCase();
             if (!currentQuery) return;
@@ -106,6 +140,7 @@ export function Autocomplete<T>({
                         setIsTyping(true); // baru
                         setQuery(val);
                         setIsOpen(true);
+                        setIndexAktif(-1);
                         onQueryChange?.(val); 
                     }}
                     onFocus={(e) => {
@@ -113,6 +148,7 @@ export function Autocomplete<T>({
                         if (keepSelected) e.target.select(); // baru: blok teks agar mudah diganti
                     }}
                     onKeyDown={handleKeyDown}
+                    autoFocus={autoFocus}
                     className="w-full border border-base-300 p-2.5 pr-10 rounded-lg text-sm bg-base-100 focus:ring-2 focus:ring-blue-300 focus:border-blue-300 outline-none"
                 />
                 
@@ -144,7 +180,7 @@ export function Autocomplete<T>({
             </div>
             
             {!isLoading && isOpen && filteredOptions.length > 0 && (
-                <ul className="absolute z-50 w-full mt-1 bg-base-200 border border-base-300 rounded-lg max-h-60 overflow-y-auto shadow-lg divide-y divide-base-300">
+                <ul ref={listRef} className="absolute z-50 w-full mt-1 bg-base-200 border border-base-300 rounded-lg max-h-60 overflow-y-auto shadow-lg divide-y divide-base-300">
                     {/* render maksimal 100 baris agar tidak berat; ketik untuk mempersempit pencarian */}
                     {filteredOptions.slice(0, 100).map((item, index) => {
                         // Gabungkan valueKey dan index agar Key dijamin unik
@@ -158,7 +194,11 @@ export function Autocomplete<T>({
                                     onSelect(item);
                                     setIsOpen(false);
                                 }}
-                                className="p-2.5 hover:bg-base-300 cursor-pointer text-sm flex justify-between items-center"
+                                onMouseEnter={() => setIndexAktif(index)}
+                                className={cn(
+                                    "p-2.5 cursor-pointer text-sm flex justify-between items-center",
+                                    index === indexAktif && "bg-primary/10 text-primary"
+                                )}
                             >
                                 <span className="font-medium">
                                     {String(item[labelKey] ?? "")}

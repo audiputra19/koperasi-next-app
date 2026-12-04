@@ -3,7 +3,7 @@
 import { Button } from "@/src/components/ui/Button";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem } from "@/src/types/menu";
-import { Package, PackageSearch, ShoppingCart } from "lucide-react";
+import { Package, PackageSearch, ShoppingCart, Store } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DataPelanggan } from "@/src/types/belanja";
@@ -83,11 +83,19 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
 
     return (
         <div className="w-full max-w-[1000px]">
-            <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-bold">Belanja</h1>
-                <p className="text-sm text-base-content/60">
-                    {filteredItems.length} barang tersedia
-                </p>
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex items-center gap-4 p-4 sm:p-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                        <Store size={24} />
+                    </span>
+                    <div className="min-w-0">
+                        <h1 className="text-xl font-bold">Belanja</h1>
+                        <p className="truncate text-sm text-base-content/60">
+                            Halo, {session?.nama?.split(" ").slice(0, 2).join(" ")} · {filteredItems.length} barang tersedia
+                        </p>
+                    </div>
+                </div>
             </div>
 
             {/* search menempel di bawah navbar (navbar ±57px, sm ke atas ±61px) saat di-scroll */}
@@ -116,8 +124,10 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
             </div>
 
             {filteredItems.length === 0 ? (
-                <div className="mt-16 flex flex-col items-center gap-2 text-base-content/50">
-                    <PackageSearch size={40} />
+                <div className="mt-16 flex flex-col items-center gap-3 text-base-content/50">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-base-100 shadow-sm">
+                        <PackageSearch size={30} className="text-primary/70" />
+                    </span>
                     <p className="text-sm">Barang tidak ditemukan</p>
                 </div>
             ) : (
@@ -137,17 +147,19 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                                 className={cn(
                                     "flex flex-col overflow-hidden rounded-2xl",
                                     "border border-base-300 bg-base-100 shadow-sm",
-                                    "transition hover:-translate-y-0.5 hover:shadow-lg"
+                                    "transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
                                 )}
                             >
-                                <div className="relative flex h-24 items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10">
-                                    <Package size={34} className="text-primary/60" />
+                                <div className="relative flex h-24 items-center justify-center bg-linear-to-br from-primary/10 to-blue-400/5">
+                                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-base-100 shadow-sm">
+                                        <Package size={26} className="text-primary" />
+                                    </span>
                                     <span
                                         className={cn(
-                                            "absolute right-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                                            "absolute right-2 top-2 rounded-full bg-base-100/90 px-2 py-0.5 text-[11px] font-semibold shadow-sm",
                                             stokRendah
-                                                ? "bg-warning text-warning-content"
-                                                : "bg-success/15 text-success"
+                                                ? "text-error"
+                                                : "text-base-content/70"
                                         )}
                                     >
                                         Stok {stok.toLocaleString("id-ID")}
@@ -161,7 +173,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                                     <div className="line-clamp-2 min-h-[2.5em] font-medium">
                                         {item.nama}
                                     </div>
-                                    <div className="mt-1 flex items-baseline gap-1">
+                                    <div className="mt-1 flex flex-wrap items-baseline gap-x-1">
                                         <span className="text-lg font-bold text-primary">
                                             Rp {harga.toLocaleString("id-ID")}
                                         </span>
@@ -172,7 +184,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
 
                                     <Button
                                         variant="primary"
-                                        className="mt-auto w-full flex gap-2"
+                                        className="mt-auto w-full flex gap-2 rounded-xl"
                                         disabled={harga <= 0}
                                         onClick={() => handleCart(item)}
                                     >
