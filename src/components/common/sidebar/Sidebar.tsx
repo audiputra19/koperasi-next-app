@@ -67,7 +67,7 @@ export default function Sidebar({ session }: SidebarProps) {
             subMenu: [
                 { id: '5-1', name: 'Daftar Penjualan', path: '/daftarPenjualan' },
                 { id: '5-2', name: 'Input Kasir', path: '/inputKasir' },
-                { id: '5-3', name: 'Scan QR Belanja', path: '/scanQr' }
+                { id: '5-3', name: 'Order Belanja', path: '/orderBelanja' }
             ]
         },
         {

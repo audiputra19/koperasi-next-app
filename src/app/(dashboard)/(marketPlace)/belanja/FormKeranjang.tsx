@@ -2,12 +2,11 @@
 
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { buatQrBelanja, cekStatusBelanja } from "@/src/features/penjualan/action";
+import { buatOrderBelanja } from "@/src/features/penjualan/action";
 import { useBelanjaStore } from "@/src/store/useBelanjaStore";
 import { DaftarItem } from "@/src/types/menu";
 import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
-import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 
 interface FormKeranjangProps {
     dataItem: DaftarItem[];
@@ -15,119 +14,60 @@ interface FormKeranjangProps {
 }
 
 export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps) {
-    const { listBarang, total, qrToken, updateQtyBarang, removeBarang, setQrToken, resetBelanja } = useBelanjaStore();
-    const [isPending, startTransition] = useTransition();
-    const [status, setStatus] = useState<"menunggu" | "kadaluarsa">("menunggu");
-    const [transaksiLunas, setTransaksiLunas] = useState<string | null>(null);
+    const { listBarang, total, updateQtyBarang, removeBarang, resetBelanja } = useBelanjaStore();
+    const [isPending, setIsPending] = useState(false);
+    const prosesRef = useRef(false);
+    const [orderTerkirim, setOrderTerkirim] = useState<number | null>(null);
     const { showToast } = useToast();
 
     const getStok = (kodeItem: string) =>
         Number(dataItem.find((item) => item.kode === kodeItem)?.stok ?? 0);
 
-    // cek tiap 4 detik apakah QR sudah di-scan kasir
-    useEffect(() => {
-        if (!qrToken) return;
+    const handleOrder = async () => {
+        if (prosesRef.current) return;
 
-        let aktif = true;
-
-        const cekStatus = async () => {
-            const result = await cekStatusBelanja(qrToken);
-            if (!aktif) return;
-
-            if (result.status === "lunas") {
-                setTransaksiLunas(result.idTransaksi ?? "-");
-                resetBelanja();
-                showToast("Pembayaran berhasil, belanja sudah tercatat.", "success");
-            } else if (result.status === "kadaluarsa" || result.error) {
-                setStatus("kadaluarsa");
-            } else {
-                setStatus("menunggu");
-            }
-        };
-
-        cekStatus();
-        const interval = setInterval(cekStatus, 4000);
-
-        return () => {
-            aktif = false;
-            clearInterval(interval);
-        };
-    }, [qrToken, resetBelanja, showToast]);
-
-    const handleBayar = () => {
         const kurangStok = listBarang.find((item) => item.jumlah > getStok(item.kodeItem));
         if (kurangStok) {
             showToast(`Stok "${kurangStok.namaItem}" tidak mencukupi!`, "error");
             return;
         }
 
-        startTransition(async () => {
-            const result = await buatQrBelanja(
+        prosesRef.current = true;
+        setIsPending(true);
+
+        try {
+            const result = await buatOrderBelanja(
                 listBarang.map((item) => ({ kodeItem: item.kodeItem, jumlah: item.jumlah }))
             );
 
-            if (result.error || !result.token) {
-                showToast(result.error || "Gagal membuat QR code.", "error");
+            if (result.error || !result.idOrder) {
+                showToast(result.error || "Gagal mengirim order.", "error");
                 return;
             }
 
-            setStatus("menunggu");
-            setQrToken(result.token);
-        });
+            resetBelanja();
+            setOrderTerkirim(result.idOrder);
+            showToast("Order berhasil dikirim ke kasir.", "success");
+        } finally {
+            prosesRef.current = false;
+            setIsPending(false);
+        }
     };
 
-    if (transaksiLunas) {
+    if (orderTerkirim) {
         return (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
                 <CheckCircle2 size={56} className="text-success" />
-                <p className="text-lg font-bold">Pembayaran Berhasil</p>
+                <p className="text-lg font-bold">Order Terkirim</p>
                 <p className="text-sm text-base-content/60">
-                    No. Transaksi: <span className="font-semibold text-base-content">{transaksiLunas}</span>
+                    No. Order: <span className="font-semibold text-base-content">{orderTerkirim}</span>
+                </p>
+                <p className="text-sm text-base-content/60">
+                    Kasir akan menyiapkan barang Anda. Silakan konfirmasi ke kasir saat mengambil barang.
                 </p>
                 <Button variant="primary" className="w-full mt-2" onClick={onClose}>
                     Selesai
                 </Button>
-            </div>
-        );
-    }
-
-    if (qrToken) {
-        return (
-            <div className="flex flex-col items-center gap-4 text-center">
-                {status === "kadaluarsa" ? (
-                    <p className="text-sm text-error">QR code sudah kadaluarsa, silakan buat QR baru.</p>
-                ) : (
-                    <p className="text-sm text-base-content/60">
-                        Tunjukkan QR code ini ke kasir untuk menyelesaikan pembayaran.
-                    </p>
-                )}
-
-                <div className="rounded-lg bg-white p-4">
-                    <QRCodeSVG value={qrToken} size={240} />
-                </div>
-
-                <div className="w-full flex justify-between border-t border-base-300 pt-3 text-sm font-bold">
-                    <span>Total Belanja:</span>
-                    <span className="text-primary">Rp {total.toLocaleString("id-ID")}</span>
-                </div>
-
-                {status === "menunggu" && (
-                    <p className="flex items-center gap-2 text-xs text-base-content/60">
-                        <span className="loading loading-spinner loading-xs" />
-                        Menunggu kasir scan QR code...
-                    </p>
-                )}
-
-                <div className="flex w-full gap-3">
-                    <Button variant="ghost" className="w-full" onClick={() => setQrToken(null)}>
-                        Kembali ke Keranjang
-                    </Button>
-                    {status === "kadaluarsa" && (
-                        <Button variant="primary" className="w-full" isLoading={isPending} onClick={handleBayar}>
-                            Buat QR Baru
-                        </Button>
-                    )}
-                </div>
             </div>
         );
     }
@@ -194,9 +134,9 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                 variant="primary"
                 className="w-full"
                 isLoading={isPending}
-                onClick={handleBayar}
+                onClick={handleOrder}
             >
-                Bayar
+                Order
             </Button>
         </div>
     );

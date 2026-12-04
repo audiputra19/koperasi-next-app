@@ -26,33 +26,33 @@ export interface DaftarBelanja {
     sumber: string;
 }
 
-export interface BelanjaQrPayload {
-    tipe: "belanja";
-    kodePelanggan: string;
+export type StatusOrderBelanja = "menunggu" | "selesai" | "batal";
+
+export interface OrderBelanjaDetail {
+    kodeItem: string;
+    namaItem: string;
+    jenis: string;
+    jumlah: number;
+    satuan: string;
+    harga: number;
+}
+
+export interface OrderBelanja {
+    idOrder: number;
     tanggal: string;
-    items: [string, number][];
-}
-
-export interface BelanjaQrState {
-    error?: string;
-    token?: string;
-}
-
-export interface BelanjaStatusState {
-    error?: string;
-    status?: "menunggu" | "lunas" | "kadaluarsa";
-    idTransaksi?: string;
-}
-
-export interface BelanjaPreview {
-    token: string;
-    tanggal: string;
-    dataPelanggan: DataPelanggan;
-    dataKasir: DataBelanja[];
+    kdPelanggan: string;
+    namaPelanggan: string;
+    sumber: string;
     total: number;
+    status: StatusOrderBelanja;
+    idTransaksi: string | null;
+    userProses: string | null;
+    tanggalProses: string | null;
+    items: OrderBelanjaDetail[];
 }
 
-export interface BelanjaPreviewState {
+export interface OrderBelanjaState {
     error?: string;
-    data?: BelanjaPreview;
+    success?: string;
+    idOrder?: number;
 }

@@ -23,7 +23,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSticky, setIsSticky] = useState(false);
     const sentinelRef = useRef<HTMLDivElement>(null);
-    const { listBarang, total, qrToken } = useBelanjaStore();
+    const { listBarang, total } = useBelanjaStore();
     const { showToast } = useToast();
 
     // keranjang disimpan di localStorage, tampilkan setelah di client saja
@@ -185,7 +185,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 </div>
             )}
 
-            {mounted && (jumlahKeranjang > 0 || qrToken) && (
+            {mounted && jumlahKeranjang > 0 && (
                 <button
                     className={cn(
                         "fixed bottom-[78px] right-4 z-30 flex items-center gap-2 rounded-full p-3.5",
@@ -209,7 +209,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={qrToken ? "QR Code Pembayaran" : "Keranjang"}
+                title="Keranjang"
             >
                 <FormKeranjang dataItem={dataAwal} onClose={() => setIsModalOpen(false)} />
             </Modal>
