@@ -22,6 +22,8 @@ interface DaftarItemTableProps {
 export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, session }: DaftarItemTableProps) {
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
+    // kode item yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
+    const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
     const canEdit = isAdmin || isKasir;
@@ -35,9 +37,10 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
 
             const res = await ItemService.deleteItem(kode);
 
-            alert(res?.message || "Data item berhasil dihapus.");
-
+            setIdDihapus((prev) => [...prev, kode]);
             router.refresh();
+
+            alert(res?.message || "Data item berhasil dihapus.");
 
             // alert("Data item berhasil dihapus.");
         } catch (error) {
@@ -177,7 +180,7 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
 
     return (
         <DataTable<TableItem>
-            dataAwal={dataAwal as TableItem[]}
+            dataAwal={dataAwal.filter((p) => !idDihapus.includes(p.kode)) as TableItem[]}
             columns={columns}
             searchKeys={['kode', 'nama']}
             filenameExport="Daftar_Item"

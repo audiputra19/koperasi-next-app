@@ -20,6 +20,8 @@ interface DaftarSonTableProps {
 export default function DaftarSonTable({ initialData, session }: DaftarSonTableProps) {
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
+    // sonNumber yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
+    const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
@@ -41,9 +43,10 @@ export default function DaftarSonTable({ initialData, session }: DaftarSonTableP
 
             const res = await SonService.deleteSon(sonNumber);
 
-            alert(res?.message || "Data SON berhasil dihapus.");
-
+            setIdDihapus((prev) => [...prev, sonNumber]);
             router.refresh();
+
+            alert(res?.message || "Data SON berhasil dihapus.");
         } catch (error) {
             console.error("Gagal menghapus data SON:", error);
             alert("Terjadi kesalahan saat menghapus data.");
@@ -116,7 +119,7 @@ export default function DaftarSonTable({ initialData, session }: DaftarSonTableP
 
     return (
         <DataTable<TableSonItem>
-            dataAwal={initialData as TableSonItem[]}
+            dataAwal={initialData.filter((row) => !idDihapus.includes(row.sonNumber)) as TableSonItem[]}
             columns={columns}
             searchKeys={['sonNumber']}
             filenameExport="Daftar_SON"

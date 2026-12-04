@@ -24,6 +24,8 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     const router = useRouter();
     const pathname = usePathname();
     const [isDeleting, setIsDeleting] = useState(false);
+    // idTransaksi yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
+    const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
     const canEdit = isAdmin || isKasir;
@@ -62,9 +64,10 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
 
             const res = await PenjualanService.deletePenjualan(idTransaksi);
 
-            alert(res?.message || "Data transaksi berhasil dihapus.");
-
+            setIdDihapus((prev) => [...prev, idTransaksi]);
             router.refresh();
+
+            alert(res?.message || "Data transaksi berhasil dihapus.");
 
             // alert("Data transaksi berhasil dihapus.");
         } catch (error) {
@@ -160,7 +163,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
 
     return (
         <DataTable<TablePenjualan>
-            dataAwal={dataAwal as TablePenjualan[]}
+            dataAwal={dataAwal.filter((p) => !idDihapus.includes(p.idTransaksi)) as TablePenjualan[]}
             columns={columns}
             searchKeys={['noTransaksi', 'namaPelanggan']}
             filenameExport="Daftar_Penjualan"

@@ -25,6 +25,8 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
     const router = useRouter();
     const pathname = usePathname();
     const [isDeleting, setIsDeleting] = useState(false);
+    // idTransaksi yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
+    const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
     // const canEdit = isAdmin || isKasir;
@@ -64,9 +66,13 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
 
             const res = await PembelianService.deletePembelian(idTransaksi);
 
-            alert(res?.message || "Data transaksi berhasil dihapus.");
-
+            // backend mengembalikan 200 juga saat hapus ditolak (stok tidak cukup), jadi cek pesannya
+            if (res?.message === "Data berhasil dihapus") {
+                setIdDihapus((prev) => [...prev, idTransaksi]);
+            }
             router.refresh();
+
+            alert(res?.message || "Data transaksi berhasil dihapus.");
 
             // alert("Data transaksi berhasil dihapus.");
         } catch (error) {
@@ -162,7 +168,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
 
     return (
         <DataTable<TablePembelian>
-            dataAwal={dataAwal as TablePembelian[]}
+            dataAwal={dataAwal.filter((p) => !idDihapus.includes(p.idTransaksi)) as TablePembelian[]}
             columns={columns}
             searchKeys={['noTransaksi', 'namaSupplier']}
             filenameExport="Daftar_Pembelian"
