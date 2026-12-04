@@ -4,6 +4,8 @@ import Sidebar from "@/src/components/common/sidebar/Sidebar";
 import TabBarMobile from "@/src/components/common/TabBarMobile";
 import { SidebarProvider } from "@/src/context/SidebarContext";
 import { getSession } from "@/src/lib/session";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
+import { RoleDiatur } from "@/src/types/pengaturan";
 import { cookies } from "next/headers";
 import { ReactNode } from "react";
 
@@ -12,21 +14,23 @@ export default async function DashboardLayout({
 }: Readonly<{
     children: ReactNode;
 }>) {
-    const session = await getSession();
+    const [session, hakAkses] = await Promise.all([getSession(), PengaturanService.getHakAkses()]);
+    // batasi 1 tab: Admin selalu, role lain sesuai Pengaturan → Hak Akses
+    const satuTab = session?.role === "Admin" || (hakAkses[session?.role as RoleDiatur]?.satuTab ?? true);
     // sidebar diciutkan tetap tersimpan saat refresh (cookie diisi oleh Sidebar)
     const sidebarCiut = (await cookies()).get("kopsa-sidebar-ciut")?.value === "1";
 
     return (
-        <SatuTab>
+        <SatuTab aktif={satuTab}>
         <SidebarProvider>
             <div className="flex flex-col md:flex-row h-screen overflow-hidden">
-                <Sidebar session={session} awalCiut={sidebarCiut} />
+                <Sidebar session={session} awalCiut={sidebarCiut} hakAkses={hakAkses} />
                 <div id="konten-utama" className="flex flex-1 flex-col overflow-y-auto bg-base-200 mb-[65px] sm:mb-0">
                     <Navbar session={session} />
                     {children}
                 </div>
                 <div className="sm:hidden bg-red-500">
-                    <TabBarMobile session={session} />
+                    <TabBarMobile session={session} hakAkses={hakAkses} />
                 </div>
             </div>
         </SidebarProvider>

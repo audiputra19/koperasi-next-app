@@ -4,7 +4,8 @@ import logo from '@/public/images/koperasi-logo.jpg';
 import { useSidebarMobile } from "@/src/context/SidebarContext";
 import { logout } from '@/src/features/auth/action';
 import { cn } from "@/src/lib/cn";
-import { routeAccess } from '@/src/lib/roleAccess';
+import { bolehBukaMenu } from '@/src/lib/roleAccess';
+import { HakAkses } from '@/src/types/pengaturan';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
 import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
@@ -34,9 +35,10 @@ interface SidebarProps {
     session: SessionPayload | null
     // status ciut tersimpan (cookie), dibaca di layout agar saat refresh tidak berkedip
     awalCiut?: boolean
+    hakAkses: HakAkses
 }
 
-export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
+export default function Sidebar({ session, awalCiut = false, hakAkses }: SidebarProps) {
     const [isCollapsed, setIsCollapsed] = useState<boolean>(awalCiut);
     const { isMobileOpen, closeSidebar } = useSidebarMobile();
     const initialState: AuthState = {};
@@ -113,10 +115,7 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
 
     const visibleMenu = menuData.map((item) => {
         if ('subMenu' in item && item.subMenu) {
-            const filteredSub = item.subMenu.filter((sub) => {
-                const allowed = routeAccess[sub.path];
-                return !allowed || allowed.includes(role);
-            });
+            const filteredSub = item.subMenu.filter((sub) => bolehBukaMenu(role, sub.path, hakAkses));
 
             if (filteredSub.length === 0) return null;
             return { ...item, subMenu: filteredSub };
@@ -124,8 +123,7 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
 
         if (!item.path) return null;
 
-        const allowed = routeAccess[item.path];
-        if (!allowed || allowed.includes(role)) {
+        if (bolehBukaMenu(role, item.path, hakAkses)) {
             return item;
         }
 

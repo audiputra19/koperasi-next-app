@@ -10,9 +10,10 @@ import { useRouter } from "next/navigation";
 interface DaftarSonClientProps {
     initialData: SonListItem[];
     session: SessionPayload | null;
+    batasEditHari?: string;
 }
 
-export default function DaftarSonClient({ initialData, session }: DaftarSonClientProps) {
+export default function DaftarSonClient({ initialData, session, batasEditHari }: DaftarSonClientProps) {
     const router = useRouter();
 
     const handleAddSon = () => {
@@ -36,6 +37,7 @@ export default function DaftarSonClient({ initialData, session }: DaftarSonClien
                 }
                 initialData={initialData}
                 session={session}
+                batasEditHari={batasEditHari}
             />
         </div>
     );

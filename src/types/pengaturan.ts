@@ -7,7 +7,24 @@ export interface Pengaturan {
     ukuranStruk: "58" | "80" | string;
     tanggalResetLimit: string;
     metodeDefault: "1" | "2" | "3" | string;
+    batasEditHari: string; // "" = tanpa batas, "0" = hari ini, N hari (selain Admin)
+    hariKedaluwarsa: string;
+    belanjaBuka: "0" | "1" | string;
+    pesanTutup: string;
+    jamBuka: string; // "HH:mm" atau ""
+    jamTutup: string;
+    hakAkses: string; // JSON HakAkses, "" = bawaan
 }
+
+export type RoleDiatur = "Kasir" | "Pengawas" | "Anggota";
+
+export interface HakAksesRole {
+    menu: string[];       // path menu yang boleh dibuka
+    halamanAwal: string;  // tujuan setelah login
+    satuTab: boolean;     // aplikasi hanya boleh terbuka di 1 tab
+}
+
+export type HakAkses = Record<RoleDiatur, HakAksesRole>;
 
 export interface PengaturanResponse {
     data: Pengaturan;
@@ -24,4 +41,11 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     ukuranStruk: "80",
     tanggalResetLimit: "21",
     metodeDefault: "2",
+    batasEditHari: "",
+    hariKedaluwarsa: "7",
+    belanjaBuka: "1",
+    pesanTutup: "",
+    jamBuka: "",
+    jamTutup: "",
+    hakAkses: "",
 };

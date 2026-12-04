@@ -53,13 +53,13 @@ export const PenjualanService = {
             cache: 'no-store'
         })
     },
-    deletePenjualan: async (idTransaksi: string): Promise<DeletePenjualan> => {
+    deletePenjualan: async (idTransaksi: string, role?: string): Promise<DeletePenjualan> => {
         return apiFetch<DeletePenjualan>('/delete-kasir', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ idTransaksi }),
+            body: JSON.stringify({ idTransaksi, role }),
             cache: 'no-store'
         })
     },

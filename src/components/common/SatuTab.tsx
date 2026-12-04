@@ -7,16 +7,18 @@ import { ReactNode, useEffect, useState } from "react";
 
 interface SatuTabProps {
     children: ReactNode;
+    aktif?: boolean; // false = boleh banyak tab (diatur per role di Pengaturan → Hak Akses)
 }
 
 const NAMA_KUNCI = "kopsa-satu-tab";
 
 // Aplikasi hanya boleh terbuka di 1 tab / jendela (tab Chrome & aplikasi yang di-install saling mengenali).
 // Pakai Web Locks API: tab pertama memegang kunci (otomatis lepas saat tab ditutup), tab berikutnya hanya peringatan.
-export default function SatuTab({ children }: SatuTabProps) {
-    const [status, setStatus] = useState<"cek" | "aktif" | "diblokir">("cek");
+export default function SatuTab({ children, aktif = true }: SatuTabProps) {
+    const [status, setStatus] = useState<"cek" | "aktif" | "diblokir">(aktif ? "cek" : "aktif");
 
     useEffect(() => {
+        if (!aktif) return;
         // browser lama tanpa Web Locks: tidak dibatasi
         if (typeof navigator === "undefined" || !navigator.locks) {
             Promise.resolve().then(() => setStatus("aktif"));
@@ -50,7 +52,7 @@ export default function SatuTab({ children }: SatuTabProps) {
             batal.abort();
             lepasKunci?.();
         };
-    }, []);
+    }, [aktif]);
 
     if (status === "cek") return null;
 

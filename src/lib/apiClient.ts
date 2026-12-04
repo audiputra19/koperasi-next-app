@@ -16,7 +16,9 @@ export async function apiFetch<T>(endpoint: string, option?: RequestInit): Promi
     });
 
     if(!response.ok) {
-        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+        // pesan dari server (mis. "lewat batas ubah") dipakai kalau ada
+        const pesan = await response.json().then((r) => r?.message).catch(() => null);
+        throw new Error(pesan || `API Error: ${response.status} ${response.statusText}`);
     }
 
     return response.json();

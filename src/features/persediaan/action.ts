@@ -4,6 +4,7 @@ import { BASE_URL } from "@/src/lib/apiClient";
 import { MenuState } from "@/src/types/menu";
 import { SonPayload } from "@/src/types/son";
 import { revalidatePath } from "next/cache";
+import { getSession } from "@/src/lib/session";
 
 export type SonEditPayload = {
     sonNumber: string;
@@ -48,7 +49,7 @@ export async function editSon(
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ ...payload, role: (await getSession())?.role })
         });
 
         const result = await response.json();

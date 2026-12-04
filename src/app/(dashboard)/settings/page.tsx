@@ -7,7 +7,7 @@ interface PageProps {
     searchParams: Promise<{ tab?: string }>;
 }
 
-const DAFTAR_BAGIAN: BagianPengaturan[] = ["akun", "pengguna", "koperasi", "transaksi"];
+const DAFTAR_BAGIAN: BagianPengaturan[] = ["akun", "pengguna", "hakAkses", "koperasi", "transaksi"];
 
 // hanya Admin (dibatasi di roleAccess / middleware)
 export default async function SettingsPage({ searchParams }: PageProps) {
@@ -22,7 +22,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         tab === "pengguna"
             ? MenuService.getDaftarPelanggan().then((d) => d.filter((p) => p.sumber === "karyawan")).catch(() => [])
             : Promise.resolve([]),
-        tab === "koperasi" || tab === "transaksi" ? PengaturanService.getPengaturan() : Promise.resolve(null),
+        tab === "koperasi" || tab === "transaksi" || tab === "hakAkses" ? PengaturanService.getPengaturan() : Promise.resolve(null),
     ]);
 
     return (

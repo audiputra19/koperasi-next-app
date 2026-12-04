@@ -6,7 +6,7 @@ import { SonService } from "@/src/features/persediaan/persediaan.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
 import { SonListItem } from "@/src/types/son";
-import { SquarePen, Trash2 } from "lucide-react";
+import { SquarePen, Trash2, Lock } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,12 +14,13 @@ import { useState } from "react";
 type TableSonItem = SonListItem & Record<string, unknown>;
 
 interface DaftarSonTableProps {
+    batasEditHari?: string; // Pengaturan → Aturan Transaksi ("" = tanpa batas)
     initialData: SonListItem[];
     session: SessionPayload | null;
     tombolAtas?: React.ReactNode;
 }
 
-export default function DaftarSonTable({ initialData, session, tombolAtas }: DaftarSonTableProps) {
+export default function DaftarSonTable({ initialData, session, tombolAtas, batasEditHari }: DaftarSonTableProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const [isDeleting, setIsDeleting] = useState(false);
@@ -28,6 +29,9 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
+    // selain Admin: transaksi yang lebih lama dari batas tidak bisa diedit/dihapus (backend juga menolak)
+    const lewatBatas = (tanggal: string) => !isAdmin && !!batasEditHari &&
+        moment(tanggal).tz("Asia/Jakarta").isBefore(moment().tz("Asia/Jakarta").startOf("day").subtract(Number(batasEditHari), "days"));
     // const canEdit = isAdmin || isKasir;
     const canEdit = isAdmin;
 
@@ -44,7 +48,7 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
         try {
             setIsDeleting(true);
 
-            const res = await SonService.deleteSon(sonNumber);
+            const res = await SonService.deleteSon(sonNumber, session?.role);
 
             setIdDihapus((prev) => [...prev, sonNumber]);
             router.refresh();
@@ -52,7 +56,7 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
             showToast(res?.message || "Data SON berhasil dihapus.", "success");
         } catch (error) {
             console.error("Gagal menghapus data SON:", error);
-            showToast("Terjadi kesalahan saat menghapus data.", "error");
+            showToast(error instanceof Error && error.message && !error.message.startsWith("API Error") ? error.message : "Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }
@@ -61,7 +65,11 @@ export default function DaftarSonTable({ initialData, session, tombolAtas }: Daf
     const actionColumn: TableColumn<TableSonItem> = {
         header: 'ACTION',
         className: 'text-center',
-        renderCell: (row) => (
+        renderCell: (row) => lewatBatas(row.date) ? (
+            <div className="tooltip" data-tip={`Terkunci: lewat batas ubah (${batasEditHari === "0" ? "hari ini" : batasEditHari + " hari"})`}>
+                <span className="inline-flex p-1.5 text-base-content/30"><Lock size={20} /></span>
+            </div>
+        ) : (
             <div className="flex gap-1 items-center">
                 <div className="tooltip" data-tip="Edit">
                     <button

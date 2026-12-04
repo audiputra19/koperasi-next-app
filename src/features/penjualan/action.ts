@@ -7,6 +7,8 @@ import { DataBelanja, OrderBelanjaState, PreOrderPayload } from "@/src/types/bel
 import { getSession } from "@/src/lib/session";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { revalidatePath } from "next/cache";
+import { bolehBukaMenu } from "@/src/lib/roleAccess";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 
 // batas tunggu simpan transaksi, agar kasir tidak menunggu tanpa kepastian
 const KASIR_TIMEOUT_MS = 20000;
@@ -57,7 +59,7 @@ export async function editTransaksiKasir(
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ ...payload, role: (await getSession())?.role })
         });
 
         const result = await response.json();
@@ -157,16 +159,21 @@ export async function buatOrderBelanja(
     }
 }
 
-async function cekKasir() {
+// menu diisi = boleh untuk role yang diberi akses menu itu di Pengaturan → Hak Akses
+async function cekKasir(menu?: string) {
     const session = await getSession();
-    if (!session || !["Admin", "Kasir"].includes(session.role)) return null;
+    if (!session) return null;
+    if (menu) {
+        return bolehBukaMenu(session.role, menu, await PengaturanService.getHakAkses()) ? session : null;
+    }
+    if (!["Admin", "Kasir"].includes(session.role)) return null;
     return session;
 }
 
 // kasir acc order: transaksi dibuat dari isi order (stok, limit belanja & izin kredit dicek backend)
 export async function accOrderBelanja(idOrder: number, metode: number): Promise<MenuState> {
     try {
-        const session = await cekKasir();
+        const session = await cekKasir("/orderBelanja");
         if (!session) {
             return { error: "Hanya Admin/Kasir yang dapat memproses order." };
         }
@@ -201,7 +208,7 @@ export async function accOrderBelanja(idOrder: number, metode: number): Promise<
 
 export async function batalOrderBelanja(idOrder: number): Promise<MenuState> {
     try {
-        const session = await cekKasir();
+        const session = await cekKasir("/orderBelanja");
         if (!session) {
             return { error: "Hanya Admin/Kasir yang dapat membatalkan order." };
         }

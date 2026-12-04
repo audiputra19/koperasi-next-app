@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDefaultRoute, routeAccess } from "./lib/roleAccess";
+import { bolehBukaMenu, getDefaultRoute } from "./lib/roleAccess";
+import { PengaturanService } from "./features/pengaturan/pengaturan.service";
 import { decrypt } from "./lib/session";
 
 // const protectedRoutes = [
@@ -23,19 +24,22 @@ export default async function middleware(req: NextRequest) {
     }
 
     if (isAuthRoute && session?.userId) {
-        const target = getDefaultRoute(session.role);
+        const target = getDefaultRoute(session.role, await PengaturanService.getHakAkses());
         if (target !== path) {
             return NextResponse.redirect(new URL(target, req.nextUrl));
         }
     }
 
-    if (isProtectedRoute && session?.userId) {
-        const matchedRoute = Object.keys(routeAccess).find(
-            (route) => path === route || path.startsWith(route + "/")
-        );
-
-        if (matchedRoute && !routeAccess[matchedRoute].includes(session.role)) {
-            return NextResponse.redirect(new URL(getDefaultRoute(session.role), req.nextUrl));
+    // hak akses menu per role diatur Admin di Pengaturan → Hak Akses
+    if (isProtectedRoute && session?.userId && session.role !== "Admin") {
+        const hakAkses = await PengaturanService.getHakAkses();
+        if (!bolehBukaMenu(session.role, path, hakAkses)) {
+            const target = getDefaultRoute(session.role, hakAkses);
+            // halaman awal sendiri juga tidak boleh (mis. semua menu dicabut) → jangan berputar-putar
+            if (target === path || !bolehBukaMenu(session.role, target, hakAkses)) {
+                return NextResponse.redirect(new URL("/login", req.nextUrl));
+            }
+            return NextResponse.redirect(new URL(target, req.nextUrl));
         }
     }
 

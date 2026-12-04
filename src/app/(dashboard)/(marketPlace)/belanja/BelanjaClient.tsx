@@ -3,7 +3,7 @@
 import { Button } from "@/src/components/ui/Button";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem } from "@/src/types/menu";
-import { Package, PackageSearch, ShoppingCart, Store } from "lucide-react";
+import { Package, PackageSearch, ShoppingCart, Store, Clock } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DataPelanggan } from "@/src/types/belanja";
@@ -16,9 +16,10 @@ import FormKeranjang from "./FormKeranjang";
 interface DaftarItemClientProps {
     dataAwal: DaftarItem[];
     session: SessionPayload | null;
+    pesanTutup?: string | null; // diisi = order belanja sedang ditutup
 }
 
-export default function BelanjaClient({ dataAwal, session }: DaftarItemClientProps) {
+export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarItemClientProps) {
     const [keyword, setKeyword] = useState<string>("");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isSticky, setIsSticky] = useState(false);
@@ -97,6 +98,16 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                     </div>
                 </div>
             </div>
+
+            {pesanTutup && (
+                <div className="mt-3 flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                    <Clock size={20} className="mt-0.5 shrink-0 text-primary" />
+                    <div className="min-w-0">
+                        <p className="text-sm font-bold">Order belum bisa dikirim</p>
+                        <p className="text-sm text-base-content/70">{pesanTutup}</p>
+                    </div>
+                </div>
+            )}
 
             {/* search menempel di bawah navbar (navbar ±57px, sm ke atas ±61px) saat di-scroll */}
             <div ref={sentinelRef} className="h-px mt-[3px]" />
@@ -226,7 +237,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 subtitle="Periksa jumlah barang sebelum order"
                 icon={<ShoppingCart size={20} />}
             >
-                <FormKeranjang dataItem={dataAwal} onClose={() => setIsModalOpen(false)} />
+                <FormKeranjang dataItem={dataAwal} onClose={() => setIsModalOpen(false)} pesanTutup={pesanTutup} />
             </Modal>
         </div>
     );

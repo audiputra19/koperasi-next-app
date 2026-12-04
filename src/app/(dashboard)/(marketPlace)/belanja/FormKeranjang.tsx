@@ -11,9 +11,10 @@ import { useRef, useState } from "react";
 interface FormKeranjangProps {
     dataItem: DaftarItem[];
     onClose: () => void;
+    pesanTutup?: string | null;
 }
 
-export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps) {
+export default function FormKeranjang({ dataItem, onClose, pesanTutup }: FormKeranjangProps) {
     const { listBarang, total, updateQtyBarang, removeBarang, resetBelanja } = useBelanjaStore();
     const [isPending, setIsPending] = useState(false);
     const prosesRef = useRef(false);
@@ -152,11 +153,13 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                     <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Total Belanja</span>
                     <span className="break-words text-right text-xl font-black tracking-tight">Rp {total.toLocaleString("id-ID")}</span>
                 </div>
+                {pesanTutup && <p className="text-center text-xs font-medium text-base-content/70">{pesanTutup}</p>}
                 <Button
                     type="button"
                     variant="primary"
                     className="h-11 w-full gap-2 rounded-xl"
                     isLoading={isPending}
+                    disabled={!!pesanTutup}
                     onClick={handleOrder}
                 >
                     <Send size={16} /> Order Sekarang

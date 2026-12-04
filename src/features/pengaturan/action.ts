@@ -3,6 +3,7 @@
 import { BASE_URL } from "@/src/lib/apiClient";
 import { getSession } from "@/src/lib/session";
 import { Pengaturan } from "@/src/types/pengaturan";
+import { PengaturanService } from "./pengaturan.service";
 
 export async function simpanPengaturan(pengaturan: Partial<Pengaturan>): Promise<{ success?: string; error?: string }> {
     const session = await getSession();
@@ -23,6 +24,8 @@ export async function simpanPengaturan(pengaturan: Partial<Pengaturan>): Promise
                     : result.message || "Gagal menyimpan pengaturan.",
             };
         }
+        // hak akses yang tersimpan di memori server ini langsung diperbarui
+        PengaturanService.hapusCacheHakAkses();
         return { success: result.message || "Pengaturan berhasil disimpan." };
     } catch (error) {
         console.error("Simpan pengaturan error:", error);

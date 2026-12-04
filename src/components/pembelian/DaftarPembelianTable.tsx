@@ -7,7 +7,7 @@ import { cn } from "@/src/lib/cn";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarPembelian, DataSupplier } from "@/src/types/pembelian";
-import { SquarePen, Trash2 } from "lucide-react";
+import { SquarePen, Trash2, Lock } from "lucide-react";
 import moment from "moment-timezone";
 import { usePathname, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -16,13 +16,14 @@ import { useMemo, useState } from "react";
 type TablePembelian = DaftarPembelian & Record<string, unknown>;
 
 interface DaftarPembelianTableProps {
+    batasEditHari?: string; // Pengaturan → Aturan Transaksi ("" = tanpa batas)
     dataAwal: DaftarPembelian[];
     session: SessionPayload | null;
     tglDari: string;
     tglSampai: string;
 }
 
-export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSampai }: DaftarPembelianTableProps) {
+export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSampai, batasEditHari }: DaftarPembelianTableProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const pathname = usePathname();
@@ -31,6 +32,9 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
+    // selain Admin: transaksi yang lebih lama dari batas tidak bisa diedit/dihapus (backend juga menolak)
+    const lewatBatas = (tanggal: string) => !isAdmin && !!batasEditHari &&
+        moment(tanggal).tz("Asia/Jakarta").isBefore(moment().tz("Asia/Jakarta").startOf("day").subtract(Number(batasEditHari), "days"));
     // const canEdit = isAdmin || isKasir;
     const canEdit = isAdmin;
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
@@ -66,7 +70,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
         try {
             setIsDeleting(true);
 
-            const res = await PembelianService.deletePembelian(idTransaksi);
+            const res = await PembelianService.deletePembelian(idTransaksi, session?.role);
 
             // backend mengembalikan 200 juga saat hapus ditolak (stok tidak cukup), jadi cek pesannya
             if (res?.message === "Data berhasil dihapus") {
@@ -80,7 +84,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
             // alert("Data transaksi berhasil dihapus.");
         } catch (error) {
             console.error("Gagal menghapus transaksi:", error);
-            showToast("Terjadi kesalahan saat menghapus data.", "error");
+            showToast(error instanceof Error && error.message && !error.message.startsWith("API Error") ? error.message : "Terjadi kesalahan saat menghapus data.", "error");
         } finally {
             setIsDeleting(false);
         }
@@ -89,7 +93,11 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
     const actionColumn: TableColumn<TablePembelian> = {
         header: 'ACTION',
         className: 'text-center',
-        renderCell: (p) => (
+        renderCell: (p) => lewatBatas(p.tanggal) ? (
+            <div className="tooltip" data-tip={`Terkunci: lewat batas ubah (${batasEditHari === "0" ? "hari ini" : batasEditHari + " hari"})`}>
+                <span className="inline-flex p-1.5 text-base-content/30"><Lock size={20} /></span>
+            </div>
+        ) : (
             <div className="flex gap-1 items-center">
                 <div className="tooltip" data-tip="Edit">
                     <button

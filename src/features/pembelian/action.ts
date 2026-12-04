@@ -4,6 +4,7 @@ import { BASE_URL } from "@/src/lib/apiClient";
 import { MenuState } from "@/src/types/menu";
 import { EditPembelianPayload, PembelianPayload } from "@/src/types/pembelian";
 import { revalidatePath } from "next/cache";
+import { getSession } from "@/src/lib/session";
 
 const PEMBELIAN_TIMEOUT_MS = 20000;
 
@@ -53,7 +54,7 @@ export async function editTransaksiPembelian(
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({ ...payload, role: (await getSession())?.role })
         });
 
         const result = await response.json();

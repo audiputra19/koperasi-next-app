@@ -1,6 +1,7 @@
 'use client';
 
-import { routeAccess } from "@/src/lib/roleAccess";
+import { bolehBukaMenu } from "@/src/lib/roleAccess";
+import { HakAkses } from "@/src/types/pengaturan";
 import { Role, SessionPayload } from "@/src/types/auth";
 import clsx from "clsx";
 import { ClipboardList, FileText, LayoutDashboard, Package, PackageOpen, ShoppingCart, UserRound } from "lucide-react";
@@ -9,9 +10,10 @@ import { usePathname } from "next/navigation";
 
 interface TabBarMobileProps {
     session: SessionPayload | null;
+    hakAkses: HakAkses;
 }
 
-export default function TabBarMobile({ session }: TabBarMobileProps) {
+export default function TabBarMobile({ session, hakAkses }: TabBarMobileProps) {
     const pathname =  usePathname();
     const role = (session?.role as Role) ?? "Anggota";
     const menuData = [
@@ -65,8 +67,7 @@ export default function TabBarMobile({ session }: TabBarMobileProps) {
     const visibleMenu = menuData.filter((item) => {
         if (item.onlyRoles && !item.onlyRoles.includes(role)) return false;
 
-        const allowed = routeAccess[item.path];
-        return !allowed || allowed.includes(role);
+        return bolehBukaMenu(role, item.path, hakAkses);
     });
 
     return (

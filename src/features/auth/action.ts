@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { AuthState, Role, UserData } from "../../types/auth";
 import { BASE_URL } from "@/src/lib/apiClient";
 import { getDefaultRoute } from "@/src/lib/roleAccess";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 
 export async function login(prevState: AuthState | null, formData: FormData): Promise<AuthState> {
     const userId = formData.get("userId");
@@ -53,7 +54,8 @@ export async function login(prevState: AuthState | null, formData: FormData): Pr
         return { error: "Gagal terhubung ke server." };
     }
 
-    return { success: "Login berhasil.", redirectTo: getDefaultRoute(matchedUser.role as Role) };
+    const hakAkses = await PengaturanService.getHakAkses();
+    return { success: "Login berhasil.", redirectTo: getDefaultRoute(matchedUser.role as Role, hakAkses) };
 }
 
 export async function logout(prevState: AuthState, formData: FormData): Promise<AuthState> {
