@@ -1,4 +1,5 @@
 import Navbar from "@/src/components/common/Navbar";
+import SatuTab from "@/src/components/common/SatuTab";
 import Sidebar from "@/src/components/common/sidebar/Sidebar";
 import TabBarMobile from "@/src/components/common/TabBarMobile";
 import { SidebarProvider } from "@/src/context/SidebarContext";
@@ -13,6 +14,7 @@ export default async function DashboardLayout({
     const session = await getSession();
 
     return (
+        <SatuTab>
         <SidebarProvider>
             <div className="flex flex-col md:flex-row h-screen overflow-hidden">
                 <Sidebar session={session} />
@@ -25,5 +27,6 @@ export default async function DashboardLayout({
                 </div>
             </div>
         </SidebarProvider>
+        </SatuTab>
     )
 }
