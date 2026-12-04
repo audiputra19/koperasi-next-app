@@ -8,7 +8,7 @@ import { cn } from "@/src/lib/cn";
 import { useSonStore } from "@/src/store/useSonStore";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarItem } from "@/src/types/menu";
-import { Minus, Plus, Save, Trash2 } from "lucide-react";
+import { ClipboardCheck, ClipboardList, Keyboard, Minus, Plus, RotateCcw, Save, SquarePen, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -90,6 +90,17 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
         });
     };
 
+    const handleBatalEdit = () => {
+        resetSon();
+        router.push("/daftarSon");
+    };
+
+    // ringkasan selisih untuk panel kanan
+    const jumlahLebih = itemList.filter((i) => i.physicalStock > i.systemStock).length;
+    const jumlahKurang = itemList.filter((i) => i.physicalStock < i.systemStock).length;
+    const jumlahSesuai = itemList.length - jumlahLebih - jumlahKurang;
+    const totalSelisih = itemList.reduce((sum, i) => sum + (i.physicalStock - i.systemStock), 0);
+
     const handleSave = async () => {
         if (itemList.length === 0) {
             alert("Belum ada item yang diinput.");
@@ -135,156 +146,212 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
     };
 
     return (
-        <div className={cn("w-full max-w-[1000px] mx-auto space-y-5 md:px-0")}>
-            <div className="bg-base-100 border border-base-300 rounded-xl p-6 space-y-4">
-                <div>
-                    <h3 className="text-lg font-bold">
-                        {isEditMode ? "Edit Stock Opname" : "Input Stock Opname"}
-                    </h3>
+        <div className={cn("w-full max-w-[1100px] mx-auto space-y-4 md:px-0")}>
+            {/* Kartu judul */}
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+                    <div className="flex min-w-0 items-center gap-4">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                            {isEditMode ? <SquarePen size={24} /> : <ClipboardCheck size={24} />}
+                        </span>
+                        <div className="min-w-0">
+                            <h1 className="truncate text-xl font-bold">
+                                {isEditMode ? "Edit Stock Opname" : "Input Stock Opname"}
+                            </h1>
+                            <p className="truncate text-sm text-base-content/60">
+                                {isEditMode
+                                    ? <>No. SON <b className="text-base-content">{editId}</b></>
+                                    : "Scan/cari barang, isi stok fisik, lalu simpan."}
+                            </p>
+                        </div>
+                    </div>
+
                     {isEditMode && (
-                        <p className="text-sm text-gray-500 font-mono">{editId}</p>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handleBatalEdit}
+                            disabled={isSaving}
+                            className="shrink-0 rounded-xl"
+                        >
+                            Batal Edit
+                        </Button>
                     )}
                 </div>
+            </div>
 
-                {/* Bagian Autocomplete pencarian barang */}
-                <div className="w-full max-w-md">
-                    <label className="text-sm font-medium text-gray-500 block mb-1">Cari Item</label>
-                    <Autocomplete
-                        options={itemData}
-                        placeholder="Ketik nama atau barcode item..."
-                        selectedValue=""
-                        valueKey="barcode"
-                        labelKey="nama"
-                        onSelect={handleSelectItem}
-                    />
-                </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+                {/* Kiri: pencarian + daftar item */}
+                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:col-span-2">
+                    <div className="w-full space-y-1.5">
+                        <label className="text-sm font-medium text-base-content/60 block">Cari Item</label>
+                        <Autocomplete
+                            options={itemData}
+                            placeholder="Scan / ketik nama atau barcode item..."
+                            selectedValue=""
+                            valueKey="barcode"
+                            labelKey="nama"
+                            autoFocus={!isEditMode}
+                            onSelect={handleSelectItem}
+                        />
+                        <p className="flex items-center gap-1.5 text-[11px] text-base-content/50">
+                            <Keyboard size={13} /> ↑ ↓ lalu Enter untuk memilih · Esc untuk menutup daftar
+                        </p>
+                    </div>
 
-                <div className="border border-base-300 rounded-lg overflow-x-auto w-full">
-                    <table className="w-full text-center text-sm">
-                        <thead>
-                            <tr className="bg-base-200 font-semibold border-b border-base-300">
-                                <th className="p-3">Kode</th>
-                                <th className="p-3">Nama Item</th>
-                                <th className="p-3">Satuan</th>
-                                <th className="p-3">Stok Sistem</th>
-                                <th className="p-3">Stok Fisik</th>
-                                <th className="p-3">Selisih</th>
-                                <th className="p-3">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-base-300">
-                            {isLoading ? (
-                                <tr>
-                                    <td colSpan={7} className="p-8 text-center text-gray-400">
-                                        <span className="loading loading-spinner loading-sm" />
-                                    </td>
-                                </tr>
-                            ) : itemList.length === 0 ? (
-                                <tr>
-                                    <td colSpan={7} className="p-8 text-center text-gray-400 italic">
-                                        Belum ada item yang diinput.
-                                    </td>
-                                </tr>
-                            ) : (
-                                itemList.map((item) => {
+                    <div className="overflow-hidden rounded-xl border border-base-300">
+                        <div className="flex items-center justify-between bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
+                            <span>Daftar Item</span>
+                            <span className="whitespace-nowrap">{itemList.length} item</span>
+                        </div>
+
+                        {isLoading ? (
+                            <div className="flex justify-center py-12 text-base-content/50">
+                                <span className="loading loading-spinner loading-sm" />
+                            </div>
+                        ) : itemList.length === 0 ? (
+                            <div className="flex flex-col items-center gap-3 py-12 text-base-content/50">
+                                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-base-200">
+                                    <ClipboardList size={26} />
+                                </span>
+                                <span className="text-sm">Belum ada item yang diinput.</span>
+                            </div>
+                        ) : (
+                            <div className="divide-y divide-base-200 max-h-[55vh] overflow-y-auto">
+                                {itemList.map((item) => {
                                     const difference = item.physicalStock - item.systemStock;
                                     return (
-                                        <tr key={item.itemCode} className="hover:bg-base-200">
-                                            <td className="p-3 font-mono text-xs min-w-[100px]">{item.barcode}</td>
-                                            <td className="p-3 text-start font-medium min-w-[200px]">{item.itemName}</td>
-                                            <td className="p-3 min-w-[80px]">{item.unit}</td>
-                                            <td className="p-3 min-w-[100px]">{item.systemStock}</td>
-
-                                            {/* Edit Stok Fisik */}
-                                            <td className="p-3">
-                                                <div className="flex items-center justify-center gap-1.5">
-                                                    <button
-                                                        onClick={() => updatePhysicalStock(item.itemCode, item.physicalStock - 1)}
-                                                        className={cn(
-                                                            "flex justify-center items-center border border-base-300",
-                                                            "w-6 h-6 bg-base-100 rounded-full cursor-pointer",
-                                                            "hover:bg-base-300"
-                                                        )}
-                                                    >
-                                                        <Minus size={12} />
-                                                    </button>
-                                                    <input
-                                                        type="number"
-                                                        value={item.physicalStock}
-                                                        onChange={(e) =>
-                                                            updatePhysicalStock(item.itemCode, parseInt(e.target.value) || 0)
-                                                        }
-                                                        className={cn(
-                                                            "w-16 h-6 text-center border border-base-300 rounded p-0.5 text-xs",
-                                                            "font-semibold bg-base-100"
-                                                        )}
-                                                        min="0"
-                                                    />
-                                                    <button
-                                                        onClick={() => updatePhysicalStock(item.itemCode, item.physicalStock + 1)}
-                                                        className={cn(
-                                                            "flex justify-center items-center border border-base-300",
-                                                            "w-6 h-6 bg-base-100 rounded-full cursor-pointer",
-                                                            "hover:bg-base-300"
-                                                        )}
-                                                    >
-                                                        <Plus size={12} />
-                                                    </button>
+                                        <div key={item.itemCode} className="space-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5">
+                                            <div className="flex items-start gap-3">
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate text-sm font-medium">{item.itemName}</div>
+                                                    <div className="truncate font-mono text-[11px] text-base-content/50">
+                                                        {item.barcode}{item.unit ? ` · ${item.unit}` : ""}
+                                                    </div>
                                                 </div>
-                                            </td>
-
-                                            <td className={cn(
-                                                "p-3 font-semibold min-w-[80px]",
-                                                difference > 0 && "text-green-600",
-                                                difference < 0 && "text-red-600",
-                                                difference === 0 && "text-gray-400"
-                                            )}>
-                                                {difference > 0 ? `+${difference}` : difference}
-                                            </td>
-
-                                            <td className="p-3 text-center">
-                                                <div className="tooltip" data-tip="Hapus">
+                                                <div className="tooltip tooltip-left" data-tip="Hapus">
                                                     <button
                                                         onClick={() => removeItem(item.itemCode)}
                                                         className={cn(
-                                                            "rounded p-1.5 cursor-pointer",
-                                                            "hover:bg-base-300"
+                                                            "rounded-full p-1.5 cursor-pointer text-base-content/50",
+                                                            "hover:bg-base-200 hover:text-error"
                                                         )}
                                                     >
                                                         <Trash2 size={18} />
                                                     </button>
                                                 </div>
-                                            </td>
-                                        </tr>
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {/* Stok sistem */}
+                                                <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border border-base-300 px-3 text-xs text-base-content/60">
+                                                    Sistem <b className="text-base-content">{item.systemStock}</b>
+                                                </span>
+
+                                                {/* Edit Stok Fisik */}
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="text-xs text-base-content/60">Fisik</span>
+                                                    <div className="flex items-center gap-0.5 rounded-full bg-base-200 p-0.5">
+                                                        <button
+                                                            onClick={() => updatePhysicalStock(item.itemCode, item.physicalStock - 1)}
+                                                            className={cn(
+                                                                "flex justify-center items-center",
+                                                                "w-7 h-7 rounded-full cursor-pointer",
+                                                                "hover:bg-base-100 disabled:opacity-40"
+                                                            )}
+                                                            disabled={item.physicalStock <= 0}
+                                                        >
+                                                            <Minus size={14} />
+                                                        </button>
+                                                        <input
+                                                            type="number"
+                                                            value={item.physicalStock}
+                                                            onChange={(e) =>
+                                                                updatePhysicalStock(item.itemCode, parseInt(e.target.value) || 0)
+                                                            }
+                                                            onFocus={(e) => e.target.select()}
+                                                            className={cn(
+                                                                "w-14 h-7 text-center rounded-full text-sm",
+                                                                "font-semibold bg-base-100 outline-none focus:ring-2 focus:ring-primary/40"
+                                                            )}
+                                                            min="0"
+                                                        />
+                                                        <button
+                                                            onClick={() => updatePhysicalStock(item.itemCode, item.physicalStock + 1)}
+                                                            className={cn(
+                                                                "flex justify-center items-center",
+                                                                "w-7 h-7 rounded-full cursor-pointer",
+                                                                "hover:bg-base-100"
+                                                            )}
+                                                        >
+                                                            <Plus size={14} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+
+                                                {/* Selisih */}
+                                                <span className={cn(
+                                                    "ml-auto inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-xs font-bold",
+                                                    difference > 0 && "bg-primary/10 text-primary",
+                                                    difference < 0 && "bg-error/10 text-error",
+                                                    difference === 0 && "bg-base-200 text-base-content/50"
+                                                )}>
+                                                    {difference === 0 ? "Sesuai" : `Selisih ${difference > 0 ? `+${difference}` : difference}`}
+                                                </span>
+                                            </div>
+                                        </div>
                                     );
-                                })
-                            )}
-                        </tbody>
-                    </table>
+                                })}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                {/* Navigasi & Ringkasan */}
-                <div className="flex flex-col sm:flex-row justify-between items-center pt-5 border-t border-base-300 gap-4">
-                    <div className="text-center sm:text-left">
-                        <span className="text-xs text-gray-400 font-bold uppercase tracking-wider block">
-                            Total Item
-                        </span>
-                        <span className="text-2xl font-bold text-blue-600">{itemList.length}</span>
+                {/* Kanan: ringkasan, selalu terlihat */}
+                <div className="rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 space-y-4 lg:sticky lg:top-[80px]">
+                    <div className="space-y-2 text-sm">
+                        <div className="flex justify-between text-base-content/70">
+                            <span>Stok sesuai</span>
+                            <span className="font-semibold text-base-content">{jumlahSesuai}</span>
+                        </div>
+                        <div className="flex justify-between text-base-content/70">
+                            <span>Stok lebih</span>
+                            <span className="font-semibold text-base-content">{jumlahLebih}</span>
+                        </div>
+                        <div className="flex justify-between text-base-content/70">
+                            <span>Stok kurang</span>
+                            <span className="font-semibold text-base-content">{jumlahKurang}</span>
+                        </div>
+                        <div className="flex justify-between border-t border-base-200 pt-2 text-base-content/70">
+                            <span>Total selisih qty</span>
+                            <span className="font-semibold text-base-content">
+                                {totalSelisih > 0 ? `+${totalSelisih}` : totalSelisih}
+                            </span>
+                        </div>
                     </div>
 
-                    <div className="flex gap-3 w-full sm:w-auto">
+                    <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                        <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Item</span>
+                        <span className="block truncate text-3xl font-black tracking-tight">{itemList.length}</span>
+                    </div>
+
+                    <div className="flex gap-2">
                         <Button
-                            variant="ghost"
+                            variant="outline"
                             onClick={resetSon}
                             disabled={isSaving || isLoading || itemList.length === 0}
+                            className="rounded-xl h-11"
+                            aria-label="Reset"
+                            title="Reset"
                         >
-                            Reset
+                            <RotateCcw size={18} />
                         </Button>
                         <Button
                             variant="primary"
                             onClick={handleSave}
                             disabled={isSaving || isLoading || itemList.length === 0}
-                            className="flex gap-2 disabled:bg-gray-300"
+                            className="flex-1 flex gap-2 rounded-xl h-11 disabled:bg-base-300"
                         >
                             <Save size={18} />
                             {isSaving ? "Menyimpan..." : isEditMode ? "Simpan Perubahan" : "Simpan SON"}
