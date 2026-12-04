@@ -15,6 +15,8 @@ interface KartuPreOrderProps {
     po: PreOrder;
     pesananAktif: PesananPreOrder | null; // pesanan anggota ini yang masih menunggu
     sudahDiambil: Record<string, number>; // qty pesanan anggota ini yang sudah diproses (dihitung ke batas per anggota)
+    pelanggan?: { kode: string; nama: string; sumber: string }; // diisi kalau kasir/admin menginput atas nama anggota
+    onSuccess?: () => void;
 }
 
 function sisaWaktu(tanggalSelesai: string) {
@@ -27,7 +29,7 @@ function sisaWaktu(tanggalSelesai: string) {
     return `Berakhir dalam ${menit} menit`;
 }
 
-export default function KartuPreOrder({ po, pesananAktif, sudahDiambil }: KartuPreOrderProps) {
+export default function KartuPreOrder({ po, pesananAktif, sudahDiambil, pelanggan, onSuccess }: KartuPreOrderProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const [qty, setQty] = useState<Record<string, number>>(() =>
@@ -74,7 +76,8 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil }: KartuP
                 ? await kirimPesananPreOrder(
                     po.idPo,
                     po.items.map((item) => ({ kodeItem: item.kodeItem, jumlah: qty[item.kodeItem] ?? 0 })),
-                    catatan
+                    catatan,
+                    pelanggan ? { kode: pelanggan.kode, sumber: pelanggan.sumber } : undefined
                 )
                 : await batalPesananPreOrder(pesananAktif!.idPesanan);
 
@@ -85,6 +88,7 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil }: KartuP
 
             showToast(result.success || "Berhasil.", "success");
             router.refresh();
+            onSuccess?.();
         } finally {
             prosesRef.current = false;
             setProses(null);
@@ -107,7 +111,7 @@ export default function KartuPreOrder({ po, pesananAktif, sudahDiambil }: KartuP
                 </div>
                 {pesananAktif && (
                     <div className="text-xs rounded-lg bg-base-100/70 px-3 py-2">
-                        Pesanan Anda <span className="font-semibold">{pesananAktif.noPesanan}</span> sudah tercatat. Ubah jumlah lalu tekan Simpan Perubahan bila perlu.
+                        {pelanggan ? `Pesanan ${pelanggan.nama}` : "Pesanan Anda"} <span className="font-semibold">{pesananAktif.noPesanan}</span> sudah tercatat. Ubah jumlah lalu tekan Simpan Perubahan bila perlu.
                     </div>
                 )}
             </div>

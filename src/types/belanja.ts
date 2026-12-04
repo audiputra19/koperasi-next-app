@@ -117,5 +117,6 @@ export interface PesananPreOrder {
     idTransaksi: string | null;
     userProses: string | null;
     tanggalProses: string | null;
+    userInput: string | null; // kasir/admin yang menginput atas nama anggota
     items: OrderBelanjaDetail[];
 }

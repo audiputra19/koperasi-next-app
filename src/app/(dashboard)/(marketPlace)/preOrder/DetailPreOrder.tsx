@@ -8,36 +8,39 @@ import { useToast } from "@/src/context/ToastContext";
 import { ubahStatusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
-import { DaftarItem } from "@/src/types/menu";
-import { ArrowLeft, Ban, LockKeyhole, LockKeyholeOpen, SquarePen } from "lucide-react";
+import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
+import { ArrowLeft, Ban, LockKeyhole, LockKeyholeOpen, SquarePen, UserPlus } from "lucide-react";
 import moment from "moment-timezone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import FormPesananKasir from "./FormPesananKasir";
 import FormPesananPreOrder from "./FormPesananPreOrder";
 
 interface DetailPreOrderProps {
     po: PreOrder;
     daftarPesanan: PesananPreOrder[];
     daftarItem: DaftarItem[];
+    daftarPelanggan: DaftarPelanggan[];
     onEdit: () => void;
     pauseRefresh: boolean;
 }
 
-export default function DetailPreOrder({ po, daftarPesanan, daftarItem, onEdit, pauseRefresh }: DetailPreOrderProps) {
+export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPelanggan, onEdit, pauseRefresh }: DetailPreOrderProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const [pesananDipilih, setPesananDipilih] = useState<PesananPreOrder | null>(null);
     const [proses, setProses] = useState<string | null>(null);
+    const [isTambahOpen, setIsTambahOpen] = useState(false);
     const prosesRef = useRef(false);
 
     // pesanan baru dari anggota muncul sendiri selama periode berlangsung
     useEffect(() => {
-        if (po.status !== "berlangsung" || pesananDipilih || pauseRefresh) return;
+        if (po.status !== "berlangsung" || pesananDipilih || isTambahOpen || pauseRefresh) return;
 
         const interval = setInterval(() => router.refresh(), 30000);
         return () => clearInterval(interval);
-    }, [po.status, pesananDipilih, pauseRefresh, router]);
+    }, [po.status, pesananDipilih, isTambahOpen, pauseRefresh, router]);
 
     // rekap per item: berapa yang masih harus disiapkan (pesanan menunggu) dibanding stok sekarang
     const rekap = useMemo(() => po.items.map((item) => {
@@ -194,13 +197,36 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, onEdit, 
             </div>
 
             <div className="flex flex-col gap-2">
-                <span className="font-bold text-sm">Pesanan Anggota</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-sm">Pesanan Anggota</span>
+                    {po.status === "berlangsung" && (
+                        <Button variant="primary" size="sm" className="flex gap-2" onClick={() => setIsTambahOpen(true)}>
+                            <UserPlus size={16} /> Tambah Pesanan Anggota
+                        </Button>
+                    )}
+                </div>
                 <DaftarPesananPreOrderTable
                     dataAwal={daftarPesanan}
                     onPilih={setPesananDipilih}
                     filenameExport={`Pesanan_${po.noPo.replaceAll("/", "-")}`}
                 />
             </div>
+
+            <Modal
+                isOpen={isTambahOpen}
+                onClose={() => setIsTambahOpen(false)}
+                title={`Tambah Pesanan · ${po.noPo}`}
+                className="max-w-[650px]"
+            >
+                {isTambahOpen && (
+                    <FormPesananKasir
+                        po={po}
+                        daftarPesanan={daftarPesanan}
+                        daftarPelanggan={daftarPelanggan}
+                        onSuccess={() => setIsTambahOpen(false)}
+                    />
+                )}
+            </Modal>
 
             <Modal
                 isOpen={!!pesananDipilih}

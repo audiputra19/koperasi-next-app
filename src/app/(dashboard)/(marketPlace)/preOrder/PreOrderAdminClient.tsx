@@ -3,22 +3,30 @@
 import DaftarPreOrderTable from "@/src/components/penjualan/DaftarPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
 import Modal from "@/src/components/ui/Modal";
-import { DaftarItem } from "@/src/types/menu";
+import { cn } from "@/src/lib/cn";
+import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import DetailPreOrder from "./DetailPreOrder";
 import FormPreOrder from "./FormPreOrder";
+import PreOrderAnggotaClient from "./PreOrderAnggotaClient";
 
 interface PreOrderAdminClientProps {
+    tab: "kelola" | "isi";
     daftarPreOrder: PreOrder[];
     daftarItem: DaftarItem[];
     preOrderDipilih: PreOrder | null;
     daftarPesanan: PesananPreOrder[];
+    daftarPelanggan: DaftarPelanggan[];
+    pesananSaya: PesananPreOrder[];
 }
 
-export default function PreOrderAdminClient({ daftarPreOrder, daftarItem, preOrderDipilih, daftarPesanan }: PreOrderAdminClientProps) {
+export default function PreOrderAdminClient({
+    tab, daftarPreOrder, daftarItem, preOrderDipilih, daftarPesanan, daftarPelanggan, pesananSaya
+}: PreOrderAdminClientProps) {
     const router = useRouter();
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [poEdit, setPoEdit] = useState<PreOrder | null>(null);
@@ -35,11 +43,27 @@ export default function PreOrderAdminClient({ daftarPreOrder, daftarItem, preOrd
 
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1000px]">
-            {preOrderDipilih ? (
+            {/* admin/kasir juga karyawan: bisa memesan untuk diri sendiri di tab "Isi Pre Order" */}
+            <div role="tablist" className="tabs tabs-box w-fit">
+                <Link href="/preOrder" role="tab" className={cn("tab", tab === "kelola" && "tab-active")}>
+                    Kelola Pre Order
+                </Link>
+                <Link href="/preOrder?tab=isi" role="tab" className={cn("tab", tab === "isi" && "tab-active")}>
+                    Isi Pre Order
+                </Link>
+            </div>
+
+            {tab === "isi" ? (
+                <PreOrderAnggotaClient
+                    daftarPreOrder={daftarPreOrder.filter((po) => po.status === "berlangsung")}
+                    pesananSaya={pesananSaya}
+                />
+            ) : preOrderDipilih ? (
                 <DetailPreOrder
                     po={preOrderDipilih}
                     daftarPesanan={daftarPesanan}
                     daftarItem={daftarItem}
+                    daftarPelanggan={daftarPelanggan}
                     onEdit={() => bukaForm(preOrderDipilih)}
                     pauseRefresh={isFormOpen}
                 />

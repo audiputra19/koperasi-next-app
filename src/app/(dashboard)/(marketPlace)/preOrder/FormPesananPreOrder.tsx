@@ -70,6 +70,10 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
                     </span>
                 </div>
                 <div className="flex justify-between">
+                    <span className="text-gray-500">Diinput Oleh:</span>
+                    <span className="font-medium ml-5 text-right">{pesanan.userInput ?? "Anggota sendiri"}</span>
+                </div>
+                <div className="flex justify-between">
                     <span className="text-gray-500">Status:</span>
                     <span className="font-medium ml-5">{labelStatusPesanan[pesanan.status] ?? pesanan.status}</span>
                 </div>

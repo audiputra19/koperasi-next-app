@@ -282,11 +282,13 @@ export async function ubahStatusPreOrder(idPo: number, aksi: "tutup" | "buka" | 
     return kirimPreOrder("/status-preorder", { idPo, aksi, user: session.nama || "Kasir System" }, "Gagal mengubah status pre order.");
 }
 
-// anggota (yang login) mengisi / mengubah pesanan pre order
+// pesanan pre order: diisi sendiri oleh yang login (anggota/admin/kasir),
+// atau diinput admin/kasir atas nama anggota lain (pelangganDipilih)
 export async function kirimPesananPreOrder(
     idPo: number,
     items: { kodeItem: string; jumlah: number }[],
-    catatan: string
+    catatan: string,
+    pelangganDipilih?: { kode: string; sumber: string }
 ): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
@@ -301,16 +303,24 @@ export async function kirimPesananPreOrder(
     }
 
     try {
-        const daftarPelanggan = await MenuService.getDaftarPelanggan(session.userId);
-        const pelanggan = daftarPelanggan.find((p) => String(p.kode) === String(session.userId));
+        const atasNamaLain = !!pelangganDipilih && String(pelangganDipilih.kode) !== String(session.userId);
+        if (atasNamaLain && !["Admin", "Kasir"].includes(session.role)) {
+            return { error: "Hanya Admin/Kasir yang dapat menginput pesanan anggota lain." };
+        }
+
+        const daftarPelanggan = await MenuService.getDaftarPelanggan(atasNamaLain ? undefined : session.userId);
+        const pelanggan = atasNamaLain
+            ? daftarPelanggan.find((p) => String(p.kode) === String(pelangganDipilih!.kode) && p.sumber === pelangganDipilih!.sumber)
+            : daftarPelanggan.find((p) => String(p.kode) === String(session.userId));
         if (!pelanggan) {
-            return { error: "Akun Anda tidak terdaftar sebagai pelanggan." };
+            return { error: atasNamaLain ? "Anggota tidak ditemukan." : "Akun Anda tidak terdaftar sebagai pelanggan." };
         }
 
         return kirimPreOrder("/input-pesanan-preorder", {
             idPo,
             items,
             catatan,
+            userInput: atasNamaLain ? (session.nama || "Kasir System") : null,
             dataPelanggan: {
                 kodePelanggan: String(pelanggan.kode),
                 namaPelanggan: pelanggan.nama,
