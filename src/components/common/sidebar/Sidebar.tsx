@@ -218,19 +218,20 @@ export default function Sidebar({ session }: SidebarProps) {
                                     </Link>
                                 </li>
                                 <li className="border-t border-base-300 pt-2">
-                                    <form action={formAction}>
-                                        <button
-                                            type="submit"
-                                            disabled={isPending}
-                                            className="w-full flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                                        >
-                                            <LogOut size={20} />
-                                            {isPending ? "Logging out..." : "Logout"}
-                                        </button>
-                                    </form>
+                                    {/* tombol langsung jadi item menu agar seluruh baris bisa diklik (form-nya di luar list) */}
+                                    <button
+                                        type="submit"
+                                        form="form-logout-mobile"
+                                        disabled={isPending}
+                                        className="w-full flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
+                                        <LogOut size={20} />
+                                        {isPending ? "Logging out..." : "Logout"}
+                                    </button>
                                 </li>
                             </ul>
                         </div>
+                        <form id="form-logout-mobile" action={formAction} className="hidden" />
                     </div>
                 </div>
             </aside>
