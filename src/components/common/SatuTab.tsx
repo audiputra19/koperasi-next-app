@@ -9,7 +9,7 @@ interface SatuTabProps {
 const NAMA_KUNCI = "kopsa-satu-tab";
 
 // Aplikasi hanya boleh terbuka di 1 tab / jendela (tab Chrome & aplikasi yang di-install saling mengenali).
-// Pakai Web Locks API: kunci otomatis lepas saat tab ditutup, lalu tab yang menunggu langsung aktif.
+// Pakai Web Locks API: tab pertama memegang kunci (otomatis lepas saat tab ditutup), tab berikutnya hanya peringatan.
 export default function SatuTab({ children }: SatuTabProps) {
     const [status, setStatus] = useState<"cek" | "aktif" | "diblokir">("cek");
 
@@ -30,10 +30,8 @@ export default function SatuTab({ children }: SatuTabProps) {
 
         navigator.locks.request(NAMA_KUNCI, { ifAvailable: true }, (kunci) => {
             if (kunci) return tahanKunci();
-            if (selesai) return;
-            setStatus("diblokir");
-            // tunggu sampai tab lain ditutup, lalu tab ini aktif
-            navigator.locks.request(NAMA_KUNCI, tahanKunci);
+            // tab kedua diblokir total, hanya peringatan (tidak aktif sendiri walau tab pertama ditutup)
+            if (!selesai) setStatus("diblokir");
         });
 
         return () => {
@@ -52,9 +50,6 @@ export default function SatuTab({ children }: SatuTabProps) {
                     <p className="mt-2 text-sm text-base-content/70">
                         Aplikasi Koperasi sudah terbuka di tab atau jendela lain. Gunakan yang sudah terbuka,
                         lalu tutup tab ini.
-                    </p>
-                    <p className="mt-2 text-xs text-base-content/50">
-                        Halaman ini otomatis aktif kalau tab/jendela lain sudah ditutup.
                     </p>
                 </div>
             </div>
