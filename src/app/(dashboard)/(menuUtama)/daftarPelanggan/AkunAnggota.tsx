@@ -5,8 +5,7 @@ import { logout } from "@/src/features/auth/action";
 import { cn } from "@/src/lib/cn";
 import { AuthState } from "@/src/types/auth";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { ChevronRight, ClipboardList, CreditCard, FileText, KeyRound, LogOut, ShoppingCart, Wallet } from "lucide-react";
-import Link from "next/link";
+import { ChevronRight, CreditCard, KeyRound, LogOut, Wallet } from "lucide-react";
 import { useActionState } from "react";
 
 interface AkunAnggotaProps {
@@ -30,12 +29,6 @@ export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
     const limit = Number(pelanggan.limitBelanja ?? 0);
     const bolehKredit = Number(pelanggan.kredit) === 1;
     const isAnggota = Number(pelanggan.idKategori) === 1;
-
-    const menuCepat = [
-        { nama: "Belanja", keterangan: "Pesan barang koperasi", path: "/belanja", icon: <ShoppingCart size={20} /> },
-        { nama: "Pre Order", keterangan: "Pesan barang lebih dulu", path: "/preOrder", icon: <ClipboardList size={20} /> },
-        { nama: "Laporan", keterangan: "Riwayat belanja Anda", path: "/laporan", icon: <FileText size={20} /> },
-    ];
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-[560px] mx-auto">
@@ -79,22 +72,6 @@ export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
             </div>
 
             <div className="rounded-2xl border border-base-300 bg-base-100 divide-y divide-base-300 overflow-hidden">
-                {menuCepat.map((menu) => (
-                    <Link
-                        key={menu.path}
-                        href={menu.path}
-                        className="flex items-center gap-3 px-4 py-3 hover:bg-base-200 active:bg-base-200 transition-colors"
-                    >
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            {menu.icon}
-                        </span>
-                        <span className="flex-1">
-                            <span className="block text-sm font-semibold">{menu.nama}</span>
-                            <span className="block text-xs text-base-content/60">{menu.keterangan}</span>
-                        </span>
-                        <ChevronRight size={18} className="text-base-content/40" />
-                    </Link>
-                ))}
                 <button
                     type="button"
                     onClick={() => onEdit(pelanggan)}
