@@ -9,7 +9,7 @@ const PEMBELIAN_TIMEOUT_MS = 20000;
 
 function pesanGagalPembelian(error: unknown): string {
     if ((error as { name?: string })?.name === "TimeoutError") {
-        return "Server tidak merespons, status pembelian belum pasti. Cek Daftar Pembelian dulu sebelum menekan Simpan lagi agar tidak dobel.";
+        return "Server tidak merespons, status pembelian belum pasti. Data input tetap aman, tekan Simpan lagi (tidak akan dobel).";
     }
     return "Gagal terhubung ke server, pembelian belum tersimpan. Data input tetap aman, cek koneksi lalu tekan Simpan lagi.";
 }
