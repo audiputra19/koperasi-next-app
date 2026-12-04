@@ -8,7 +8,7 @@ import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { Check, CreditCard, ShoppingBag, SquarePen, Store, User } from "lucide-react"; // Install lucide-react jika belum
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useKasirStore } from "../../../../store/useKasirStore";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { SessionPayload } from "@/src/types/auth";
@@ -26,6 +26,29 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
     const idTransaksi = searchParams.get("id");
     const isEditMode = !!idTransaksi;
     const { step, resetKasir, setStep, listPelanggan, listBarang } = useKasirStore((state) => state);
+    // mode edit: jumlah lama di transaksi ini (stoknya sudah terpotong, jadi ikut dihitung sebagai stok tersedia)
+    const [jumlahAwalEdit, setJumlahAwalEdit] = useState<{ id: string; data: Record<string, number> } | null>(null);
+    const jumlahAwal = useMemo(
+        () => (jumlahAwalEdit && jumlahAwalEdit.id === idTransaksi ? jumlahAwalEdit.data : {}),
+        [jumlahAwalEdit, idTransaksi]
+    );
+
+    // stok yang bisa dipakai per item di keranjang
+    const stokTersedia = useMemo(() => {
+        const hasil: Record<string, number> = {};
+        listBarang.forEach((barang) => {
+            const item = dataItem.find((i) => i.kode === barang.kodeItem);
+            hasil[barang.kodeItem] = Number(item?.stok ?? 0) + (jumlahAwal[barang.kodeItem] ?? 0);
+        });
+        return hasil;
+    }, [listBarang, dataItem, jumlahAwal]);
+
+    const adaStokKurang = listBarang.some((barang) => barang.jumlah > (stokTersedia[barang.kodeItem] ?? 0));
+
+    // stok tidak cukup: tidak boleh di langkah pembayaran
+    useEffect(() => {
+        if (step === 3 && adaStokKurang) setStep(2);
+    }, [step, adaStokKurang, setStep]);
 
     useEffect(() => {
         if (!idTransaksi) {
@@ -45,6 +68,9 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
                     satuan: detail.satuan || "",
                     harga: Number(detail.harga || 0),
                 }));
+                const awal: Record<string, number> = {};
+                dataBarang.forEach((b) => { awal[b.kodeItem] = (awal[b.kodeItem] ?? 0) + b.jumlah; });
+                setJumlahAwalEdit({ id: idTransaksi, data: awal });
                 useKasirStore.getState().setBarangFromEdit(dataBarang);
             } catch (error) {
                 console.error("Gagal mengambil detail transaksi:", error);
@@ -70,7 +96,7 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
     const bisaKeLangkah = (id: number) => {
         if (id === 1) return true;
         if (id === 2) return !!listPelanggan?.kodePelanggan;
-        return !!listPelanggan?.kodePelanggan && listBarang.length > 0;
+        return !!listPelanggan?.kodePelanggan && listBarang.length > 0 && !adaStokKurang;
     };
 
     const renderStepContent = () => {
@@ -78,7 +104,12 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
             case 1:
                 return <StepInputPelanggan dataPelanggan={dataPelanggan} session={session} isEditMode={isEditMode} />;
             case 2:
-                return <StepInputBarang dataItem={dataItem} isEditMode={isEditMode} />;
+                return <StepInputBarang
+                    dataItem={dataItem}
+                    isEditMode={isEditMode}
+                    stokTersedia={stokTersedia}
+                    namaUser={initialUser?.nama}
+                />;
             case 3:
                 return <StepPembayaran initialUser={initialUser} />;
             default:
