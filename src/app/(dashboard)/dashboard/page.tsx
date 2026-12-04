@@ -172,7 +172,8 @@ export default async function DashboardPage() {
         },
     ];
 
-    const kartu = "rounded-2xl border border-base-300 bg-base-100 shadow-sm";
+    // min-w-0: kartu tidak ikut melebar mengikuti isi (tabel cukup di-scroll di dalam kartu, HP tidak scroll ke samping)
+    const kartu = "min-w-0 rounded-2xl border border-base-300 bg-base-100 shadow-sm";
     const ikonBiru = "flex shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25";
     const judulKartu = (ikon: ReactNode, teks: string, kanan?: ReactNode) => (
         <div className="mb-4 flex items-center justify-between gap-3">
@@ -193,10 +194,11 @@ export default async function DashboardPage() {
 
     return (
         <main className={cn(
-            "p-5 w-full flex justify-center"
+            // overflow-x-clip: tooltip grafik di batang paling tepi tidak membuat halaman bisa digeser ke samping
+            "p-5 w-full flex justify-center overflow-x-clip"
         )}>
             <div className={cn(
-                "w-full flex flex-col gap-4"
+                "w-full max-w-[1440px] min-w-0 flex flex-col gap-4"
             )}>
                 {/* SAPAAN + DATA MASTER */}
                 <div className={cn(kartu, "overflow-hidden")}>

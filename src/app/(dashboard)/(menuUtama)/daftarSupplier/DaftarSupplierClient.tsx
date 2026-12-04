@@ -34,7 +34,7 @@ export default function DaftarSupplierClient({ dataAwal, session }: DaftarSuppli
     };
 
     return (
-        <div className="flex flex-col gap-3 w-full">
+        <div className="flex flex-col gap-3 w-full max-w-[1440px]">
             <div className="flex justify-end">
                 <Button 
                     className="flex gap-2"

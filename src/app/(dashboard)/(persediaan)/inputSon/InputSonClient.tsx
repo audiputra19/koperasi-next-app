@@ -161,7 +161,7 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
     };
 
     return (
-        <div className={cn("w-full mx-auto space-y-4 md:px-0")}>
+        <div className={cn("w-full max-w-[1440px] mx-auto space-y-4 md:px-0")}>
             {/* Kartu judul */}
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />

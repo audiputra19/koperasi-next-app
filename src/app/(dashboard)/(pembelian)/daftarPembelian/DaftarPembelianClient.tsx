@@ -13,7 +13,7 @@ interface DaftarPembelianClientProps {
 
 export default function DaftarPembelianClient({ dataAwal, session, tglDari, tglSampai }: DaftarPembelianClientProps) {
     return (
-        <div className="flex flex-col gap-3 w-full">
+        <div className="flex flex-col gap-3 w-full max-w-[1440px]">
             <DaftarPembelianTable 
                 dataAwal={dataAwal} 
                 session={session}
