@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../ui/Button";
 import { cn } from "@/src/lib/cn";
@@ -28,7 +28,9 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
         resetPembelian
     } = usePembelianStore(); 
 
-    const [isPending, startTransition] = useTransition();
+    const [isPending, setIsPending] = useState(false);
+    // kunci langsung (tanpa menunggu render) agar klik ganda tidak mengirim pembelian dua kali
+    const sedangKirim = useRef(false);
     const { showToast } = useToast();
     
     const searchParams = useSearchParams();
@@ -43,6 +45,8 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
     }, [metode, setMetode]);
 
     const handleBeli = async () => {
+        if (sedangKirim.current) return;
+
         if (!listSupplier || !listSupplier.kodeSupplier || !listSupplier.namaSupplier) {
             showToast("Supplier belum dipilih", "error");
             return;
@@ -73,7 +77,12 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
             dataSupplier,
         };
 
-        startTransition(async () => {
+        sedangKirim.current = true;
+        setIsPending(true);
+
+        // error jaringan ditangkap di sini agar halaman tidak diganti layar error
+        // (kalau halaman diganti, data input ikut direset)
+        try {
             let result;
 
             if (isEditMode && idTransaksiEdit) {
@@ -94,7 +103,13 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
                 resetPembelian();
                 router.push("/daftarPembelian");
             }
-        });
+        } catch (error) {
+            console.error("Simpan transaksi pembelian gagal:", error);
+            showToast("Koneksi terputus, data input tetap aman. Cek Daftar Pembelian dulu sebelum menekan Simpan lagi agar tidak dobel.", "error");
+        } finally {
+            sedangKirim.current = false;
+            setIsPending(false);
+        }
     };
 
     const pilihanMetode = [

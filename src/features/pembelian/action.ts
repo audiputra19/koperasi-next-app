@@ -5,12 +5,22 @@ import { MenuState } from "@/src/types/menu";
 import { EditPembelianPayload, PembelianPayload } from "@/src/types/pembelian";
 import { revalidatePath } from "next/cache";
 
+const PEMBELIAN_TIMEOUT_MS = 20000;
+
+function pesanGagalPembelian(error: unknown): string {
+    if ((error as { name?: string })?.name === "TimeoutError") {
+        return "Server tidak merespons, status pembelian belum pasti. Cek Daftar Pembelian dulu sebelum menekan Simpan lagi agar tidak dobel.";
+    }
+    return "Gagal terhubung ke server, pembelian belum tersimpan. Data input tetap aman, cek koneksi lalu tekan Simpan lagi.";
+}
+
 export async function addTransaksiPembelian(
     payload: PembelianPayload
 ): Promise<MenuState> {
     try {
         const response = await fetch(`${BASE_URL}/input-pembelian`, {
             method: "POST",
+            signal: AbortSignal.timeout(PEMBELIAN_TIMEOUT_MS),
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -28,7 +38,7 @@ export async function addTransaksiPembelian(
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
         console.error("Add Transaksi Pembelian Error:", error);
-        return { error: "Gagal terhubung ke server." };
+        return { error: pesanGagalPembelian(error) };
     }
 }
 
@@ -38,6 +48,7 @@ export async function editTransaksiPembelian(
     try {
         const response = await fetch(`${BASE_URL}/update-pembelian`, {
             method: "POST",
+            signal: AbortSignal.timeout(PEMBELIAN_TIMEOUT_MS),
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
@@ -54,8 +65,8 @@ export async function editTransaksiPembelian(
         revalidatePath("/inputPembelian");
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
-        console.error("Edit Transaksi Kasir Error:", error);
-        return { error: "Gagal terhubung ke server." };
+        console.error("Edit Transaksi Pembelian Error:", error);
+        return { error: pesanGagalPembelian(error) };
     }
 }
 
