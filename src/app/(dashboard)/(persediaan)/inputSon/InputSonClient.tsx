@@ -349,9 +349,9 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                         </span>
                     </div>
 
-                    <div className="min-w-0 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25 xl:w-[200px] xl:shrink-0">
+                    <div className="min-w-0 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25 xl:w-auto xl:min-w-[200px] xl:shrink-0">
                         <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Item</span>
-                        <span className="block truncate text-3xl font-black tracking-tight">{itemList.length}</span>
+                        <span className="block break-words text-3xl font-black leading-tight tracking-tight xl:whitespace-nowrap">{itemList.length}</span>
                     </div>
 
                     <div className="flex gap-2 xl:w-[260px] xl:shrink-0">

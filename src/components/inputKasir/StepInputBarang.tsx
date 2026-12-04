@@ -230,7 +230,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                 {/* Navigasi & Total Finansial */}
                 <div className="rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
                     <span className="block text-[11px] font-semibold uppercase tracking-wider opacity-80">Total Tagihan</span>
-                    <span className="block truncate text-3xl font-black tracking-tight">Rp {totalHarga.toLocaleString("id-ID")}</span>
+                    <span className="block break-words text-3xl font-black leading-tight tracking-tight">Rp {totalHarga.toLocaleString("id-ID")}</span>
                 </div>
 
                 {jumlahStokKurang > 0 && (

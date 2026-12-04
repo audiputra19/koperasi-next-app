@@ -273,7 +273,7 @@ export default async function DashboardPage() {
                                 <span className="truncate text-sm font-semibold text-base-content/70">{k.judul}</span>
                                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{k.icon}</span>
                             </div>
-                            <div className="truncate text-2xl font-black tracking-tight" title={k.nilai}>{k.nilai}</div>
+                            <div className="break-words text-2xl font-black leading-tight tracking-tight">{k.nilai}</div>
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-base-content/60">
                                 {k.tren !== null && (
                                     <span className="flex items-center gap-1 rounded-full bg-base-200 px-2 py-0.5 font-semibold text-base-content/80">

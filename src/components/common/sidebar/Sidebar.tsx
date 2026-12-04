@@ -10,6 +10,7 @@ import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sid
 import { ChevronDown, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
+import { usePathname } from "next/navigation";
 import { Fragment, useActionState, useState } from "react";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
@@ -109,6 +110,18 @@ export default function Sidebar({ session }: SidebarProps) {
     }).filter((item): item is SidebarMenuItem => item !== null);
 
     const tampilCollapsed = isCollapsed && !isMobileOpen;
+
+    // akordeon: hanya satu dropdown terbuka. Awalnya (dan tiap pindah halaman) grup halaman aktif yang dibuka.
+    const pathname = usePathname();
+    const idGrupAktif = visibleMenu.find((m) =>
+        "subMenu" in m && m.subMenu?.some((sub) => sub.path === pathname)
+    )?.id ?? null;
+    const [dropdownTerbuka, setDropdownTerbuka] = useState<string | null>(idGrupAktif);
+    const [pathnameSebelum, setPathnameSebelum] = useState(pathname);
+    if (pathname !== pathnameSebelum) {
+        setPathnameSebelum(pathname);
+        if (idGrupAktif) setDropdownTerbuka(idGrupAktif);
+    }
 
     // pengelompokan menu (label di atas tiap grup), mengikuti id menuData
     const grupMenu: Record<string, string> = {
@@ -214,7 +227,12 @@ export default function Sidebar({ session }: SidebarProps) {
                                     </div>
                                 )}
                                 {'subMenu' in item && item.subMenu && item.subMenu.length > 0
-                                    ? <SidebarDropdown item={item as MenuItemWithDropdown} isCollapsed={isCollapsed} />
+                                    ? <SidebarDropdown
+                                        item={item as MenuItemWithDropdown}
+                                        isCollapsed={isCollapsed}
+                                        isOpen={dropdownTerbuka === item.id}
+                                        onToggle={() => setDropdownTerbuka((id) => (id === item.id ? null : item.id))}
+                                    />
                                     : <SidebarLink item={item as MenuItem} isCollapsed={isCollapsed} />}
                             </Fragment>
                         );

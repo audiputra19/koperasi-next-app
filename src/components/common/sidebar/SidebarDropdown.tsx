@@ -3,49 +3,108 @@
 import { useSidebarMobile } from "@/src/context/SidebarContext";
 import { SidebarDropdownProps } from "@/src/types/sidebar";
 import clsx from "clsx";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface ExtendedDropdownProps extends SidebarDropdownProps {
     isCollapsed: boolean;
+    // buka/tutup diatur Sidebar: hanya satu dropdown terbuka (akordeon)
+    isOpen: boolean;
+    onToggle: () => void;
 }
 
-export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownProps) {
+// jeda sebelum popup ditutup, agar mouse sempat pindah dari ikon ke popup
+const JEDA_TUTUP_MS = 150;
+
+export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }: ExtendedDropdownProps) {
     const pathname = usePathname();
     const { closeSidebar } = useSidebarMobile();
     const isChildActive = item.subMenu?.some((sub) => pathname === sub.path) ?? false;
-    const [isOpen, setIsOpen] = useState<boolean>(() => isChildActive);
-    const [showTooltip, setShowTooltip] = useState(false);
-    const [tooltipPos, setTooltipPos] = useState({ top: 0, left: 0 });
     const wrapperRef = useRef<HTMLDivElement>(null);
+    const popupRef = useRef<HTMLDivElement>(null);
+    const timerTutup = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    // popup sub-menu di samping saat sidebar diciutkan
+    const [popupBuka, setPopupBuka] = useState(false);
+    const [posisiPopup, setPosisiPopup] = useState<{ left: number; top?: number; bottom?: number }>({ left: 0 });
 
     const isDropdownOpen = !isCollapsed && isOpen;
+    const tampilPopup = isCollapsed && popupBuka;
 
-    const handleMouseEnter = () => {
-        if (!isCollapsed || !wrapperRef.current) return;
-        const rect = wrapperRef.current.getBoundingClientRect();
-        setTooltipPos({ top: rect.top + rect.height / 2, left: rect.right + 10 });
-        setShowTooltip(true);
+    const batalTutup = () => {
+        if (timerTutup.current) {
+            clearTimeout(timerTutup.current);
+            timerTutup.current = null;
+        }
     };
 
-    const handleMouseLeave = () => setShowTooltip(false);
+    const bukaPopup = () => {
+        if (!isCollapsed || !wrapperRef.current) return;
+        batalTutup();
+        const rect = wrapperRef.current.getBoundingClientRect();
+        // dekat bawah layar: popup dibuka ke atas agar tidak terpotong
+        const dekatBawah = rect.top > window.innerHeight - 260;
+        setPosisiPopup(
+            dekatBawah
+                ? { left: rect.right + 10, bottom: window.innerHeight - rect.bottom }
+                : { left: rect.right + 10, top: rect.top }
+        );
+        setPopupBuka(true);
+    };
+
+    const tutupPopupNanti = () => {
+        batalTutup();
+        timerTutup.current = setTimeout(() => setPopupBuka(false), JEDA_TUTUP_MS);
+    };
+
+    // popup bisa juga dibuka dengan klik (layar sentuh): tutup saat klik di luar / Esc
+    useEffect(() => {
+        if (!tampilPopup) return;
+
+        const klikLuar = (e: MouseEvent) => {
+            const target = e.target as Node;
+            if (wrapperRef.current?.contains(target) || popupRef.current?.contains(target)) return;
+            setPopupBuka(false);
+        };
+        const tekanEsc = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setPopupBuka(false);
+        };
+
+        document.addEventListener("mousedown", klikLuar);
+        document.addEventListener("keydown", tekanEsc);
+        return () => {
+            document.removeEventListener("mousedown", klikLuar);
+            document.removeEventListener("keydown", tekanEsc);
+        };
+    }, [tampilPopup]);
+
+    useEffect(() => () => batalTutup(), []);
+
+    const handleKlik = () => {
+        if (isCollapsed) {
+            if (popupBuka) setPopupBuka(false);
+            else bukaPopup();
+            return;
+        }
+        onToggle();
+    };
 
     return (
         <div className="w-full">
             <div
                 ref={wrapperRef}
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
+                onMouseEnter={bukaPopup}
+                onMouseLeave={() => isCollapsed && tutupPopupNanti()}
             >
                 <button
-                    onClick={() => !isCollapsed && setIsOpen(!isOpen)}
-                    disabled={isCollapsed}
+                    onClick={handleKlik}
+                    aria-expanded={isCollapsed ? tampilPopup : isDropdownOpen}
                     className={clsx(
-                        "group relative w-full flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors",
-                        isChildActive && !isDropdownOpen
+                        "group relative w-full flex items-center gap-3 rounded-xl py-1.5 px-[11px] text-sm font-semibold transition-colors cursor-pointer",
+                        (isChildActive && !isDropdownOpen) || tampilPopup
                             ? "bg-linear-to-r from-primary/15 to-primary/5 text-primary"
                             : isChildActive
                                 ? "text-primary hover:bg-base-200"
@@ -62,7 +121,9 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200",
                         isChildActive
                             ? "bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
-                            : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105"
+                            : tampilPopup
+                                ? "bg-primary/10 text-primary"
+                                : "text-base-content/50 group-hover:bg-primary/10 group-hover:text-primary group-hover:scale-105"
                     )}>
                         {item.icon}
                     </span>
@@ -87,12 +148,51 @@ export default function SidebarDropdown({ item, isCollapsed }: ExtendedDropdownP
                 </button>
             </div>
 
-            {isCollapsed && showTooltip && typeof document !== "undefined" && createPortal(
+            {/* Popup sub-menu saat sidebar diciutkan */}
+            {tampilPopup && typeof document !== "undefined" && createPortal(
                 <div
-                    className="fixed z-[9999] px-2.5 py-1.5 rounded-md bg-neutral text-neutral-content text-xs font-medium whitespace-nowrap shadow-lg pointer-events-none"
-                    style={{ top: tooltipPos.top, left: tooltipPos.left, transform: "translateY(-50%)" }}
+                    ref={popupRef}
+                    onMouseEnter={batalTutup}
+                    onMouseLeave={tutupPopupNanti}
+                    className="fixed z-[9999] w-56 overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-xl shadow-primary/10"
+                    style={posisiPopup}
                 >
-                    {item.name}
+                    <div className="h-1 bg-linear-to-r from-primary to-blue-400" />
+                    <div className="flex items-center gap-2.5 border-b border-base-200 px-3 py-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            {item.icon}
+                        </span>
+                        <span className="truncate text-sm font-bold">{item.name}</span>
+                    </div>
+                    <div className="space-y-0.5 p-1.5">
+                        {item.subMenu?.map((sub) => {
+                            const isSubActive = pathname === sub.path;
+
+                            return (
+                                <Link
+                                    key={sub.id}
+                                    href={sub.path}
+                                    onClick={() => setPopupBuka(false)}
+                                    className={clsx(
+                                        "group/sub flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors",
+                                        isSubActive
+                                            ? "bg-linear-to-r from-primary/15 to-primary/5 text-primary font-semibold"
+                                            : "font-medium text-base-content/70 hover:bg-base-200 hover:text-base-content"
+                                    )}
+                                >
+                                    <span className={clsx(
+                                        "h-1.5 w-1.5 shrink-0 rounded-full transition-colors",
+                                        isSubActive ? "bg-primary ring-4 ring-primary/20" : "bg-base-content/25 group-hover/sub:bg-primary/60"
+                                    )} />
+                                    <span className="min-w-0 flex-1 truncate">{sub.name}</span>
+                                    <ChevronRight size={14} className={clsx(
+                                        "shrink-0 transition-opacity",
+                                        isSubActive ? "text-primary opacity-100" : "text-base-content/30 opacity-0 group-hover/sub:opacity-100"
+                                    )} />
+                                </Link>
+                            );
+                        })}
+                    </div>
                 </div>,
                 document.body
             )}
