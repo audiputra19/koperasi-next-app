@@ -5,6 +5,7 @@ import Modal from '@/src/components/ui/Modal';
 import { DaftarPelanggan } from '@/src/types/menu';
 import { useState } from 'react';
 import FormPelanggan from "./FormPelanggan";
+import AkunAnggota from "./AkunAnggota";
 import { SessionPayload } from '@/src/types/auth';
 
 interface DaftarPelangganClientProps {
@@ -15,6 +16,7 @@ interface DaftarPelangganClientProps {
 export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelangganClientProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedPelanggan, setSelectedPelanggan] = useState<DaftarPelanggan | null>(null);
+    const isAnggota = session?.role === "Anggota";
 
     const handleOpenEditModal = (pelanggan: DaftarPelanggan) => {
         setSelectedPelanggan(pelanggan);
@@ -29,15 +31,22 @@ export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelan
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1000px]">
 
-            <DaftarPelangganTable 
-                dataAwal={dataAwal} 
-                onEdit={handleOpenEditModal}
-            />
+            {isAnggota ? (
+                <AkunAnggota
+                    pelanggan={(dataAwal as DaftarPelanggan[])[0] ?? null}
+                    onEdit={handleOpenEditModal}
+                />
+            ) : (
+                <DaftarPelangganTable 
+                    dataAwal={dataAwal} 
+                    onEdit={handleOpenEditModal}
+                />
+            )}
             
             <Modal 
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
-                title="Edit Data Pelanggan"
+                title={isAnggota ? "Ubah Password" : "Edit Data Pelanggan"}
             >
                 <FormPelanggan 
                     onClose={handleCloseModal} 
