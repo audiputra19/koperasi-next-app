@@ -4,6 +4,7 @@ import { Button } from '@/src/components/ui/Button';
 import { useToast } from '@/src/context/ToastContext';
 import { addItem, editItem } from '@/src/features/menu/item/action';
 import { DaftarItem, MenuState } from '@/src/types/menu';
+import { Save } from 'lucide-react';
 import { useActionState, useEffect, useState } from 'react';
 
 interface FormItemProps {
@@ -94,163 +95,166 @@ export default function FormItem({ onClose, initialData }: FormItemProps) {
     };
 
     return (
-        <form action={formAction} className="flex flex-col gap-3">
+        <form action={formAction} className="space-y-5">
             {isEditMode && (
                 <input type="hidden" name="id_item" defaultValue={initialData.kode} />
             )}
 
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Barcode</span></label>
-                <input 
-                    type="text"
-                    name="barcode" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="Masukan barcode barang..." 
-                    defaultValue={initialData?.barcode}
-                />
-            </div>
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Nama Barang</span></label>
-                <input 
-                    type="text"
-                    name="nama" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="Masukan nama barang..." 
-                    defaultValue={initialData?.nama}
-                    required
-                />
-            </div>
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Jenis</span></label>
-                <input 
-                    type="text"
-                    name="jenis" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="Kategori/Jenis..." 
-                    defaultValue={initialData?.jenis}
-                    required
-                />
-            </div>
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Satuan</span></label>
-                <select 
-                    name="satuan"
-                    className="select select-bordered w-full bg-base-100 select-md"
-                    defaultValue={initialData?.satuan ?? 'pcs'}
-                    required
-                >
-                    <option value="pcs">Pcs</option>
-                    <option value="pack">Pack</option>
-                    <option value="kg">Kg</option>
-                    <option value="liter">Liter</option>
-                    <option value="dus">Dus</option>
-                    <option value="sachet">Sachet</option>
-                </select>
-            </div>
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Rak</span></label>
-                <input 
-                    type="text"
-                    name="rak" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="Lokasi rak..." 
-                    defaultValue={initialData?.rak}
-                    required
-                />
-            </div>
-
-            {/* Harga Beli & Harga Jual */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-                <div className="form-control w-full">
-                    <label className="label py-1"><span className="label-text font-medium text-sm">Harga Beli</span></label>
-                    <input 
-                        type="number"
-                        name="hargaBeli" 
-                        className="input input-bordered w-full bg-base-100 input-md" 
-                        placeholder="0" 
-                        value={hargaBeli}
-                        onChange={(e) => handleHargaBeliChange(e.target.value)}
+            {/* Informasi barang */}
+            <div className="space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Informasi Barang</p>
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-base-content/80">Nama Barang</label>
+                    <input
+                        type="text"
+                        name="nama"
+                        className="input h-11 w-full rounded-xl"
+                        placeholder="Masukan nama barang..."
+                        defaultValue={initialData?.nama}
                         required
                     />
                 </div>
-                
-                <div className="form-control w-full">
-                    <label className="label py-1">
-                        <span className="label-text font-medium text-blue-600 text-sm">Keuntungan (%)</span>
-                    </label>
-                    <div className="relative flex items-center">
-                        <input 
-                            type="number"
-                            name="persenUntung" 
-                            className="input input-bordered w-full bg-base-100 input-md pr-8 font-semibold border-blue-300 focus:border-blue-500" 
-                            placeholder="0" 
-                            value={persenUntung}
-                            onChange={(e) => handlePersenChange(e.target.value)}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Barcode</label>
+                        <input
+                            type="text"
+                            name="barcode"
+                            className="input h-11 w-full rounded-xl font-mono"
+                            placeholder="Masukan barcode..."
+                            defaultValue={initialData?.barcode}
                         />
-                        <span className="absolute right-3 text-gray-400 font-bold text-sm">%</span>
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Jenis</label>
+                        <input
+                            type="text"
+                            name="jenis"
+                            className="input h-11 w-full rounded-xl"
+                            placeholder="Kategori/Jenis..."
+                            defaultValue={initialData?.jenis}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Satuan</label>
+                        <select
+                            name="satuan"
+                            className="select h-11 w-full rounded-xl"
+                            defaultValue={initialData?.satuan ?? 'pcs'}
+                            required
+                        >
+                            <option value="pcs">Pcs</option>
+                            <option value="pack">Pack</option>
+                            <option value="kg">Kg</option>
+                            <option value="liter">Liter</option>
+                            <option value="dus">Dus</option>
+                            <option value="sachet">Sachet</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Rak</label>
+                        <input
+                            type="text"
+                            name="rak"
+                            className="input h-11 w-full rounded-xl"
+                            placeholder="Lokasi rak..."
+                            defaultValue={initialData?.rak}
+                            required
+                        />
                     </div>
                 </div>
+            </div>
 
-                <div className="form-control w-full">
-                    <label className="label py-1"><span className="label-text font-medium text-sm">Harga Jual</span></label>
-                    <input 
-                        type="number"
-                        name="hargaJual" 
-                        className="input input-bordered w-full bg-base-100 input-md font-bold" 
-                        placeholder="0" 
-                        value={hargaJual}
-                        onChange={(e) => handleHargaJualChange(e.target.value)}
-                        required
-                    />
+            {/* Harga: beli, keuntungan (%), jual saling menghitung */}
+            <div className="space-y-3 rounded-xl border border-base-300 bg-base-200/40 p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Harga</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Harga Beli</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                            <input
+                                type="number"
+                                name="hargaBeli"
+                                className="grow"
+                                placeholder="0"
+                                value={hargaBeli}
+                                onChange={(e) => handleHargaBeliChange(e.target.value)}
+                                required
+                            />
+                        </label>
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Keuntungan</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <input
+                                type="number"
+                                name="persenUntung"
+                                className="grow font-semibold text-primary"
+                                placeholder="0"
+                                value={persenUntung}
+                                onChange={(e) => handlePersenChange(e.target.value)}
+                            />
+                            <span className="text-xs font-semibold text-base-content/40">%</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Harga Jual</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                            <input
+                                type="number"
+                                name="hargaJual"
+                                className="grow font-bold"
+                                placeholder="0"
+                                value={hargaJual}
+                                onChange={(e) => handleHargaJualChange(e.target.value)}
+                                required
+                            />
+                        </label>
+                    </div>
+                </div>
+                <p className="text-[11px] text-base-content/50">Isi keuntungan (%) untuk menghitung harga jual otomatis.</p>
+            </div>
+
+            {/* Stok & status */}
+            <div className="space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Stok & Status</p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Stok Minimal</label>
+                        <input
+                            type="number"
+                            name="stokMinimal"
+                            className="input h-11 w-full rounded-xl"
+                            placeholder="0"
+                            defaultValue={initialData?.stokMinimal}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Status</label>
+                        <select
+                            name="status"
+                            className="select h-11 w-full rounded-xl"
+                            defaultValue={initialData?.status ?? 1}
+                            required
+                        >
+                            <option value={1}>Aktif</option>
+                            <option value={0}>Non-Aktif</option>
+                        </select>
+                    </div>
                 </div>
             </div>
-            {/* <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Stok Awal</span></label>
-                <input 
-                    type="number"
-                    name="stok" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="0" 
-                    defaultValue={initialData?.stok}
-                    required
-                />
-            </div> */}
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Stok Minimal</span></label>
-                <input 
-                    type="number"
-                    name="stokMinimal" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
-                    placeholder="0" 
-                    defaultValue={initialData?.stokMinimal}
-                    required
-                />
-            </div>
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Status</span></label>
-                <select 
-                    name="status"
-                    className="select select-bordered w-full bg-base-100 select-md"
-                    defaultValue={initialData?.status ?? 1}
-                    required
-                >
-                    <option value={1}>Aktif</option>
-                    <option value={0}>Non-Aktif</option>
-                </select>
-            </div>
 
-            <div className="flex justify-end gap-2 border-t border-base-300 pt-4 mt-2">
-                <Button
-                    onClick={onClose}
-                    variant="ghost"
-                >
+            {/* tombol menempel di bawah popup */}
+            <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
+                <Button type="button" onClick={onClose} variant="outline" className="h-11 rounded-xl">
                     Batal
                 </Button>
-                <Button
-                    variant="primary"
-                    isLoading={isPending}
-                >
-                    Simpan Data
+                <Button type="submit" variant="primary" isLoading={isPending} className="h-11 gap-2 rounded-xl">
+                    <Save size={16} /> {isEditMode ? "Simpan Perubahan" : "Simpan Barang"}
                 </Button>
             </div>
         </form>

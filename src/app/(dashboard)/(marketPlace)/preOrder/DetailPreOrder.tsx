@@ -9,7 +9,7 @@ import { ubahStatusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
-import { ArrowLeft, Ban, LockKeyhole, LockKeyholeOpen, SquarePen, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, Ban, ClipboardList, LockKeyhole, LockKeyholeOpen, SquarePen, Trash2, UserPlus } from "lucide-react";
 import moment from "moment-timezone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -232,7 +232,9 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
             <Modal
                 isOpen={isTambahOpen}
                 onClose={() => setIsTambahOpen(false)}
-                title={`Tambah Pesanan · ${po.noPo}`}
+                title="Tambah Pesanan Anggota"
+                subtitle={`${po.judul} · ${po.noPo}`}
+                icon={<UserPlus size={20} />}
                 className="max-w-[650px]"
             >
                 {isTambahOpen && (
@@ -249,6 +251,8 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 isOpen={!!pesananDipilih}
                 onClose={() => setPesananDipilih(null)}
                 title={pesananDipilih ? `Pesanan ${pesananDipilih.noPesanan}` : "Pesanan"}
+                subtitle={`${po.judul} · ${po.noPo}`}
+                icon={<ClipboardList size={20} />}
                 className="max-w-[650px]"
             >
                 {pesananDipilih && (

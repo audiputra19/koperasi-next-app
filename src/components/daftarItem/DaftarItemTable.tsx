@@ -17,9 +17,10 @@ interface DaftarItemTableProps {
     onStock: (item: DaftarItem) => void;
     onHistory: (item: DaftarItem) => void;
     session: SessionPayload | null;
+    tombolAtas?: React.ReactNode;
 }
 
-export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, session }: DaftarItemTableProps) {
+export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, session, tombolAtas }: DaftarItemTableProps) {
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
     // kode item yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
@@ -184,6 +185,8 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
             columns={columns}
             searchKeys={['kode', 'nama']}
             filenameExport="Daftar_Item"
+            stickyHalaman
+            tombolAtas={tombolAtas}
             excelMapping={(p, idx) => ({
                 No: idx + 1,
                 Kode: p.kode,

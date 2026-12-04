@@ -112,6 +112,7 @@ export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filename
             columns={columns}
             searchKeys={['noPesanan', 'namaPelanggan', 'kdPelanggan']}
             filenameExport={filenameExport}
+            stickyHalaman
             toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
                     <select

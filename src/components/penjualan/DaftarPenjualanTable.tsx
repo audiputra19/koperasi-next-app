@@ -167,6 +167,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
             columns={columns}
             searchKeys={['noTransaksi', 'namaPelanggan']}
             filenameExport="Daftar_Penjualan"
+            stickyHalaman
             toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
                     <span className="max-sm:w-full">Periode</span>

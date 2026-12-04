@@ -43,7 +43,7 @@ export default function Navbar({ session }: NavbarProps) {
     };
 
     return (
-        <div className="sticky top-0 px-5 py-3 bg-base-100/85 backdrop-blur-md border-b border-base-300 z-40">
+        <div className="sticky top-0 px-5 py-3 bg-base-100 border-b border-base-300 z-40">
             <div className="flex justify-between items-center">
                 <div className="flex items-center gap-3">
                     <button 

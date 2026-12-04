@@ -8,7 +8,7 @@ import { hapusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
-import { ClipboardList, ClipboardPen, LayoutList, Plus } from "lucide-react";
+import { CalendarPlus, ClipboardList, ClipboardPen, LayoutList, Plus, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -135,19 +135,19 @@ export default function PreOrderAdminClient({
                 />
             ) : (
                 <>
-                    <div className="flex justify-end">
-                        <Button
-                            className="flex gap-2"
-                            variant="primary"
-                            size="sm"
-                            onClick={() => bukaForm(null)}
-                        >
-                            <Plus size={18} />
-                            Buat Pre Order
-                        </Button>
-                    </div>
-
+                    {/* tombol Buat Pre Order ikut melayang ke toolbar tabel saat di-scroll */}
                     <DaftarPreOrderTable
+                        tombolAtas={
+                            <Button
+                                className="flex gap-2 whitespace-nowrap"
+                                variant="primary"
+                                size="sm"
+                                onClick={() => bukaForm(null)}
+                            >
+                                <Plus size={18} />
+                                Buat Pre Order
+                            </Button>
+                        }
                         dataAwal={daftarPreOrder.filter((po) => !idDihapus.includes(po.idPo))}
                         onHapus={handleHapus}
                         onDetail={(po) => router.push(`/preOrder?id=${po.idPo}`)}
@@ -159,7 +159,9 @@ export default function PreOrderAdminClient({
             <Modal
                 isOpen={isFormOpen}
                 onClose={tutupForm}
-                title={poEdit ? `Edit Pre Order ${poEdit.noPo}` : "Buat Pre Order"}
+                title={poEdit ? "Edit Pre Order" : "Buat Pre Order"}
+                subtitle={poEdit ? `${poEdit.judul} · ${poEdit.noPo}` : "Atur periode dan item yang bisa dipesan anggota"}
+                icon={poEdit ? <SquarePen size={20} /> : <CalendarPlus size={20} />}
                 className="max-w-[850px]"
             >
                 {isFormOpen && (

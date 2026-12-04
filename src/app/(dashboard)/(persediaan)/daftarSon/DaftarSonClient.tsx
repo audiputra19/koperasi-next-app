@@ -21,19 +21,19 @@ export default function DaftarSonClient({ initialData, session }: DaftarSonClien
 
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
-            <div className="flex justify-end">
-                <Button
-                    className="flex gap-2"
-                    variant="primary"
-                    size="sm"
-                    onClick={handleAddSon}
-                >
-                    <Plus size={18} />
-                    Input SON
-                </Button>
-            </div>
-
+            {/* tombol Input SON ikut melayang ke toolbar tabel saat di-scroll */}
             <DaftarSonTable
+                tombolAtas={
+                    <Button
+                        className="flex gap-2 whitespace-nowrap"
+                        variant="primary"
+                        size="sm"
+                        onClick={handleAddSon}
+                    >
+                        <Plus size={18} />
+                        Input SON
+                    </Button>
+                }
                 initialData={initialData}
                 session={session}
             />

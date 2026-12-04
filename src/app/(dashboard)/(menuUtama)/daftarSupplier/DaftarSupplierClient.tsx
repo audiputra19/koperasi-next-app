@@ -2,7 +2,7 @@
 
 import DaftarSupplierTable from '@/src/components/daftarSupplier/DaftarSupplierTable';
 import { Button } from '@/src/components/ui/Button';
-import { Plus } from 'lucide-react';
+import { Plus, SquarePen, Truck } from 'lucide-react';
 import { useState } from 'react';
 import FormSupplier from './FormSupplier';
 import { DaftarSupplier } from '@/src/types/menu';
@@ -35,20 +35,20 @@ export default function DaftarSupplierClient({ dataAwal, session }: DaftarSuppli
 
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
-            <div className="flex justify-end">
-                <Button 
-                    className="flex gap-2"
-                    variant="primary"
-                    size="sm"
-                    onClick={handleOpenModal}
-                >
-                    <Plus size={18} />
-                    Tambah Supplier    
-                </Button>
-            </div>
-
-            <DaftarSupplierTable 
-                dataAwal={dataAwal} 
+            {/* tombol Tambah ikut melayang ke toolbar tabel saat di-scroll */}
+            <DaftarSupplierTable
+                tombolAtas={
+                    <Button
+                        className="flex gap-2 whitespace-nowrap"
+                        variant="primary"
+                        size="sm"
+                        onClick={handleOpenModal}
+                    >
+                        <Plus size={18} />
+                        Tambah Supplier
+                    </Button>
+                }
+                dataAwal={dataAwal}
                 onEdit={handleOpenEditModal}
                 session={session}
             />
@@ -57,6 +57,8 @@ export default function DaftarSupplierClient({ dataAwal, session }: DaftarSuppli
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={selectedSupplier ? "Edit Data Supplier" : "Tambah Supplier Baru"}
+                subtitle={selectedSupplier ? selectedSupplier.nama : "Lengkapi nama dan alamat supplier"}
+                icon={selectedSupplier ? <SquarePen size={20} /> : <Truck size={20} />}
             >
                 <FormSupplier 
                     onClose={handleCloseModal}

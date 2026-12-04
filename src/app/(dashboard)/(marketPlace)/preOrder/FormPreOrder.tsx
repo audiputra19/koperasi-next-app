@@ -6,7 +6,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { simpanPreOrder } from "@/src/features/penjualan/action";
 import { PreOrder } from "@/src/types/belanja";
 import { DaftarItem } from "@/src/types/menu";
-import { PackageSearch, Trash2 } from "lucide-react";
+import { Info, PackageSearch, Save, Trash2 } from "lucide-react";
 import moment from "moment-timezone";
 import { useMemo, useRef, useState } from "react";
 
@@ -129,60 +129,66 @@ export default function FormPreOrder({ initialData, daftarItem, onSuccess }: For
         }
     };
 
-    const inputClass = "input input-bordered w-full bg-base-100 input-md";
+    const inputClass = "input h-11 w-full rounded-xl";
 
     return (
-        <form onSubmit={handleSimpan} className="flex flex-col gap-3 text-sm">
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Judul Pre Order</span></label>
-                <input
-                    type="text"
-                    className={inputClass}
-                    placeholder="Contoh: Pre Order Beras Akhir Bulan"
-                    value={judul}
-                    onChange={(e) => setJudul(e.target.value)}
-                    maxLength={255}
-                    required
-                />
-            </div>
-
-            <div className="form-control w-full">
-                <label className="label py-1"><span className="label-text font-medium text-sm">Keterangan (opsional)</span></label>
-                <textarea
-                    className="textarea textarea-bordered w-full bg-base-100"
-                    placeholder="Info untuk anggota, mis. syarat pengambilan, pembayaran, dll."
-                    rows={2}
-                    value={keterangan}
-                    onChange={(e) => setKeterangan(e.target.value)}
-                />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="form-control w-full">
-                    <label className="label py-1"><span className="label-text font-medium text-sm">Mulai</span></label>
+        <form onSubmit={handleSimpan} className="space-y-5 text-sm">
+            {/* informasi pre order */}
+            <div className="space-y-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Informasi Pre Order</p>
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-base-content/80">Judul Pre Order</label>
                     <input
-                        type="datetime-local"
+                        type="text"
                         className={inputClass}
-                        value={mulai}
-                        onChange={(e) => setMulai(e.target.value)}
+                        placeholder="Contoh: Pre Order Beras Akhir Bulan"
+                        value={judul}
+                        onChange={(e) => setJudul(e.target.value)}
+                        maxLength={255}
                         required
                     />
                 </div>
-                <div className="form-control w-full">
-                    <label className="label py-1"><span className="label-text font-medium text-sm">Selesai</span></label>
-                    <input
-                        type="datetime-local"
-                        className={inputClass}
-                        value={selesai}
-                        min={mulai || undefined}
-                        onChange={(e) => setSelesai(e.target.value)}
-                        required
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-base-content/80">Keterangan <span className="font-normal text-base-content/50">(opsional)</span></label>
+                    <textarea
+                        className="textarea w-full rounded-xl"
+                        placeholder="Info untuk anggota, mis. syarat pengambilan, pembayaran, dll."
+                        rows={2}
+                        value={keterangan}
+                        onChange={(e) => setKeterangan(e.target.value)}
                     />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Mulai</label>
+                        <input
+                            type="datetime-local"
+                            className={inputClass}
+                            value={mulai}
+                            onChange={(e) => setMulai(e.target.value)}
+                            required
+                        />
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Selesai</label>
+                        <input
+                            type="datetime-local"
+                            className={inputClass}
+                            value={selesai}
+                            min={mulai || undefined}
+                            onChange={(e) => setSelesai(e.target.value)}
+                            required
+                        />
+                    </div>
                 </div>
             </div>
 
-            <div className="flex flex-col gap-2 mt-1">
-                <span className="font-medium">Item Pre Order</span>
+            {/* item pre order */}
+            <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Item Pre Order</p>
+                    <span className="whitespace-nowrap text-xs text-base-content/50">{items.length} item</span>
+                </div>
                 <Autocomplete
                     options={pilihanItem}
                     placeholder="Cari nama / kode item untuk ditambahkan..."
@@ -190,82 +196,88 @@ export default function FormPreOrder({ initialData, daftarItem, onSuccess }: For
                     labelKey="nama"
                     onSelect={tambahItem}
                 />
-                <p className="text-xs text-base-content/60">
-                    Harga mengikuti harga jual di Daftar Item. Kuota = total maksimal yang bisa dipesan semua anggota. Maks/Anggota = batas per anggota. Isi 0 untuk tanpa batas.
+                <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-xs text-base-content/70">
+                    <Info size={15} className="mt-0.5 shrink-0 text-primary" />
+                    <span>Harga mengikuti harga jual di Daftar Item. <b>Kuota</b> = total maksimal untuk semua anggota, <b>Maks/Anggota</b> = batas per anggota. Isi 0 untuk tanpa batas.</span>
                 </p>
-            </div>
 
-            {items.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 py-6 text-base-content/50 border border-dashed border-base-300 rounded-lg">
-                    <PackageSearch size={32} />
-                    <p className="text-xs">Belum ada item dipilih</p>
-                </div>
-            ) : (
-                <div className="overflow-x-auto border border-base-300 rounded-lg">
-                    <table className="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Barang</th>
-                                <th className="text-center">Stok</th>
-                                <th className="text-right">Harga Jual</th>
-                                <th className="text-center min-w-[90px]">Kuota</th>
-                                <th className="text-center min-w-[90px]">Maks/Anggota</th>
-                                <th className="text-center">Terpesan</th>
-                                <th></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {items.map((item) => (
-                                <tr key={item.kodeItem}>
-                                    <td>
-                                        <div className="font-medium">{item.namaItem}</div>
-                                        <div className="text-xs text-base-content/50">{item.kodeItem} · {item.satuan}</div>
-                                    </td>
-                                    <td className="text-center">{item.stok.toLocaleString("id-ID")}</td>
-                                    <td className="text-right">{item.hargaJual > 0 ? item.hargaJual.toLocaleString("id-ID") : <span className="text-error">Belum ada</span>}</td>
-                                    <td>
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            step={1}
-                                            className="input input-bordered input-sm w-full text-center bg-base-100"
-                                            value={item.kuota}
-                                            onChange={(e) => ubahItem(item.kodeItem, { kuota: angka(e.target.value) })}
-                                        />
-                                    </td>
-                                    <td>
-                                        <input
-                                            type="number"
-                                            min={0}
-                                            step={1}
-                                            className="input input-bordered input-sm w-full text-center bg-base-100"
-                                            value={item.maksPerAnggota}
-                                            onChange={(e) => ubahItem(item.kodeItem, { maksPerAnggota: angka(e.target.value) })}
-                                        />
-                                    </td>
-                                    <td className="text-center">{item.terpesan.toLocaleString("id-ID")}</td>
-                                    <td>
-                                        <div className="tooltip tooltip-left" data-tip={item.terpesan > 0 ? "Sudah dipesan, tidak bisa dihapus" : "Hapus"}>
+                {items.length === 0 ? (
+                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-base-300 py-8 text-base-content/50">
+                        <PackageSearch size={30} />
+                        <p className="text-xs">Belum ada item dipilih</p>
+                    </div>
+                ) : (
+                    <div className="divide-y divide-base-200 overflow-hidden rounded-xl border border-base-300">
+                        {items.map((item) => (
+                            <div key={item.kodeItem} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 md:flex-nowrap">
+                                <div className="min-w-0 flex-1 basis-full md:basis-auto">
+                                    <div className="flex items-start gap-2">
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate font-medium">{item.namaItem}</p>
+                                            <p className="truncate text-xs text-base-content/50">
+                                                {item.kodeItem} · {item.satuan} · Stok {item.stok.toLocaleString("id-ID")}
+                                                {item.terpesan > 0 && <> · Terpesan <b className="text-base-content">{item.terpesan.toLocaleString("id-ID")}</b></>}
+                                            </p>
+                                            <p className="text-xs font-semibold">
+                                                {item.hargaJual > 0 ? `Rp ${item.hargaJual.toLocaleString("id-ID")}` : <span className="text-error">Harga jual belum ada</span>}
+                                            </p>
+                                        </div>
+                                        <div className="tooltip tooltip-left md:hidden" data-tip={item.terpesan > 0 ? "Sudah dipesan, tidak bisa dihapus" : "Hapus"}>
                                             <button
                                                 type="button"
-                                                className="p-1.5 rounded cursor-pointer hover:bg-base-300 disabled:opacity-40 disabled:cursor-not-allowed"
+                                                aria-label="Hapus"
+                                                className="cursor-pointer rounded-full p-1.5 text-base-content/50 hover:bg-base-200 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
                                                 disabled={item.terpesan > 0}
                                                 onClick={() => setItems((prev) => prev.filter((i) => i.kodeItem !== item.kodeItem))}
                                             >
                                                 <Trash2 size={18} />
                                             </button>
                                         </div>
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+                                    </div>
+                                </div>
+                                <label className="flex w-[calc(50%-6px)] flex-col gap-1 md:w-28">
+                                    <span className="text-[11px] font-medium text-base-content/60">Kuota</span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={1}
+                                        className="input input-sm h-9 w-full rounded-lg text-center"
+                                        value={item.kuota}
+                                        onChange={(e) => ubahItem(item.kodeItem, { kuota: angka(e.target.value) })}
+                                    />
+                                </label>
+                                <label className="flex w-[calc(50%-6px)] flex-col gap-1 md:w-28">
+                                    <span className="text-[11px] font-medium text-base-content/60">Maks/Anggota</span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        step={1}
+                                        className="input input-sm h-9 w-full rounded-lg text-center"
+                                        value={item.maksPerAnggota}
+                                        onChange={(e) => ubahItem(item.kodeItem, { maksPerAnggota: angka(e.target.value) })}
+                                    />
+                                </label>
+                                <div className="tooltip tooltip-left hidden md:block" data-tip={item.terpesan > 0 ? "Sudah dipesan, tidak bisa dihapus" : "Hapus"}>
+                                    <button
+                                        type="button"
+                                        aria-label="Hapus"
+                                        className="cursor-pointer rounded-full p-1.5 text-base-content/50 hover:bg-base-200 hover:text-error disabled:cursor-not-allowed disabled:opacity-40"
+                                        disabled={item.terpesan > 0}
+                                        onClick={() => setItems((prev) => prev.filter((i) => i.kodeItem !== item.kodeItem))}
+                                    >
+                                        <Trash2 size={18} />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </div>
 
-            <div className="flex justify-end gap-3 mt-2">
-                <Button type="submit" variant="primary" className="w-full sm:w-auto" isLoading={isPending}>
-                    {initialData ? "Simpan Perubahan" : "Buat Pre Order"}
+            {/* tombol menempel di bawah popup */}
+            <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
+                <Button type="submit" variant="primary" className="h-11 w-full gap-2 rounded-xl sm:w-auto" isLoading={isPending}>
+                    <Save size={16} /> {initialData ? "Simpan Perubahan" : "Buat Pre Order"}
                 </Button>
             </div>
         </form>

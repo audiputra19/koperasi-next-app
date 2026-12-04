@@ -3,6 +3,7 @@
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
 import { DaftarPelanggan } from "@/src/types/menu";
+import { UserSearch } from "lucide-react";
 import { useMemo, useState } from "react";
 import KartuPreOrder from "./KartuPreOrder";
 
@@ -36,8 +37,8 @@ export default function FormPesananKasir({ po, daftarPesanan, daftarPelanggan, o
 
     return (
         <div className="flex flex-col gap-4 text-sm">
-            <div className="flex flex-col gap-1">
-                <label className="text-sm font-medium text-gray-500">Anggota</label>
+            <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">Anggota</label>
                 <Autocomplete
                     options={opsiPelanggan}
                     placeholder="Cari nama / kode anggota..."
@@ -60,9 +61,10 @@ export default function FormPesananKasir({ po, daftarPesanan, daftarPelanggan, o
                     onSuccess={onSuccess}
                 />
             ) : (
-                <p className="text-xs text-base-content/60">
-                    Pilih anggota terlebih dahulu. Kalau anggota sudah punya pesanan di pre order ini, isinya akan tampil untuk diubah.
-                </p>
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-base-300 px-4 py-8 text-center text-base-content/50">
+                    <UserSearch size={30} />
+                    <p className="text-xs">Pilih anggota terlebih dahulu. Kalau anggota sudah punya pesanan di pre order ini, isinya akan tampil untuk diubah.</p>
+                </div>
             )}
         </div>
     );

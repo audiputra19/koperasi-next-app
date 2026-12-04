@@ -105,7 +105,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                     "sticky top-[56px] sm:top-[60px] z-30 -mx-5 px-5 py-3 border-b",
                     "transition-[background-color,box-shadow,border-color] duration-300 ease-out",
                     isSticky
-                        ? "bg-base-100/90 backdrop-blur-md shadow-md border-base-300"
+                        ? "bg-base-100 shadow-md border-base-300"
                         : "bg-base-200 shadow-none border-transparent"
                 )}
             >
@@ -223,6 +223,8 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 title="Keranjang"
+                subtitle="Periksa jumlah barang sebelum order"
+                icon={<ShoppingCart size={20} />}
             >
                 <FormKeranjang dataItem={dataAwal} onClose={() => setIsModalOpen(false)} />
             </Modal>

@@ -1,5 +1,7 @@
 'use client';
 
+import { KeyRound, UserCog } from "lucide-react";
+
 import DaftarPelangganTable from '@/src/components/daftarPelanggan/DaftarPelangganTable';
 import Modal from '@/src/components/ui/Modal';
 import { DaftarPelanggan } from '@/src/types/menu';
@@ -47,6 +49,8 @@ export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelan
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={isAnggota ? "Ubah Password" : "Edit Data Pelanggan"}
+                subtitle={isAnggota ? "Kosongkan jika tidak ingin mengubah" : "Atur group, role, kredit, limit dan password"}
+                icon={isAnggota ? <KeyRound size={20} /> : <UserCog size={20} />}
             >
                 <FormPelanggan 
                     onClose={handleCloseModal} 

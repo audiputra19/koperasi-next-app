@@ -5,6 +5,7 @@ import { useToast } from '@/src/context/ToastContext';
 import { editPelanggan } from '@/src/features/menu/pelanggan/action';
 import { SessionPayload } from '@/src/types/auth';
 import { DaftarPelanggan, MenuState } from '@/src/types/menu';
+import { Save } from 'lucide-react';
 import { useActionState, useEffect } from 'react';
 
 interface FormPelangganProps {
@@ -31,112 +32,117 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
     }, [state]);
 
     return (
-        <form action={formAction} className="flex flex-col gap-4">
+        <form action={formAction} className="space-y-4">
             {(!isAnggota && !isKasir) && (
                 <>
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">ID Pelanggan</span></label>
-                        <input 
-                            type="text" 
-                            name="id_pelanggan"
-                            className="input input-bordered w-full bg-base-100 input-md read-only:bg-base-300"  
-                            defaultValue={initialData?.kode}
-                            readOnly
-                        />
+                    {/* identitas (tidak bisa diubah) */}
+                    <div className="flex items-center gap-3 rounded-xl border border-base-300 bg-base-200/40 p-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                            {String(initialData?.nama ?? "?").charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold">{initialData?.nama}</p>
+                            <p className="truncate font-mono text-xs text-base-content/50">ID {initialData?.kode}</p>
+                        </div>
                     </div>
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Nama Pelanggan</span></label>
-                        <input 
-                            type="text" 
-                            name="nama_pelanggan"
-                            className="input input-bordered w-full bg-base-100 input-md read-only:bg-base-300"  
-                            defaultValue={initialData?.nama}
-                            readOnly
-                        />
-                    </div>
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Group Pelanggan</span></label>
-                        <select 
-                            name="id_kategori"
-                            className="select select-bordered w-full bg-base-100"
-                            defaultValue={initialData?.idKategori}
-                        >
-                            <option value={1}>Anggota</option>
-                            <option value={2}>Non Anggota</option>
-                        </select>
-                    </div>
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Bisa Kredit?</span></label>
-                        <select 
-                            className="select select-bordered w-full bg-base-100"
-                            name="kredit"
-                            defaultValue={initialData?.kredit}
-                        >
-                            <option value={0}>Tidak</option>
-                            <option value={1}>Ya</option>
-                        </select>
-                    </div>
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Role</span></label>
-                        <select 
-                            className="select select-bordered w-full bg-base-100"
-                            name="role"
-                            defaultValue={initialData?.role}
-                        >
-                            <option value="Anggota">Anggota</option>
-                            <option value="Admin">Admin</option>
-                            <option value="Kasir">Kasir</option>
-                            <option value="Pengawas">Pengawas</option>
-                        </select>
+                    <input type="hidden" name="id_pelanggan" defaultValue={initialData?.kode} />
+                    <input type="hidden" name="nama_pelanggan" defaultValue={initialData?.nama} />
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Group Pelanggan</label>
+                            <select
+                                name="id_kategori"
+                                className="select h-11 w-full rounded-xl"
+                                defaultValue={initialData?.idKategori}
+                            >
+                                <option value={1}>Anggota</option>
+                                <option value={2}>Non Anggota</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Role</label>
+                            <select
+                                className="select h-11 w-full rounded-xl"
+                                name="role"
+                                defaultValue={initialData?.role}
+                            >
+                                <option value="Anggota">Anggota</option>
+                                <option value="Admin">Admin</option>
+                                <option value="Kasir">Kasir</option>
+                                <option value="Pengawas">Pengawas</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Bisa Kredit?</label>
+                            <select
+                                className="select h-11 w-full rounded-xl"
+                                name="kredit"
+                                defaultValue={initialData?.kredit}
+                            >
+                                <option value={0}>Tidak</option>
+                                <option value={1}>Ya</option>
+                            </select>
+                        </div>
+                        {/* limit belanja hanya diatur admin */}
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Limit Belanja</label>
+                            <label className="input h-11 w-full rounded-xl">
+                                <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                                <input
+                                    type="number"
+                                    name="limit_belanja"
+                                    className="grow"
+                                    placeholder="0"
+                                    defaultValue={initialData?.limitBelanja ?? 0}
+                                />
+                            </label>
+                            <p className="mt-1 text-[11px] text-base-content/50">0 = tanpa limit</p>
+                        </div>
                     </div>
                 </>
             )}
-            {/* limit belanja hanya diatur admin; untuk anggota yang tersimpan cuma password */}
-            {!isAnggota && (
-                <div className="form-control w-full">
-                    <label className="label py-1"><span className="label-text font-medium text-sm">Limit Belanja</span></label>
-                    <input 
-                        type="number"
-                        name="limit_belanja" 
-                        className="input input-bordered w-full bg-base-100 input-md" 
-                        placeholder="0" 
-                        defaultValue={initialData?.limitBelanja ?? 0}
-                    />
+            {/* kasir: hanya limit belanja + password (perilaku lama) */}
+            {isKasir && (
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-base-content/80">Limit Belanja</label>
+                    <label className="input h-11 w-full rounded-xl">
+                        <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                        <input
+                            type="number"
+                            name="limit_belanja"
+                            className="grow"
+                            placeholder="0"
+                            defaultValue={initialData?.limitBelanja ?? 0}
+                        />
+                    </label>
                 </div>
             )}
-            <div className="form-control w-full">
-                <label className="label py-1">
-                    <span className="label-text font-medium text-sm">
-                    Password 
-                    {initialData?.hasPassword && (
-                        <span className="text-xs text-success font-normal ml-2">
-                        ✓ Password sudah tersimpan
-                        </span>
-                    )}
-                    </span>
-                </label>
 
-                <input 
+            <div>
+                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
+                    Password
+                    {initialData?.hasPassword && (
+                        <span className="ml-2 text-xs font-normal text-success">✓ Password sudah tersimpan</span>
+                    )}
+                </label>
+                <input
                     type="password"
-                    name="password" 
-                    className="input input-bordered w-full bg-base-100 input-md" 
+                    name="password"
+                    className="input h-11 w-full rounded-xl"
                     placeholder={initialData?.hasPassword ? "•••••••• (Isi untuk mengubah)" : "Masukkan password baru"}
                     defaultValue=""
+                    autoComplete="new-password"
                 />
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-base-300 pt-4 mt-2">
-                <Button
-                    onClick={onClose}
-                    variant="ghost"
-                >
+            {/* tombol menempel di bawah popup */}
+            <div className="sticky -bottom-5 -mx-5 -mb-5 flex justify-end gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
+                <Button type="button" onClick={onClose} variant="outline" className="h-11 rounded-xl">
                     Batal
                 </Button>
-                <Button
-                    variant="primary"
-                    isLoading={isPending}
-                >
-                    Simpan Data
+                <Button type="submit" variant="primary" isLoading={isPending} className="h-11 gap-2 rounded-xl">
+                    <Save size={16} /> {isAnggota ? "Simpan Password" : "Simpan Perubahan"}
                 </Button>
             </div>
         </form>

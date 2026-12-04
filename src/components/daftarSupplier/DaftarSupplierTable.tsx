@@ -12,9 +12,10 @@ interface DaftarSupplierTableProps {
     dataAwal: DaftarSupplier[];
     onEdit: (supplier: DaftarSupplier) => void;
     session: SessionPayload | null;
+    tombolAtas?: React.ReactNode;
 }
 
-export default function DaftarSupplierTable({ dataAwal, onEdit, session }: DaftarSupplierTableProps) {
+export default function DaftarSupplierTable({ dataAwal, onEdit, session, tombolAtas }: DaftarSupplierTableProps) {
     const isAdmin = session?.role === "Admin";
     const isKasir = session?.role === "Kasir";
     const canEdit = isAdmin || isKasir;
@@ -68,6 +69,8 @@ export default function DaftarSupplierTable({ dataAwal, onEdit, session }: Dafta
             columns={columns}
             searchKeys={['kode', 'nama', 'alamat']}
             filenameExport="Daftar_Supplier"
+            stickyHalaman
+            tombolAtas={tombolAtas}
             excelMapping={(p, idx) => ({
                 No: idx + 1,
                 Kode: p.kode,

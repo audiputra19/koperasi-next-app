@@ -5,6 +5,8 @@ import { useToast } from "@/src/context/ToastContext";
 import { accOrderBelanja, batalOrderBelanja } from "@/src/features/penjualan/action";
 import { OrderBelanja } from "@/src/types/belanja";
 import moment from "moment-timezone";
+import { cn } from "@/src/lib/cn";
+import { Banknote, CheckCircle2, CreditCard, QrCode } from "lucide-react";
 import { useRef, useState } from "react";
 
 interface FormOrderBelanjaProps {
@@ -53,104 +55,131 @@ export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaP
         }
     };
 
+    const pilihanMetode = [
+        { kode: "1", label: "Tunai", icon: Banknote },
+        { kode: "2", label: "Kredit", icon: CreditCard },
+        { kode: "3", label: "QRIS", icon: QrCode },
+    ];
+    const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
+
     return (
         <div className="flex flex-col gap-4 text-sm">
-            <div className="p-4 border border-base-300 rounded-lg space-y-2">
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Pelanggan:</span>
-                    <span className="font-medium ml-5 text-right">
-                        {order.namaPelanggan} ({order.kdPelanggan})
-                    </span>
+            {/* pelanggan + status */}
+            <div className="flex items-center gap-3 rounded-xl border border-base-300 bg-base-200/40 p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {String(order.namaPelanggan ?? "?").charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{order.namaPelanggan}</p>
+                    <p className="truncate text-xs text-base-content/50">ID {order.kdPelanggan} · {formatWaktu(order.tanggal)}</p>
                 </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Tanggal Order:</span>
-                    <span className="font-medium ml-5">
-                        {moment(order.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")}
-                    </span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Status:</span>
-                    <span className="font-medium ml-5">{labelStatus[order.status] ?? order.status}</span>
-                </div>
-                {order.idTransaksi && (
-                    <div className="flex justify-between">
-                        <span className="text-gray-500">No. Transaksi:</span>
-                        <span className="font-medium ml-5">{order.idTransaksi}</span>
-                    </div>
-                )}
-                {!bisaDiproses && order.userProses && (
-                    <div className="flex justify-between">
-                        <span className="text-gray-500">Diproses:</span>
-                        <span className="font-medium ml-5 text-right">
-                            {order.userProses}
-                            {order.tanggalProses && ` · ${moment(order.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")}`}
-                        </span>
-                    </div>
-                )}
+                <span className={cn(
+                    "shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold",
+                    order.status === "menunggu" && "bg-primary/10 text-primary",
+                    order.status === "selesai" && "bg-base-200 text-base-content/70",
+                    order.status === "batal" && "bg-error/10 text-error"
+                )}>
+                    {labelStatus[order.status] ?? order.status}
+                </span>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="table table-sm">
-                    <thead>
-                        <tr>
-                            <th>Barang</th>
-                            <th className="text-center">Qty</th>
-                            <th className="text-right">Harga</th>
-                            <th className="text-right">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {order.items.map((item) => (
-                            <tr key={item.kodeItem}>
-                                <td>{item.namaItem}</td>
-                                <td className="text-center">{item.jumlah} {item.satuan}</td>
-                                <td className="text-right">{item.harga.toLocaleString("id-ID")}</td>
-                                <td className="text-right">{(item.harga * item.jumlah).toLocaleString("id-ID")}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            {(order.idTransaksi || (!bisaDiproses && order.userProses)) && (
+                <div className="space-y-1.5 rounded-xl border border-base-300 p-3 text-xs">
+                    {order.idTransaksi && (
+                        <div className="flex justify-between gap-3">
+                            <span className="text-base-content/60">No. Transaksi</span>
+                            <span className="truncate font-mono font-semibold">{order.idTransaksi}</span>
+                        </div>
+                    )}
+                    {!bisaDiproses && order.userProses && (
+                        <div className="flex justify-between gap-3">
+                            <span className="text-base-content/60">Diproses</span>
+                            <span className="truncate text-right font-semibold">
+                                {order.userProses}{order.tanggalProses && ` · ${formatWaktu(order.tanggalProses)}`}
+                            </span>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* daftar barang */}
+            <div className="overflow-hidden rounded-xl border border-base-300">
+                <div className="flex items-center justify-between bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
+                    <span>Barang</span>
+                    <span className="whitespace-nowrap">{order.items.length} item</span>
+                </div>
+                <div className="max-h-[38vh] divide-y divide-base-200 overflow-y-auto">
+                    {order.items.map((item) => (
+                        <div key={item.kodeItem} className="flex items-center gap-3 px-4 py-2.5">
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">{item.namaItem}</p>
+                                <p className="text-xs text-base-content/50">
+                                    {item.jumlah} {item.satuan} × Rp {item.harga.toLocaleString("id-ID")}
+                                </p>
+                            </div>
+                            <span className="shrink-0 whitespace-nowrap font-semibold">
+                                Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}
+                            </span>
+                        </div>
+                    ))}
+                </div>
             </div>
 
-            <div className="flex justify-between border-t border-base-300 pt-3 font-bold">
-                <span>Total Tagihan:</span>
-                <span className="text-blue-600 text-base">Rp {order.total.toLocaleString("id-ID")}</span>
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Total Tagihan</span>
+                <span className="break-words text-right text-2xl font-black tracking-tight">Rp {order.total.toLocaleString("id-ID")}</span>
             </div>
 
             {bisaDiproses && (
                 <>
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-gray-500">Metode Pembayaran</label>
-                        <select
-                            value={metode}
-                            onChange={(e) => setMetode(e.target.value)}
-                            className="border border-base-300 p-2.5 rounded-lg w-full bg-base-100 text-sm outline-none focus:ring-2 focus:ring-blue-300"
-                            disabled={!!proses}
-                        >
-                            <option value="1">Tunai (Cash)</option>
-                            <option value="2">Kredit</option>
-                            <option value="3">QRIS / E-Wallet</option>
-                        </select>
+                    <div className="space-y-1.5">
+                        <p className="text-sm font-medium text-base-content/80">Metode Pembayaran</p>
+                        <div className="grid grid-cols-3 gap-2">
+                            {pilihanMetode.map((m) => {
+                                const Icon = m.icon;
+                                const aktif = metode === m.kode;
+                                return (
+                                    <button
+                                        key={m.kode}
+                                        type="button"
+                                        disabled={!!proses}
+                                        onClick={() => setMetode(m.kode)}
+                                        className={cn(
+                                            "flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed",
+                                            aktif
+                                                ? "border-primary bg-primary/5 text-primary"
+                                                : "border-base-300 text-base-content/70 hover:border-primary/40"
+                                        )}
+                                    >
+                                        <Icon size={18} />
+                                        <span className="truncate">{m.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div className="flex gap-3">
+                    {/* tombol menempel di bawah popup */}
+                    <div className="sticky -bottom-5 -mx-5 -mb-5 flex gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
                         <Button
-                            variant="ghost"
-                            className="w-full text-error"
+                            type="button"
+                            variant="outline"
+                            className="h-11 rounded-xl text-error hover:bg-error/10"
                             isLoading={proses === "batal"}
                             disabled={!!proses}
                             onClick={() => jalankan("batal")}
                         >
-                            Batalkan Order
+                            Batalkan
                         </Button>
                         <Button
+                            type="button"
                             variant="primary"
-                            className="w-full"
+                            className="h-11 flex-1 gap-2 rounded-xl"
                             isLoading={proses === "acc"}
                             disabled={!!proses}
                             onClick={() => jalankan("acc")}
                         >
-                            Acc &amp; Simpan Penjualan
+                            <CheckCircle2 size={16} /> Acc &amp; Simpan Penjualan
                         </Button>
                     </div>
                 </>

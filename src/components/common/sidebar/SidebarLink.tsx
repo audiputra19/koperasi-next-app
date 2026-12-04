@@ -32,8 +32,9 @@ export default function SidebarLink({ item, isCollapsed }: ExtendedLinkProps) {
     return (
         <div
             ref={wrapperRef}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
+            // tooltip hanya untuk mouse (di layar sentuh tooltip bisa tertinggal setelah diketuk)
+            onPointerEnter={(e) => e.pointerType === "mouse" && handleMouseEnter()}
+            onPointerLeave={handleMouseLeave}
         >
             <Link
                 href={item.path}

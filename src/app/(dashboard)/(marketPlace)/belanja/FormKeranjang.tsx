@@ -5,7 +5,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { buatOrderBelanja } from "@/src/features/penjualan/action";
 import { useBelanjaStore } from "@/src/store/useBelanjaStore";
 import { DaftarItem } from "@/src/types/menu";
-import { CheckCircle2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
+import { CheckCircle2, Minus, Plus, Send, ShoppingCart, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 
 interface FormKeranjangProps {
@@ -57,7 +57,9 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
     if (orderTerkirim) {
         return (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
-                <CheckCircle2 size={56} className="text-success" />
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <CheckCircle2 size={34} />
+                </span>
                 <p className="text-lg font-bold">Order Terkirim</p>
                 <p className="text-sm text-base-content/60">
                     No. Order: <span className="font-semibold text-base-content">{orderTerkirim}</span>
@@ -65,7 +67,7 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                 <p className="text-sm text-base-content/60">
                     Kasir akan menyiapkan barang Anda. Silakan konfirmasi ke kasir saat mengambil barang.
                 </p>
-                <Button variant="primary" className="w-full mt-2" onClick={onClose}>
+                <Button type="button" variant="primary" className="mt-2 h-11 w-full rounded-xl" onClick={onClose}>
                     Selesai
                 </Button>
             </div>
@@ -83,63 +85,83 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
         );
     }
 
+    const totalQty = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
+
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex flex-col divide-y divide-base-300">
-                {listBarang.map((item) => {
-                    const stok = getStok(item.kodeItem);
+            <div className="overflow-hidden rounded-xl border border-base-300">
+                <div className="flex items-center justify-between bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
+                    <span>Barang</span>
+                    <span className="whitespace-nowrap">{listBarang.length} jenis · {totalQty} qty</span>
+                </div>
+                <div className="divide-y divide-base-200">
+                    {listBarang.map((item) => {
+                        const stok = getStok(item.kodeItem);
 
-                    return (
-                        <div key={item.kodeItem} className="flex items-center gap-3 py-3 text-sm">
-                            <div className="flex-1 min-w-0">
-                                <div className="font-medium line-clamp-2">{item.namaItem}</div>
-                                <div className="text-xs text-base-content/50">
-                                    Rp {Number(item.harga).toLocaleString("id-ID")} / {item.satuan}
+                        return (
+                            <div key={item.kodeItem} className="flex items-center gap-3 px-4 py-3 text-sm">
+                                <div className="min-w-0 flex-1">
+                                    <div className="line-clamp-2 font-medium">{item.namaItem}</div>
+                                    <div className="text-xs text-base-content/50">
+                                        Rp {Number(item.harga).toLocaleString("id-ID")} / {item.satuan}
+                                    </div>
+                                    <div className="text-xs font-semibold">
+                                        Rp {(Number(item.harga) * item.jumlah).toLocaleString("id-ID")}
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div className="flex items-center gap-1 rounded-full bg-base-200 p-0.5">
+                                <div className="flex shrink-0 items-center gap-0.5 rounded-full bg-base-200 p-0.5">
+                                    <button
+                                        type="button"
+                                        aria-label="Kurangi"
+                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-base-100 disabled:opacity-40"
+                                        disabled={item.jumlah <= 1}
+                                        onClick={() => updateQtyBarang(item.kodeItem, item.jumlah - 1)}
+                                    >
+                                        <Minus size={14} />
+                                    </button>
+                                    <span className="w-8 text-center text-sm font-semibold">{item.jumlah}</span>
+                                    <button
+                                        type="button"
+                                        aria-label="Tambah"
+                                        className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full hover:bg-base-100 disabled:opacity-40"
+                                        disabled={item.jumlah >= stok}
+                                        onClick={() => updateQtyBarang(item.kodeItem, item.jumlah + 1)}
+                                    >
+                                        <Plus size={14} />
+                                    </button>
+                                </div>
+
                                 <button
-                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
-                                    disabled={item.jumlah <= 1}
-                                    onClick={() => updateQtyBarang(item.kodeItem, item.jumlah - 1)}
+                                    type="button"
+                                    aria-label="Hapus"
+                                    className="shrink-0 cursor-pointer rounded-full p-1.5 text-base-content/50 hover:bg-base-200 hover:text-error"
+                                    onClick={() => removeBarang(item.kodeItem)}
                                 >
-                                    <Minus size={16} />
-                                </button>
-                                <span className="w-8 text-center font-semibold">{item.jumlah}</span>
-                                <button
-                                    className="p-1.5 rounded-full cursor-pointer hover:bg-base-100 disabled:opacity-40"
-                                    disabled={item.jumlah >= stok}
-                                    onClick={() => updateQtyBarang(item.kodeItem, item.jumlah + 1)}
-                                >
-                                    <Plus size={16} />
+                                    <Trash2 size={18} />
                                 </button>
                             </div>
-
-                            <button
-                                className="p-1.5 rounded-full cursor-pointer text-base-content/50 hover:bg-base-200 hover:text-error"
-                                onClick={() => removeBarang(item.kodeItem)}
-                            >
-                                <Trash2 size={18} />
-                            </button>
-                        </div>
-                    );
-                })}
+                        );
+                    })}
+                </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-xl bg-base-200 px-4 py-3 text-sm font-bold">
-                <span>Total Belanja:</span>
-                <span className="text-primary text-base">Rp {total.toLocaleString("id-ID")}</span>
+            {/* total + tombol order menempel di bawah popup */}
+            <div className="sticky -bottom-5 -mx-5 -mb-5 space-y-3 border-t border-base-300 bg-base-100 px-5 py-4">
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-linear-to-br from-primary to-blue-400 px-4 py-3 text-primary-content shadow-md shadow-primary/25">
+                    <span className="text-xs font-semibold uppercase tracking-wider opacity-80">Total Belanja</span>
+                    <span className="break-words text-right text-xl font-black tracking-tight">Rp {total.toLocaleString("id-ID")}</span>
+                </div>
+                <Button
+                    type="button"
+                    variant="primary"
+                    className="h-11 w-full gap-2 rounded-xl"
+                    isLoading={isPending}
+                    onClick={handleOrder}
+                >
+                    <Send size={16} /> Order Sekarang
+                </Button>
             </div>
-
-            <Button
-                variant="primary"
-                className="w-full"
-                isLoading={isPending}
-                onClick={handleOrder}
-            >
-                Order
-            </Button>
         </div>
     );
 }

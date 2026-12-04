@@ -4,7 +4,7 @@ import FormItem from "@/src/app/(dashboard)/(menuUtama)/daftarItem/FormItem";
 import { cn } from "@/src/lib/cn";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { DaftarItem } from "@/src/types/menu";
-import { ArrowLeft, ArrowRight, CalendarClock, Keyboard, Minus, PencilLine, Plus, ScanBarcode, ShoppingBag, Trash2, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarClock, Keyboard, Minus, PackagePlus, PencilLine, Plus, ScanBarcode, ShoppingBag, Trash2, Truck } from "lucide-react";
 import moment from "moment-timezone";
 import { useState } from "react";
 import { Autocomplete } from "../ui/AutoComplete";
@@ -265,6 +265,8 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                 isOpen={isModalOpen}
                 onClose={handleCloseModal}
                 title={selectedItem ? "Edit Data Harga" : "Tambah Item Baru"}
+                subtitle="Lengkapi data barang lalu simpan"
+                icon={<PackagePlus size={20} />}
             >
                 <FormItem
                     onClose={handleCloseModal}

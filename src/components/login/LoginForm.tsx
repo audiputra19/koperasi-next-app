@@ -1,10 +1,8 @@
 'use client';
 
-import logo from '@/public/images/koperasi-logo.jpg';
 import { login } from "@/src/features/auth/action";
 import { AuthState } from "@/src/types/auth";
-import { Eye, EyeOff, LockKeyhole, ShieldUser } from "lucide-react";
-import Image from "next/image";
+import { Eye, EyeOff, LockKeyhole, LogIn, ShieldUser } from "lucide-react";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { useToast } from '@/src/context/ToastContext';
@@ -38,75 +36,70 @@ export default function LoginForm() {
     }, [state]);
 
     return (
-        <div className="relative h-full p-10 sm:p-20 bg-base-100 flex flex-col sm:justify-center">
-            <form action={formAction}>
-                <div className="flex items-center gap-2 text-base-content">
-                    <Image 
-                        src={logo}
-                        alt="Login Image"
-                        width={30}
-                        height={30}
-                        className="z-999"
-                        priority
-                    />
-                    <p className="font-bold">Kopsa</p>
-                </div>
-                <div className="sm:hidden flex justify-center">
-                    <Image 
-                        src="/images/login-image.png"
-                        alt="Login Image"
-                        width={300}
-                        height={300}
-                        className="object-contain"
-                        priority
-                    />
-                </div>
-                <div className="flex flex-col gap-1 mt-6">
-                    <h1 className="font-bold text-xl">Log in to your Account</h1>
-                    <p className="text-sm text-gray-500">Welcome back! Please log in</p>
-                </div>
-                <div className="flex flex-col gap-3 mt-6">
-                    <label className="input w-full">
-                        <ShieldUser size={20} className="text-gray-400" />
-                        <input 
-                            type="text" 
+        <form action={formAction} className="w-full max-w-[380px]">
+            {/* judul + garis aksen (senada dengan panel kiri) */}
+            <div>
+                <h1 className="text-3xl font-bold tracking-tight lg:text-4xl">Masuk</h1>
+                <span className="mt-3 block h-1 w-10 rounded-full bg-primary" />
+            </div>
+
+            <div className="mt-8 space-y-5">
+                <div className="space-y-1.5">
+                    <label htmlFor="userId" className="text-sm font-semibold text-base-content/80">ID User</label>
+                    <label className="input h-12 w-full rounded-lg focus-within:border-primary focus-within:outline-none">
+                        <ShieldUser size={19} className="shrink-0 text-base-content/40" />
+                        <input
+                            id="userId"
+                            type="text"
                             name="userId"
-                            className="grow" 
-                            placeholder="ID User" 
+                            className="grow"
+                            placeholder="Masukkan ID user"
+                            autoComplete="username"
                             value={userId}
                             onChange={(e) => setUserId(e.target.value)}
                         />
                     </label>
-                    <label className="input w-full">
-                        <LockKeyhole size={20} className="text-gray-400" />
-                        <input 
-                            type={showPassword ? 'text' : 'password'} 
+                </div>
+
+                <div className="space-y-1.5">
+                    <label htmlFor="password" className="text-sm font-semibold text-base-content/80">Password</label>
+                    <label className="input h-12 w-full rounded-lg focus-within:border-primary focus-within:outline-none">
+                        <LockKeyhole size={19} className="shrink-0 text-base-content/40" />
+                        <input
+                            id="password"
+                            type={showPassword ? 'text' : 'password'}
                             name="password"
-                            className="grow" 
-                            placeholder="Password" 
+                            className="grow"
+                            placeholder="Masukkan password"
+                            autoComplete="current-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
-                        <button 
+                        <button
                             type="button"
-                            className="text-gray-400 cursor-pointer"
+                            className="shrink-0 cursor-pointer rounded-md p-1 text-base-content/40 hover:text-primary"
                             onClick={handleShowPassword}
+                            aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
                         >
-                            { showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}
+                            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                         </button>
                     </label>
                 </div>
-                <div className="mt-6">
-                    <Button
-                        type="submit"
-                        variant="primary"
-                        className="w-full"
-                        isLoading={isPending}
-                    >
-                        Log in
-                    </Button>
-                </div>
-            </form>
-        </div>
+            </div>
+
+            <Button
+                type="submit"
+                variant="primary"
+                className="mt-7 flex h-12 w-full gap-2 rounded-lg text-base"
+                isLoading={isPending}
+            >
+                <LogIn size={18} />
+                Masuk
+            </Button>
+
+            <p className="mt-8 border-t border-base-300 pt-5 text-sm text-base-content/60">
+                Lupa password? <span className="font-semibold text-base-content">Hubungi pengurus koperasi.</span>
+            </p>
+        </form>
     )
 }

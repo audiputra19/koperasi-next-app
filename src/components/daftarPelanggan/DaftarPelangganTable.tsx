@@ -84,6 +84,7 @@ export default function DaftarPelangganTable({ dataAwal , onEdit}: DaftarPelangg
             columns={columns}
             searchKeys={['kode', 'nama']}
             filenameExport="Daftar_Pelanggan"
+            stickyHalaman
             excelMapping={(p, idx) => ({
                 No: idx + 1,
                 Kode: p.kode,

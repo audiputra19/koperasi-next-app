@@ -7,7 +7,7 @@ import Modal from "@/src/components/ui/Modal";
 import { cn } from "@/src/lib/cn";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { DaftarItem, DaftarSupplier } from "@/src/types/menu";
-import { Check, CreditCard, PackagePlus, ShoppingBag, SquarePen, Truck } from "lucide-react";
+import { Check, CreditCard, PackagePlus, ShoppingBag, SquarePen, Tag, Truck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import FormInputHarga from "./FormInputHarga";
@@ -195,6 +195,8 @@ export function InputPembelianClient({ dataSupplier, dataItem, initialUser, sess
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={selectedItem ? "Edit Harga Item" : ""}
+                subtitle="Harga baru berlaku untuk pembelian ini dan seterusnya"
+                icon={<Tag size={20} />}
                 className="max-w-[640px]"
             >
                 <FormInputHarga 

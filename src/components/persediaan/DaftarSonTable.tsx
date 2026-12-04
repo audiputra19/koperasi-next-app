@@ -15,9 +15,10 @@ type TableSonItem = SonListItem & Record<string, unknown>;
 interface DaftarSonTableProps {
     initialData: SonListItem[];
     session: SessionPayload | null;
+    tombolAtas?: React.ReactNode;
 }
 
-export default function DaftarSonTable({ initialData, session }: DaftarSonTableProps) {
+export default function DaftarSonTable({ initialData, session, tombolAtas }: DaftarSonTableProps) {
     const router = useRouter();
     const [isDeleting, setIsDeleting] = useState(false);
     // sonNumber yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
@@ -123,6 +124,8 @@ export default function DaftarSonTable({ initialData, session }: DaftarSonTableP
             columns={columns}
             searchKeys={['sonNumber']}
             filenameExport="Daftar_SON"
+            stickyHalaman
+            tombolAtas={tombolAtas}
             excelMapping={(row, idx) => ({
                 No: idx + 1,
                 NoSon: row.sonNumber,

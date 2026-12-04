@@ -4,7 +4,7 @@ import Modal from "@/src/components/ui/Modal";
 import DaftarItemTable from '@/src/components/daftarItem/DaftarItemTable';
 import { Button } from "@/src/components/ui/Button";
 import { DaftarItem } from '@/src/types/menu';
-import { Plus } from "lucide-react";
+import { Boxes, History, PackagePlus, Plus, SquarePen } from "lucide-react";
 import { useState } from 'react';
 import FormItem from './FormItem';
 import { SessionPayload } from "@/src/types/auth";
@@ -56,26 +56,26 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
         modalMode === 'stock'
             ? "Kartu Stok"
             : modalMode === 'history'
-            ? `History Harga${selectedItem ? ` - ${selectedItem.nama}` : ''}`
+            ? "History Harga"
             : selectedItem
                 ? "Edit Data Harga"
                 : "Tambah Item Baru";
 
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
-            <div className="flex justify-end">
-                <Button 
-                    className="flex gap-2"
-                    variant="primary"
-                    size="sm"
-                    onClick={handleOpenModal}
-                >
-                    <Plus size={18} />
-                    Tambah Item    
-                </Button>
-            </div>
-
+            {/* tombol Tambah ikut melayang ke toolbar tabel saat di-scroll */}
             <DaftarItemTable 
+                tombolAtas={
+                    <Button 
+                        className="flex gap-2 whitespace-nowrap"
+                        variant="primary"
+                        size="sm"
+                        onClick={handleOpenModal}
+                    >
+                        <Plus size={18} />
+                        Tambah Item    
+                    </Button>
+                }
                 dataAwal={dataAwal} 
                 onEdit={handleOpenEditModal}
                 onStock={handleOpenStockModal}
@@ -87,7 +87,9 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={modalTitle}
-                className={modalMode === 'stock' || modalMode === 'history' ? "max-w-[800px]" : "max-w-[500px]"}
+                subtitle={selectedItem ? `${selectedItem.nama}${selectedItem.barcode ? ` · ${selectedItem.barcode}` : ""}` : "Lengkapi data barang lalu simpan"}
+                icon={modalMode === 'stock' ? <Boxes size={20} /> : modalMode === 'history' ? <History size={20} /> : selectedItem ? <SquarePen size={20} /> : <PackagePlus size={20} />}
+                className={modalMode === 'stock' || modalMode === 'history' ? "max-w-[800px]" : "max-w-[580px]"}
             >
                 {modalMode === 'stock' ? (
                     <FormStock

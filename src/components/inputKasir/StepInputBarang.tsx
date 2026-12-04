@@ -3,7 +3,7 @@
 import { cn } from "@/src/lib/cn";
 import { useKasirStore } from "@/src/store/useKasirStore";
 import { DaftarItem } from "@/src/types/menu";
-import { ArrowLeft, ArrowRight, Keyboard, Minus, PackageX, PencilLine, Plus, ScanBarcode, ShoppingBag, Trash2, TriangleAlert, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Keyboard, Minus, PackageCheck, PackageX, PencilLine, Plus, ScanBarcode, ShoppingBag, Trash2, TriangleAlert, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "../ui/Button";
@@ -271,6 +271,8 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                 isOpen={!!itemEditStok}
                 onClose={() => setKodeEditStok(null)}
                 title="Edit Stok Barang"
+                subtitle="Sesuaikan stok dengan hasil hitung fisik"
+                icon={<PackageCheck size={20} />}
             >
                 {itemEditStok && (
                     <FormEditStok

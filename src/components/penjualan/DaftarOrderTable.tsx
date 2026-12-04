@@ -125,6 +125,7 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
             columns={columns}
             searchKeys={['noOrder', 'namaPelanggan', 'kdPelanggan']}
             filenameExport="Daftar_Order_Belanja"
+            stickyHalaman
             toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
                     <select

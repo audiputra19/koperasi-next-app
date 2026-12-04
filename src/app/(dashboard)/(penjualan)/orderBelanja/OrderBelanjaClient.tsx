@@ -1,5 +1,7 @@
 'use client';
 
+import { ShoppingBag } from "lucide-react";
+
 import DaftarOrderTable from "@/src/components/penjualan/DaftarOrderTable";
 import Modal from "@/src/components/ui/Modal";
 import { OrderBelanja } from "@/src/types/belanja";
@@ -40,6 +42,8 @@ export default function OrderBelanjaClient({ dataAwal, status, tglDari, tglSampa
                 isOpen={!!orderDipilih}
                 onClose={() => setOrderDipilih(null)}
                 title={orderDipilih ? `Order ${orderDipilih.noOrder}` : "Order"}
+                subtitle="Order belanja anggota"
+                icon={<ShoppingBag size={20} />}
                 className="max-w-[650px]"
             >
                 {orderDipilih && (

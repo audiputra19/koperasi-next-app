@@ -44,36 +44,36 @@ export default function FormHistoryHarga({ initialData }: FormHistoryHargaProps)
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="overflow-x-auto border border-base-300 rounded-lg max-h-[60vh]">
+            <div className="max-h-[60vh] overflow-x-auto rounded-xl border border-base-300">
                 <table className="table table-sm table-pin-rows w-full">
-                    <thead className="bg-base-200">
-                        <tr>
-                            <th>Tanggal</th>
-                            <th className="text-right">Harga Beli</th>
-                            <th className="text-right">Harga Jual</th>
-                            <th>Supplier</th>
+                    <thead>
+                        <tr className="bg-base-200 text-[11px] uppercase tracking-wide text-base-content/60">
+                            <th className="whitespace-nowrap bg-base-200">Tanggal</th>
+                            <th className="whitespace-nowrap bg-base-200 text-right">Harga Beli</th>
+                            <th className="whitespace-nowrap bg-base-200 text-right">Harga Jual</th>
+                            <th className="whitespace-nowrap bg-base-200">Supplier</th>
                         </tr>
                     </thead>
                     <tbody>
                         {isLoading ? (
-                            <tr>
-                                <td colSpan={4} className="text-center py-6 text-gray-400">
-                                    Memuat data...
+<tr>
+                                <td colSpan={4} className="py-10 text-center text-sm text-base-content/50">
+                                    <span className="loading loading-spinner loading-sm" />
                                 </td>
                             </tr>
                         ) : data.length === 0 ? (
-                            <tr>
-                                <td colSpan={4} className="text-center py-6 text-gray-400">
+<tr>
+                                <td colSpan={4} className="py-10 text-center text-sm text-base-content/50">
                                     Belum ada history harga
                                 </td>
                             </tr>
                         ) : (
                             data.map((row, idx) => (
-                                <tr key={idx}>
+                                <tr key={idx} className="border-base-200 hover:bg-primary/5">
                                     <td className="whitespace-nowrap">{formatTanggal(row.tanggal)}</td>
-                                    <td className="text-right">{formatAngka(row.harga_beli)}</td>
-                                    <td className="text-right">
-                                        {row.harga_jual !== null ? formatAngka(row.harga_jual) : '-'}
+                                    <td className="text-right">Rp {formatAngka(row.harga_beli)}</td>
+                                    <td className="text-right font-semibold">
+                                        {row.harga_jual !== null ? `Rp ${formatAngka(row.harga_jual)}` : '-'}
                                     </td>
                                     <td>{row.supplier}</td>
                                 </tr>

@@ -11,16 +11,23 @@ import { ChevronDown, FileText, Layers, LayoutDashboard, LogOut, Package, Packag
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
-import { Fragment, useActionState, useState } from "react";
+import { Fragment, useActionState, useRef, useState } from "react";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
 
+// lebar sidebar (sama dengan sm:w-[240px] / sm:w-[78px]) & lama animasinya (duration-300)
+const LEBAR_BUKA = 240;
+const LEBAR_CIUT = 78;
+const DURASI_ANIMASI_MS = 300;
+
 interface SidebarProps {
     session: SessionPayload | null
+    // status ciut tersimpan (cookie), dibaca di layout agar saat refresh tidak berkedip
+    awalCiut?: boolean
 }
 
-export default function Sidebar({ session }: SidebarProps) {
-    const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
+    const [isCollapsed, setIsCollapsed] = useState<boolean>(awalCiut);
     const { isMobileOpen, closeSidebar } = useSidebarMobile();
     const initialState: AuthState = {};
     const [state, formAction, isPending] = useActionState(logout, initialState);
@@ -111,6 +118,30 @@ export default function Sidebar({ session }: SidebarProps) {
 
     const tampilCollapsed = isCollapsed && !isMobileOpen;
 
+    const timerAnimasiLebar = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const toggleSidebar = () => {
+        const ciut = !isCollapsed;
+        // agar ringan: selama animasi lebar sidebar, lebar isi halaman langsung dikunci ke ukuran akhir,
+        // jadi isi halaman cukup disusun ulang 1x (bukan tiap frame) dan hanya bergeser mengikuti sidebar
+        const konten = document.getElementById("konten-utama");
+        if (konten) {
+            const selisih = LEBAR_BUKA - LEBAR_CIUT;
+            const lebarAkhir = konten.clientWidth + (ciut ? selisih : -selisih);
+            const anak = Array.from(konten.children) as HTMLElement[];
+            if (timerAnimasiLebar.current) clearTimeout(timerAnimasiLebar.current);
+            konten.style.overflowX = "hidden";
+            anak.forEach((el) => { el.style.width = `${lebarAkhir}px`; el.style.flexShrink = "0"; });
+            timerAnimasiLebar.current = setTimeout(() => {
+                konten.style.overflowX = "";
+                anak.forEach((el) => { el.style.width = ""; el.style.flexShrink = ""; });
+                timerAnimasiLebar.current = null;
+            }, DURASI_ANIMASI_MS + 30);
+        }
+        setIsCollapsed(ciut);
+        // disimpan 1 tahun, dibaca layout saat refresh
+        document.cookie = `kopsa-sidebar-ciut=${ciut ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+    };
+
     // akordeon: hanya satu dropdown terbuka. Awalnya (dan tiap pindah halaman) grup halaman aktif yang dibuka.
     const pathname = usePathname();
     const idGrupAktif = visibleMenu.find((m) =>
@@ -138,13 +169,13 @@ export default function Sidebar({ session }: SidebarProps) {
         <>
             {isMobileOpen && (
                 <div 
-                    className="fixed inset-0 bg-black/40 z-50 backdrop-blur-xs md:hidden" 
+                    className="fixed inset-0 bg-black/40 z-50 md:hidden" 
                     onClick={closeSidebar}
                 />
             )}
             <aside
                 className={cn(
-                    "bg-base-100 bg-linear-to-b from-base-100 from-60% to-primary/5 border-r border-base-300 transition-all duration-300 z-50 hidden md:flex md:flex-col md:sticky top-0",
+                    "bg-base-100 bg-linear-to-b from-base-100 from-60% to-primary/5 border-r border-base-300 transition-[width,translate] duration-300 ease-in-out z-50 hidden md:flex md:flex-col md:sticky top-0",
                     isCollapsed ? 'sm:w-[78px]' : 'sm:w-[240px]',
 
                     // Mobile
@@ -152,59 +183,81 @@ export default function Sidebar({ session }: SidebarProps) {
                     isMobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
                 )}
             >
-                {/* posisi logo & tombol tetap; saat diciutkan hanya memudar/bergeser halus (tanpa lompat layout) */}
-                <div className={cn(
-                    "relative mx-3 mt-3 h-[55px] shrink-0 overflow-hidden rounded-xl transition-colors duration-300 ease-in-out",
-                    tampilCollapsed ? "bg-transparent" : "bg-linear-to-br from-primary/10 to-blue-400/5 ring-1 ring-inset ring-primary/10"
-                )}>
+                {/* header logo. Lebar ciut 78px: logo 40px tepat di tengah (12 + 7 + 40/2 = 39).
+                    Logo & tombol absolute agar animasi ciut/buka tidak lompat. */}
+                <div className="relative mx-3 mt-3 h-[52px] shrink-0">
+                    {/* logo: saat diciutkan sekaligus jadi tombol buka (ikon muncul saat disorot) */}
+                    <button
+                        type="button"
+                        onClick={() => tampilCollapsed && toggleSidebar()}
+                        tabIndex={tampilCollapsed ? 0 : -1}
+                        aria-label={tampilCollapsed ? "Buka sidebar" : undefined}
+                        className={cn(
+                            "group/logo absolute left-[7px] top-1/2 -translate-y-1/2 rounded-xl",
+                            tampilCollapsed ? "cursor-pointer" : "cursor-default"
+                        )}
+                    >
+                        <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-base-100 ring-1 ring-base-300">
+                            <Image
+                                src={logo}
+                                alt="Logo Kopsa"
+                                width={28}
+                                height={28}
+                                className={cn(
+                                    "shrink-0 rounded-md transition-opacity duration-200",
+                                    tampilCollapsed && "group-hover/logo:opacity-0"
+                                )}
+                                priority
+                            />
+                            <span className={cn(
+                                "absolute inset-0 flex items-center justify-center bg-base-100 text-base-content/70 opacity-0 transition-opacity duration-200",
+                                tampilCollapsed && "group-hover/logo:opacity-100"
+                            )}>
+                                <PanelLeftOpen size={18} />
+                            </span>
+                        </span>
+                    </button>
+
                     <div
                         className={cn(
-                            "absolute inset-y-0 left-2 flex items-center gap-2.5 transition-opacity ease-in-out",
+                            "absolute inset-y-0 left-[58px] right-10 flex items-center transition-opacity ease-in-out",
                             tampilCollapsed
                                 ? "opacity-0 duration-150 pointer-events-none"
                                 : "opacity-100 duration-300 delay-100"
                         )}
                     >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-base-100 shadow-sm shadow-primary/10 ring-1 ring-primary/20">
-                            <Image
-                                src={logo}
-                                alt="Login Image"
-                                width={26}
-                                height={26}
-                                className="z-999 shrink-0 rounded-md"
-                                priority
-                            />
-                        </span>
-                        <div className="leading-tight">
-                            <h1 className="font-black text-lg whitespace-nowrap bg-linear-to-r from-primary to-blue-400 bg-clip-text text-transparent">Kopsa</h1>
-                            <p className="text-[10px] font-semibold tracking-wide text-base-content/50 whitespace-nowrap">Koperasi Karyawan</p>
-                        </div>
+                        <h1 className="flex items-baseline gap-0.5 text-lg font-bold tracking-tight">
+                            Kopsa
+                            {/* titik biru kecil sebagai aksen */}
+                            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+                        </h1>
                     </div>
-                    
-                    <button 
+
+                    {/* tombol ciutkan (desktop) / tutup (HP). Saat diciutkan disembunyikan: logo yang jadi tombol buka */}
+                    <button
+                        type="button"
                         onClick={() => {
-                            if (window.innerWidth < 768) {
-                                closeSidebar();
-                            } else {
-                                setIsCollapsed(!isCollapsed);
-                            }
+                            if (window.innerWidth < 768) closeSidebar();
+                            else toggleSidebar();
                         }}
+                        aria-label={isMobileOpen ? "Tutup sidebar" : "Ciutkan sidebar"}
                         className={cn(
-                            "absolute top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-base-content/60 transition-all duration-300 ease-in-out cursor-pointer hover:bg-primary/10 hover:text-primary",
-                            tampilCollapsed ? "right-[11px]" : "right-1.5"
+                            "absolute right-0 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-base-content/40 transition-all duration-300 ease-in-out cursor-pointer hover:bg-base-200 hover:text-base-content",
+                            tampilCollapsed ? "pointer-events-none opacity-0" : "opacity-100 delay-100"
                         )}
                     >
                         <span className="md:hidden">
-                            <X size={20} />
+                            <X size={18} />
                         </span>
                         <span className="hidden md:block">
-                            {!isCollapsed ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+                            <PanelLeftClose size={18} />
                         </span>
                     </button>
                 </div>
+                <div className="mx-3 mt-3 h-px bg-base-300/70" />
 
                 {/* px (bukan mx) agar garis penanda menu aktif di tepi kiri tidak terpotong overflow */}
-                <div className="mt-4 px-3 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3">
+                <div className="mt-3 px-3 space-y-1 flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-3">
                     {visibleMenu.map((item, idx) => {
                         const grup = grupMenu[item.id] ?? "Menu";
                         const tampilLabel = idx === 0 || (grupMenu[visibleMenu[idx - 1].id] ?? "Menu") !== grup;

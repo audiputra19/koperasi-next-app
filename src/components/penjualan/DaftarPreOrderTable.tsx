@@ -13,6 +13,7 @@ interface DaftarPreOrderTableProps {
     onDetail: (po: PreOrder) => void;
     onEdit: (po: PreOrder) => void;
     onHapus: (po: PreOrder) => void;
+    tombolAtas?: React.ReactNode;
 }
 
 export const labelStatusPreOrder: Record<string, string> = {
@@ -34,7 +35,7 @@ export const warnaStatusPreOrder: Record<string, string> = {
 export const formatPeriode = (po: Pick<PreOrder, "tanggalMulai" | "tanggalSelesai">) =>
     `${moment(po.tanggalMulai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")} - ${moment(po.tanggalSelesai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")}`;
 
-export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapus }: DaftarPreOrderTableProps) {
+export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapus, tombolAtas }: DaftarPreOrderTableProps) {
     const columns: TableColumn<TablePreOrder>[] = [
         {
             header: 'ACTION',
@@ -125,6 +126,8 @@ export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapu
             columns={columns}
             searchKeys={['noPo', 'judul']}
             filenameExport="Daftar_Pre_Order"
+            stickyHalaman
+            tombolAtas={tombolAtas}
             excelMapping={(po, idx) => ({
                 No: idx + 1,
                 NoPO: po.noPo,

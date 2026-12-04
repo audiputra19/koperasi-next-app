@@ -209,7 +209,8 @@ export default async function DashboardPage() {
                                 <LayoutDashboard size={24} />
                             </span>
                             <div className="min-w-0">
-                                <h1 className="truncate text-xl font-bold">{salam}{namaPendek && `, ${namaPendek}`}</h1>
+                                {/* tidak dipotong: di HP nama boleh turun ke baris berikutnya */}
+                                <h1 className="break-words text-xl font-bold leading-snug">{salam}{namaPendek && `, ${namaPendek}`}</h1>
                                 <p className="text-sm text-base-content/60">
                                     {NAMA_HARI[sekarang.day()]}, {sekarang.format("DD/MM/YYYY")} · Ringkasan koperasi hari ini
                                 </p>

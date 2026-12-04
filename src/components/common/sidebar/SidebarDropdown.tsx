@@ -6,7 +6,7 @@ import clsx from "clsx";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface ExtendedDropdownProps extends SidebarDropdownProps {
@@ -18,6 +18,10 @@ interface ExtendedDropdownProps extends SidebarDropdownProps {
 
 // jeda sebelum popup ditutup, agar mouse sempat pindah dari ikon ke popup
 const JEDA_TUTUP_MS = 150;
+// dikirim saat satu popup dibuka, agar popup menu lain langsung menutup (tidak menumpuk)
+// lama animasi keluar popup (sama dengan duration-150 di className popup)
+const ANIMASI_KELUAR_MS = 150;
+const EVENT_POPUP_BUKA = "kopsa-sidebar-popup-buka";
 
 export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }: ExtendedDropdownProps) {
     const pathname = usePathname();
@@ -26,9 +30,12 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
     const wrapperRef = useRef<HTMLDivElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
     const timerTutup = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const timerAnimasi = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // popup sub-menu di samping saat sidebar diciutkan
     const [popupBuka, setPopupBuka] = useState(false);
+    // true selama animasi keluar berjalan (popup masih dirender, sedang memudar)
+    const [popupKeluar, setPopupKeluar] = useState(false);
     const [posisiPopup, setPosisiPopup] = useState<{ left: number; top?: number; bottom?: number }>({ left: 0 });
 
     const isDropdownOpen = !isCollapsed && isOpen;
@@ -41,9 +48,26 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
         }
     };
 
+    // tutup dengan animasi: pudar dulu, baru dilepas dari layar (CSS opacity/transform saja, ringan)
+    const tutupPopup = useCallback(() => {
+        if (timerAnimasi.current) clearTimeout(timerAnimasi.current);
+        setPopupKeluar(true);
+        timerAnimasi.current = setTimeout(() => {
+            setPopupBuka(false);
+            setPopupKeluar(false);
+            timerAnimasi.current = null;
+        }, ANIMASI_KELUAR_MS);
+    }, []);
+
     const bukaPopup = () => {
         if (!isCollapsed || !wrapperRef.current) return;
         batalTutup();
+        if (timerAnimasi.current) {
+            clearTimeout(timerAnimasi.current);
+            timerAnimasi.current = null;
+        }
+        setPopupKeluar(false);
+        window.dispatchEvent(new CustomEvent(EVENT_POPUP_BUKA, { detail: item.id }));
         const rect = wrapperRef.current.getBoundingClientRect();
         // dekat bawah layar: popup dibuka ke atas agar tidak terpotong
         const dekatBawah = rect.top > window.innerHeight - 260;
@@ -57,35 +81,46 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
 
     const tutupPopupNanti = () => {
         batalTutup();
-        timerTutup.current = setTimeout(() => setPopupBuka(false), JEDA_TUTUP_MS);
+        timerTutup.current = setTimeout(tutupPopup, JEDA_TUTUP_MS);
     };
 
     // popup bisa juga dibuka dengan klik (layar sentuh): tutup saat klik di luar / Esc
     useEffect(() => {
         if (!tampilPopup) return;
 
-        const klikLuar = (e: MouseEvent) => {
+        const klikLuar = (e: PointerEvent) => {
             const target = e.target as Node;
             if (wrapperRef.current?.contains(target) || popupRef.current?.contains(target)) return;
-            setPopupBuka(false);
+            tutupPopup();
         };
         const tekanEsc = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setPopupBuka(false);
+            if (e.key === "Escape") tutupPopup();
         };
 
-        document.addEventListener("mousedown", klikLuar);
+        const popupLainBuka = (e: Event) => {
+            if ((e as CustomEvent<string>).detail === item.id) return;
+            batalTutup();
+            tutupPopup();
+        };
+
+        document.addEventListener("pointerdown", klikLuar);
         document.addEventListener("keydown", tekanEsc);
+        window.addEventListener(EVENT_POPUP_BUKA, popupLainBuka);
         return () => {
-            document.removeEventListener("mousedown", klikLuar);
+            window.removeEventListener(EVENT_POPUP_BUKA, popupLainBuka);
+            document.removeEventListener("pointerdown", klikLuar);
             document.removeEventListener("keydown", tekanEsc);
         };
-    }, [tampilPopup]);
+    }, [tampilPopup, tutupPopup, item.id]);
 
-    useEffect(() => () => batalTutup(), []);
+    useEffect(() => () => {
+        batalTutup();
+        if (timerAnimasi.current) clearTimeout(timerAnimasi.current);
+    }, []);
 
     const handleKlik = () => {
         if (isCollapsed) {
-            if (popupBuka) setPopupBuka(false);
+            if (popupBuka && !popupKeluar) tutupPopup();
             else bukaPopup();
             return;
         }
@@ -96,8 +131,10 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
         <div className="w-full">
             <div
                 ref={wrapperRef}
-                onMouseEnter={bukaPopup}
-                onMouseLeave={() => isCollapsed && tutupPopupNanti()}
+                // hover hanya untuk mouse. Layar sentuh: ketukan memicu "mouse masuk" lalu klik,
+                // sehingga popup terbuka lalu langsung tertutup lagi; di layar sentuh cukup lewat klik
+                onPointerEnter={(e) => e.pointerType === "mouse" && bukaPopup()}
+                onPointerLeave={(e) => e.pointerType === "mouse" && isCollapsed && tutupPopupNanti()}
             >
                 <button
                     onClick={handleKlik}
@@ -152,9 +189,15 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
             {tampilPopup && typeof document !== "undefined" && createPortal(
                 <div
                     ref={popupRef}
-                    onMouseEnter={batalTutup}
-                    onMouseLeave={tutupPopupNanti}
-                    className="fixed z-[9999] w-56 overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-xl shadow-primary/10"
+                    onPointerEnter={(e) => e.pointerType === "mouse" && batalTutup()}
+                    onPointerLeave={(e) => e.pointerType === "mouse" && tutupPopupNanti()}
+                    className={clsx(
+                        "fixed z-[9999] w-56 origin-left overflow-hidden rounded-xl border border-base-300 bg-base-100 shadow-xl shadow-primary/10",
+                        // masuk: dari pudar + sedikit ke kiri (starting-style), keluar: kebalikannya
+                        "transition-[opacity,translate,scale] duration-150 ease-out",
+                        "starting:opacity-0 starting:-translate-x-2 starting:scale-95",
+                        popupKeluar ? "pointer-events-none opacity-0 -translate-x-2 scale-95" : "opacity-100 translate-x-0 scale-100"
+                    )}
                     style={posisiPopup}
                 >
                     <div className="h-1 bg-linear-to-r from-primary to-blue-400" />
@@ -172,7 +215,7 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
                                 <Link
                                     key={sub.id}
                                     href={sub.path}
-                                    onClick={() => setPopupBuka(false)}
+                                    onClick={tutupPopup}
                                     className={clsx(
                                         "group/sub flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm whitespace-nowrap transition-colors",
                                         isSubActive

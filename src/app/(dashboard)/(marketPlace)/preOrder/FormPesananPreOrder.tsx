@@ -1,11 +1,13 @@
 'use client';
 
-import { labelStatusPesanan } from "@/src/components/penjualan/DaftarPesananPreOrderTable";
+import { labelStatusPesanan, warnaStatusPesanan } from "@/src/components/penjualan/DaftarPesananPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { batalPesananPreOrder, prosesPesananPreOrder } from "@/src/features/penjualan/action";
 import { PesananPreOrder } from "@/src/types/belanja";
 import moment from "moment-timezone";
+import { cn } from "@/src/lib/cn";
+import { Banknote, CheckCircle2, CreditCard, Info, QrCode } from "lucide-react";
 import { useRef, useState } from "react";
 
 interface FormPesananPreOrderProps {
@@ -49,122 +51,127 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
         }
     };
 
+    const pilihanMetode = [
+        { kode: "1", label: "Tunai", icon: Banknote },
+        { kode: "2", label: "Kredit", icon: CreditCard },
+        { kode: "3", label: "QRIS", icon: QrCode },
+    ];
+    const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
+    const baris = (label: string, nilai: React.ReactNode) => (
+        <div className="flex justify-between gap-3">
+            <span className="shrink-0 text-base-content/60">{label}</span>
+            <span className="min-w-0 text-right font-semibold">{nilai}</span>
+        </div>
+    );
+
     return (
         <div className="flex flex-col gap-4 text-sm">
-            <div className="p-4 border border-base-300 rounded-lg space-y-2">
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Pelanggan:</span>
-                    <span className="font-medium ml-5 text-right">
-                        {pesanan.namaPelanggan} ({pesanan.kdPelanggan})
-                    </span>
+            {/* anggota + status */}
+            <div className="flex items-center gap-3 rounded-xl border border-base-300 bg-base-200/40 p-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                    {String(pesanan.namaPelanggan ?? "?").charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{pesanan.namaPelanggan}</p>
+                    <p className="truncate text-xs text-base-content/50">ID {pesanan.kdPelanggan} · {formatWaktu(pesanan.tanggal)}</p>
                 </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Pre Order:</span>
-                    <span className="font-medium ml-5 text-right">{pesanan.judulPo} ({pesanan.noPo})</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Tanggal Pesan:</span>
-                    <span className="font-medium ml-5 text-right">
-                        {moment(pesanan.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")}
-                        {pesanan.tanggalUbah && ` (diubah ${moment(pesanan.tanggalUbah).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm")})`}
-                    </span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Diinput Oleh:</span>
-                    <span className="font-medium ml-5 text-right">{pesanan.userInput ?? "Anggota sendiri"}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-gray-500">Status:</span>
-                    <span className="font-medium ml-5">{labelStatusPesanan[pesanan.status] ?? pesanan.status}</span>
-                </div>
-                {pesanan.catatan && (
-                    <div className="flex justify-between">
-                        <span className="text-gray-500">Catatan:</span>
-                        <span className="font-medium ml-5 text-right">{pesanan.catatan}</span>
-                    </div>
-                )}
-                {pesanan.idTransaksi && (
-                    <div className="flex justify-between">
-                        <span className="text-gray-500">No. Transaksi:</span>
-                        <span className="font-medium ml-5">{pesanan.idTransaksi}</span>
-                    </div>
-                )}
-                {!bisaDiproses && pesanan.userProses && (
-                    <div className="flex justify-between">
-                        <span className="text-gray-500">Diproses:</span>
-                        <span className="font-medium ml-5 text-right">
-                            {pesanan.userProses}
-                            {pesanan.tanggalProses && ` · ${moment(pesanan.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss")}`}
-                        </span>
-                    </div>
-                )}
+                <span className={cn("badge badge-soft shrink-0 whitespace-nowrap", warnaStatusPesanan[pesanan.status])}>
+                    {labelStatusPesanan[pesanan.status] ?? pesanan.status}
+                </span>
             </div>
 
-            <div className="overflow-x-auto">
-                <table className="table table-sm">
-                    <thead>
-                        <tr>
-                            <th>Barang</th>
-                            <th className="text-center">Qty</th>
-                            <th className="text-right">Harga</th>
-                            <th className="text-right">Subtotal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {pesanan.items.map((item) => (
-                            <tr key={item.kodeItem}>
-                                <td>{item.namaItem}</td>
-                                <td className="text-center">{item.jumlah} {item.satuan}</td>
-                                <td className="text-right">{item.harga.toLocaleString("id-ID")}</td>
-                                <td className="text-right">{(item.harga * item.jumlah).toLocaleString("id-ID")}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="space-y-1.5 rounded-xl border border-base-300 p-3 text-xs">
+                {baris("Pre Order", <>{pesanan.judulPo} <span className="font-mono font-normal text-base-content/50">({pesanan.noPo})</span></>)}
+                {baris("Diinput oleh", pesanan.userInput ?? "Anggota sendiri")}
+                {pesanan.tanggalUbah && baris("Diubah", formatWaktu(pesanan.tanggalUbah))}
+                {pesanan.catatan && baris("Catatan", pesanan.catatan)}
+                {pesanan.idTransaksi && baris("No. Transaksi", <span className="font-mono">{pesanan.idTransaksi}</span>)}
+                {!bisaDiproses && pesanan.userProses && baris("Diproses", <>{pesanan.userProses}{pesanan.tanggalProses && ` · ${formatWaktu(pesanan.tanggalProses)}`}</>)}
             </div>
 
-            <div className="flex justify-between border-t border-base-300 pt-3 font-bold">
-                <span>Total Tagihan:</span>
-                <span className="text-blue-600 text-base">Rp {pesanan.total.toLocaleString("id-ID")}</span>
+            {/* daftar barang */}
+            <div className="overflow-hidden rounded-xl border border-base-300">
+                <div className="flex items-center justify-between bg-base-200 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
+                    <span>Barang</span>
+                    <span className="whitespace-nowrap">{pesanan.items.length} item</span>
+                </div>
+                <div className="max-h-[34vh] divide-y divide-base-200 overflow-y-auto">
+                    {pesanan.items.map((item) => (
+                        <div key={item.kodeItem} className="flex items-center gap-3 px-4 py-2.5">
+                            <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">{item.namaItem}</p>
+                                <p className="text-xs text-base-content/50">
+                                    {item.jumlah} {item.satuan} × Rp {item.harga.toLocaleString("id-ID")}
+                                </p>
+                            </div>
+                            <span className="shrink-0 whitespace-nowrap font-semibold">
+                                Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-3 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
+                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">{bisaDiproses ? "Perkiraan Total" : "Total Tagihan"}</span>
+                <span className="break-words text-right text-2xl font-black tracking-tight">Rp {pesanan.total.toLocaleString("id-ID")}</span>
             </div>
 
             {bisaDiproses && (
                 <>
-                    <p className="text-xs text-base-content/60">
-                        Proses saat anggota mengambil barang. Harga memakai harga jual terbaru; stok, limit belanja dan izin kredit dicek saat diproses.
+                    <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-xs text-base-content/70">
+                        <Info size={15} className="mt-0.5 shrink-0 text-primary" />
+                        <span>Proses saat anggota mengambil barang. Harga memakai harga jual terbaru; stok, limit belanja dan izin kredit dicek saat diproses.</span>
                     </p>
-                    <div className="flex flex-col gap-1">
-                        <label className="text-sm font-medium text-gray-500">Metode Pembayaran</label>
-                        <select
-                            value={metode}
-                            onChange={(e) => setMetode(e.target.value)}
-                            className="border border-base-300 p-2.5 rounded-lg w-full bg-base-100 text-sm outline-none focus:ring-2 focus:ring-blue-300"
-                            disabled={!!proses}
-                        >
-                            <option value="1">Tunai (Cash)</option>
-                            <option value="2">Kredit</option>
-                            <option value="3">QRIS / E-Wallet</option>
-                        </select>
+
+                    <div className="space-y-1.5">
+                        <p className="text-sm font-medium text-base-content/80">Metode Pembayaran</p>
+                        <div className="grid grid-cols-3 gap-2">
+                            {pilihanMetode.map((m) => {
+                                const Icon = m.icon;
+                                const aktif = metode === m.kode;
+                                return (
+                                    <button
+                                        key={m.kode}
+                                        type="button"
+                                        disabled={!!proses}
+                                        onClick={() => setMetode(m.kode)}
+                                        className={cn(
+                                            "flex min-w-0 flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-semibold transition cursor-pointer disabled:cursor-not-allowed",
+                                            aktif
+                                                ? "border-primary bg-primary/5 text-primary"
+                                                : "border-base-300 text-base-content/70 hover:border-primary/40"
+                                        )}
+                                    >
+                                        <Icon size={18} />
+                                        <span className="truncate">{m.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <div className="flex gap-3">
+                    {/* tombol menempel di bawah popup */}
+                    <div className="sticky -bottom-5 -mx-5 -mb-5 flex gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
                         <Button
-                            variant="ghost"
-                            className="w-full text-error"
+                            type="button"
+                            variant="outline"
+                            className="h-11 rounded-xl text-error hover:bg-error/10"
                             isLoading={proses === "batal"}
                             disabled={!!proses}
                             onClick={() => jalankan("batal")}
                         >
-                            Batalkan Pesanan
+                            Batalkan
                         </Button>
                         <Button
+                            type="button"
                             variant="primary"
-                            className="w-full"
+                            className="h-11 flex-1 gap-2 rounded-xl"
                             isLoading={proses === "proses"}
                             disabled={!!proses}
                             onClick={() => jalankan("proses")}
                         >
-                            Proses &amp; Simpan Penjualan
+                            <CheckCircle2 size={16} /> Proses &amp; Simpan Penjualan
                         </Button>
                     </div>
                 </>

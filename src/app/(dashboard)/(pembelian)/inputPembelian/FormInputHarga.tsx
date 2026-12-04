@@ -6,7 +6,7 @@ import { addHargaItem } from '@/src/features/pembelian/action';
 import { usePembelianStore } from '@/src/store/usePembelianStore';
 import { DaftarItem, MenuState } from '@/src/types/menu';
 import { HargaItem } from '@/src/types/pembelian';
-import { History, Tag } from 'lucide-react';
+import { History, Save, Tag } from 'lucide-react';
 import { useActionState, useEffect, useState } from 'react';
 
 interface FormInputHargaProps {
@@ -114,60 +114,63 @@ export default function FormInputHarga({ onClose, initialData, hargaItem }: Form
             )}
 
             {/* FORM INPUT HARGA BARU */}
-            <form action={formAction} className="flex flex-col gap-3">
+            <form action={formAction} className="space-y-3 rounded-xl border border-base-300 bg-base-200/40 p-3.5">
                 <input type="hidden" name="kdItem" defaultValue={initialData?.kode} />
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/50">Harga Baru</p>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Harga Beli Baru</span></label>
-                        <input 
-                            type="number"
-                            name="hargaBeli" 
-                            className="input input-bordered w-full rounded-xl bg-base-100 input-md" 
-                            placeholder="0" 
-                            value={hargaBeli}
-                            onChange={(e) => handleHargaBeliChange(e.target.value)}
-                            required
-                        />
-                    </div>
-                    
-                    <div className="form-control w-full">
-                        <label className="label py-1">
-                            <span className="label-text font-medium text-primary text-sm">Keuntungan (%)</span>
-                        </label>
-                        <div className="relative flex items-center">
-                            <input 
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Harga Beli</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                            <input
                                 type="number"
-                                name="persenUntung" 
-                                className="input input-bordered w-full rounded-xl bg-base-100 input-md pr-8 font-semibold border-primary/40 focus:border-primary" 
-                                placeholder="0" 
+                                name="hargaBeli"
+                                className="grow"
+                                placeholder="0"
+                                value={hargaBeli}
+                                onChange={(e) => handleHargaBeliChange(e.target.value)}
+                                required
+                            />
+                        </label>
+                    </div>
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Keuntungan</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <input
+                                type="number"
+                                name="persenUntung"
+                                className="grow font-semibold text-primary"
+                                placeholder="0"
                                 value={persenUntung}
                                 onChange={(e) => handlePersenChange(e.target.value)}
                             />
-                            <span className="absolute right-3 text-base-content/40 font-bold text-sm">%</span>
-                        </div>
+                            <span className="text-xs font-semibold text-base-content/40">%</span>
+                        </label>
                     </div>
-
-                    <div className="form-control w-full">
-                        <label className="label py-1"><span className="label-text font-medium text-sm">Harga Jual Baru</span></label>
-                        <input 
-                            type="number"
-                            name="hargaJual" 
-                            className="input input-bordered w-full rounded-xl bg-base-100 input-md font-bold" 
-                            placeholder="0" 
-                            value={hargaJual}
-                            onChange={(e) => handleHargaJualChange(e.target.value)}
-                            required
-                        />
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium text-base-content/80">Harga Jual</label>
+                        <label className="input h-11 w-full rounded-xl bg-base-100">
+                            <span className="text-xs font-semibold text-base-content/40">Rp</span>
+                            <input
+                                type="number"
+                                name="hargaJual"
+                                className="grow font-bold"
+                                placeholder="0"
+                                value={hargaJual}
+                                onChange={(e) => handleHargaJualChange(e.target.value)}
+                                required
+                            />
+                        </label>
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
-                    <Button type="button" onClick={onClose} variant="outline" className="rounded-xl">
+                <div className="flex justify-end gap-2 pt-1">
+                    <Button type="button" onClick={onClose} variant="outline" className="h-11 rounded-xl">
                         Batal
                     </Button>
-                    <Button variant="primary" isLoading={isPending} className="rounded-xl">
-                        Simpan Harga
+                    <Button type="submit" variant="primary" isLoading={isPending} className="h-11 gap-2 rounded-xl">
+                        <Save size={16} /> Simpan Harga
                     </Button>
                 </div>
             </form>
@@ -181,7 +184,7 @@ export default function FormInputHarga({ onClose, initialData, hargaItem }: Form
                 <div className="overflow-x-auto max-h-[220px] rounded-xl border border-base-300">
                     <table className="table table-xs table-pin-rows w-full bg-base-100">
                         <thead>
-                            <tr className="bg-base-200 text-base-content text-xs">
+                            <tr className="bg-base-200 text-[11px] uppercase tracking-wide text-base-content/60">
                                 <th className="text-center whitespace-nowrap">No. Transaksi</th>
                                 <th className="text-center whitespace-nowrap">Tanggal</th>
                                 <th className="text-right whitespace-nowrap">Harga Beli</th>

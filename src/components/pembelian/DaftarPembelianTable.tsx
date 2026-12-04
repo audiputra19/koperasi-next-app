@@ -172,6 +172,7 @@ export default function DaftarPembelianTable({ dataAwal, session, tglDari, tglSa
             columns={columns}
             searchKeys={['noTransaksi', 'namaSupplier']}
             filenameExport="Daftar_Pembelian"
+            stickyHalaman
                         toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                     <span className="max-sm:w-full">Periode</span>
