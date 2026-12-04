@@ -1,0 +1,31 @@
+"use server";
+
+import { BASE_URL } from "@/src/lib/apiClient";
+import { getSession } from "@/src/lib/session";
+import { Pengaturan } from "@/src/types/pengaturan";
+
+export async function simpanPengaturan(pengaturan: Partial<Pengaturan>): Promise<{ success?: string; error?: string }> {
+    const session = await getSession();
+    if (session?.role !== "Admin") return { error: "Hanya Admin yang bisa mengubah pengaturan." };
+
+    try {
+        const response = await fetch(`${BASE_URL}/input-pengaturan`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json" },
+            body: JSON.stringify({ pengaturan, userUbah: session.nama }),
+            signal: AbortSignal.timeout(20000),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            return {
+                error: response.status === 404
+                    ? "Server belum mendukung pengaturan ini. Pastikan backend terbaru sudah dipasang."
+                    : result.message || "Gagal menyimpan pengaturan.",
+            };
+        }
+        return { success: result.message || "Pengaturan berhasil disimpan." };
+    } catch (error) {
+        console.error("Simpan pengaturan error:", error);
+        return { error: "Gagal terhubung ke server. Periksa koneksi lalu coba lagi." };
+    }
+}

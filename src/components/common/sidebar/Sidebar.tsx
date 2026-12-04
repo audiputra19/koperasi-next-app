@@ -103,6 +103,12 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
                 { id: '7-2', name: 'Belanja', path: '/belanja' }
             ]
         },
+        {
+            id: '8',
+            name: 'Pengaturan',
+            icon: <Settings2 size={18} />,
+            path: '/settings'
+        },
     ];
 
     const visibleMenu = menuData.map((item) => {
@@ -351,19 +357,24 @@ export default function Sidebar({ session, awalCiut = false }: SidebarProps) {
                             </div>
 
                             <div className="p-1.5">
-                                <Link
-                                    href="/settings"
-                                    onClick={() => {
-                                        (document.activeElement as HTMLElement | null)?.blur();
-                                        closeSidebar();
-                                    }}
-                                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
-                                >
-                                    <Settings2 size={17} className="shrink-0 text-base-content/50" />
-                                    <span className="min-w-0 flex-1 truncate">Pengaturan Akun</span>
-                                    <ChevronRight size={16} className="shrink-0 text-base-content/30" />
-                                </Link>
-                                <div className="mx-3 my-1 h-px bg-base-200" />
+                                {/* Pengaturan hanya untuk Admin */}
+                                {session?.role === "Admin" && (
+                                    <>
+                                        <Link
+                                            href="/settings"
+                                            onClick={() => {
+                                                (document.activeElement as HTMLElement | null)?.blur();
+                                                closeSidebar();
+                                            }}
+                                            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
+                                        >
+                                            <Settings2 size={17} className="shrink-0 text-base-content/50" />
+                                            <span className="min-w-0 flex-1 truncate">Pengaturan</span>
+                                            <ChevronRight size={16} className="shrink-0 text-base-content/30" />
+                                        </Link>
+                                        <div className="mx-3 my-1 h-px bg-base-200" />
+                                    </>
+                                )}
                                 {/* tombol di luar form (form-nya di bawah) agar seluruh baris bisa diklik */}
                                 <button
                                     type="submit"

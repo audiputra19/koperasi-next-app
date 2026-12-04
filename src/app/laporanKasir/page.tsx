@@ -3,12 +3,15 @@ import { LaporanPembelianService, LaporanService } from "@/src/features/laporan/
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { PembelianService } from "@/src/features/pembelian/pembelian.service";
 import LaporanKasirClient from "./LaporanKasirClient";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 
 interface PageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 export default async function LaporanKasir({ searchParams }: PageProps) {
+    // identitas koperasi untuk kop laporan (diambil bersamaan dengan data laporan)
+    const pengaturanPromise = PengaturanService.getPengaturan();
     const params = await searchParams;
 
     const startDate =
@@ -58,6 +61,7 @@ export default async function LaporanKasir({ searchParams }: PageProps) {
     return (
         <main className="p-5 w-full flex justify-center">
             <LaporanKasirClient
+                pengaturan={(await pengaturanPromise).data}
                 dataLaporan={dataLaporan}
                 dataLaporanPembelian={dataLaporanPembelian}
                 kasirDetails={kasirDetails}

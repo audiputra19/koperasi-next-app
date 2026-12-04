@@ -13,9 +13,10 @@ import { SessionPayload } from '@/src/types/auth';
 interface DaftarPelangganClientProps {
     dataAwal: [];
     session: SessionPayload | null;
+    tanggalResetLimit?: string;
 }
 
-export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelangganClientProps) {
+export default function DaftarPelangganClient({ dataAwal, session, tanggalResetLimit }: DaftarPelangganClientProps) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedPelanggan, setSelectedPelanggan] = useState<DaftarPelanggan | null>(null);
     const isAnggota = session?.role === "Anggota";
@@ -37,6 +38,7 @@ export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelan
                 <AkunAnggota
                     pelanggan={(dataAwal as DaftarPelanggan[])[0] ?? null}
                     onEdit={handleOpenEditModal}
+                    tanggalResetLimit={tanggalResetLimit}
                 />
             ) : (
                 <DaftarPelangganTable 

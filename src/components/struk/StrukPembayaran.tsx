@@ -7,8 +7,19 @@ export function StrukPembayaran({ data }: { data: StrukData }) {
         timeStyle: "short",
     });
 
+    const lebarKertas = data.ukuranKertas === "58" ? "58mm" : "80mm";
+    const lebarLayar = data.ukuranKertas === "58" ? "220px" : "300px";
+
     return (
         <div className="struk-container">
+            {data.koperasi?.nama && (
+                <>
+                    <p className="koperasi">{data.koperasi.nama}</p>
+                    {data.koperasi.alamat && <p className="center kecil">{data.koperasi.alamat}</p>}
+                    {data.koperasi.telepon && <p className="center kecil">{data.koperasi.telepon}</p>}
+                    <div className="divider" />
+                </>
+            )}
             <h2>BUKTI PEMBAYARAN</h2>
             <p className="center">{tanggalFormatted}</p>
             <div className="divider" />
@@ -52,19 +63,21 @@ export function StrukPembayaran({ data }: { data: StrukData }) {
             </table>
 
             <div className="divider" />
-            <p className="footer">Terima kasih atas kunjungan Anda</p>
+            <p className="footer">{data.pesan ?? "Terima kasih atas kunjungan Anda"}</p>
 
             <style jsx>{`
                 .struk-container {
                     font-family: 'Courier New', monospace;
                     font-size: 12px;
-                    width: 300px;
+                    width: ${lebarLayar};
                     margin: 0 auto;
                     padding: 12px;
                     color: #000;
                 }
                 h2 { text-align: center; margin: 0 0 4px; font-size: 16px; }
                 .center { text-align: center; }
+                .koperasi { text-align: center; font-weight: bold; font-size: 12px; margin: 0; }
+                .kecil { font-size: 10px; margin: 0; }
                 .right { text-align: right; }
                 .divider { border-top: 1px dashed #000; margin: 8px 0; }
                 table { width: 100%; border-collapse: collapse; }
@@ -77,15 +90,15 @@ export function StrukPembayaran({ data }: { data: StrukData }) {
             <style jsx global>{`
                 @media print {
                     @page {
-                        /* 80mm = ukuran umum kertas thermal, ganti ke 58mm kalau printer kamu itu */
-                        size: 80mm auto;
+                        /* ukuran kertas thermal dari menu Pengaturan (58mm / 80mm) */
+                        size: ${lebarKertas} auto;
                         margin: 0;
                     }
 
                     html, body {
                         margin: 0;
                         padding: 0;
-                        width: 80mm;
+                        width: ${lebarKertas};
                     }
 
                     .struk-container {

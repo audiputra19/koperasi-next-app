@@ -14,6 +14,7 @@ export const routeAccess: Record<string, Role[]> = {
     "/orderBelanja": ["Admin", "Kasir"],
     "/preOrder": ["Admin", "Kasir", "Anggota"],
     "/inputSon": ["Admin", "Kasir"],
+    "/settings": ["Admin"],
 };
 
 export function getDefaultRoute(role?: Role): string {

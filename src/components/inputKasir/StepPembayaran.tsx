@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { KasirPayload, EditKasirPayload } from "@/src/types/penjualan";
 import { StrukData } from "@/src/types/struk";
+import { Pengaturan } from "@/src/types/pengaturan";
 import { Button } from "../ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { cn } from "@/src/lib/cn";
@@ -14,6 +15,7 @@ import moment from "moment-timezone";
 
 interface StepPembayaranProps {
     initialUser: { nama: string } | null;
+    pengaturan: Pengaturan;
 }
 
 const METODE_LABEL: Record<string, string> = {
@@ -22,7 +24,7 @@ const METODE_LABEL: Record<string, string> = {
     "3": "QRIS / E-Wallet",
 };
 
-export function StepPembayaran({ initialUser }: StepPembayaranProps) {
+export function StepPembayaran({ initialUser, pengaturan }: StepPembayaranProps) {
     const { 
         listPelanggan, 
         listBarang, 
@@ -49,9 +51,10 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
 
     useEffect(() => {
         if (!metode) {
-            setMetode("2");
+            // metode bawaan dari menu Pengaturan
+            setMetode(["1", "2", "3"].includes(pengaturan.metodeDefault) ? pengaturan.metodeDefault : "2");
         }
-    }, [metode, setMetode]);
+    }, [metode, setMetode, pengaturan.metodeDefault]);
 
     const bukaHalamanStruk = () => {
         const strukData: StrukData = {
@@ -65,6 +68,13 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
                 harga: item.harga,
             })),
             total: total ?? 0,
+            koperasi: {
+                nama: pengaturan.namaKoperasi,
+                alamat: pengaturan.alamat,
+                telepon: [pengaturan.telepon1, pengaturan.telepon2].filter(Boolean).join(" / "),
+            },
+            pesan: pengaturan.pesanStruk,
+            ukuranKertas: pengaturan.ukuranStruk,
         };
 
         sessionStorage.setItem("struk-data", JSON.stringify(strukData));

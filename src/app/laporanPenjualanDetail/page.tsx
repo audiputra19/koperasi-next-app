@@ -2,12 +2,15 @@ import moment from "moment-timezone";
 import { LaporanService } from "@/src/features/laporan/laporan.service";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import LaporanPenjualanDetailClient from "./LaporanPenjualanDetailClient";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 
 interface PageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
 export default async function LaporanPenjualanDetail({ searchParams }: PageProps) {
+    // identitas koperasi untuk kop laporan (diambil bersamaan dengan data laporan)
+    const pengaturanPromise = PengaturanService.getPengaturan();
     const params = await searchParams;
 
     const startDate =
@@ -37,6 +40,7 @@ export default async function LaporanPenjualanDetail({ searchParams }: PageProps
     return (
         <main className="p-5 w-full flex justify-center">
             <LaporanPenjualanDetailClient
+                pengaturan={(await pengaturanPromise).data}
                 dataLaporan={dataLaporan}
                 kasirDetails={kasirDetails}
                 startDate={startDate}

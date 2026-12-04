@@ -3,6 +3,7 @@
 import { StepInputBarang } from "@/src/components/inputKasir/StepInputBarang";
 import { StepInputPelanggan } from "@/src/components/inputKasir/StepInputPelanggan";
 import { StepPembayaran } from "@/src/components/inputKasir/StepPembayaran";
+import { Pengaturan } from "@/src/types/pengaturan";
 import { Button } from "@/src/components/ui/Button";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
@@ -17,10 +18,11 @@ interface InputKasirClientProps {
     dataPelanggan: DaftarPelanggan[];
     dataItem: DaftarItem[];
     initialUser: { nama: string } | null;
+    pengaturan: Pengaturan;
     session: SessionPayload | null;
 }
 
-export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session }: InputKasirClientProps) {
+export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session, pengaturan }: InputKasirClientProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const idTransaksi = searchParams.get("id");
@@ -124,7 +126,7 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
                     namaUser={initialUser?.nama}
                 />;
             case 3:
-                return <StepPembayaran initialUser={initialUser} />;
+                return <StepPembayaran initialUser={initialUser} pengaturan={pengaturan} />;
             default:
                 return <div className="p-8 text-center text-gray-500">Langkah tidak ditemukan</div>;
         }

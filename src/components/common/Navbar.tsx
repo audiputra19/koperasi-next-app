@@ -15,11 +15,14 @@ interface NavbarProps {
     session: SessionPayload | null
 }
 
+// judul navbar yang tidak bisa dibentuk dari nama URL
+const judulKhusus: Record<string, string> = { settings: "Pengaturan" };
+
 export default function Navbar({ session }: NavbarProps) {
     const pathname = usePathname();
     const { openSidebar } = useSidebarMobile();
     const lastSegment = pathname.split("/").pop() || "";
-    const formattedTitle = lastSegment
+    const formattedTitle = judulKhusus[lastSegment] ?? (lastSegment
         ? lastSegment
               // Menambahkan spasi sebelum huruf kapital (misal: daftarBelanja -> daftar Belanja)
               .replace(/([A-Z])/g, " $1")
@@ -27,7 +30,7 @@ export default function Navbar({ session }: NavbarProps) {
               .replace(/^./, (str) => str.toUpperCase())
               // Membersihkan spasi di awal jika ada
               .trim()
-        : "Home";
+        : "Home");
     const initialState: AuthState = {};
     const [state, formAction, isPending] = useActionState(logout, initialState);
     
@@ -97,18 +100,23 @@ export default function Navbar({ session }: NavbarProps) {
                             </div>
 
                             <div className="p-1.5">
-                                <Link
-                                    href="/settings"
-                                    onClick={() => {
-                                        (document.activeElement as HTMLElement | null)?.blur();
-                                    }}
-                                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
-                                >
-                                    <Settings2 size={17} className="shrink-0 text-base-content/50" />
-                                    <span className="min-w-0 flex-1 truncate">Pengaturan Akun</span>
-                                    <ChevronRight size={16} className="shrink-0 text-base-content/30" />
-                                </Link>
-                                <div className="mx-3 my-1 h-px bg-base-200" />
+                                {/* Pengaturan hanya untuk Admin */}
+                                {session?.role === "Admin" && (
+                                    <>
+                                        <Link
+                                            href="/settings"
+                                            onClick={() => {
+                                                (document.activeElement as HTMLElement | null)?.blur();
+                                            }}
+                                            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
+                                        >
+                                            <Settings2 size={17} className="shrink-0 text-base-content/50" />
+                                            <span className="min-w-0 flex-1 truncate">Pengaturan</span>
+                                            <ChevronRight size={16} className="shrink-0 text-base-content/30" />
+                                        </Link>
+                                        <div className="mx-3 my-1 h-px bg-base-200" />
+                                    </>
+                                )}
                                 <form action={formAction} onSubmit={handleLogoutSubmit}>
                                     <button
                                         type="submit"

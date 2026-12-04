@@ -11,10 +11,11 @@ import { useActionState } from "react";
 interface AkunAnggotaProps {
     pelanggan: DaftarPelanggan | null;
     onEdit: (pelanggan: DaftarPelanggan) => void;
+    tanggalResetLimit?: string;
 }
 
 // tampilan profil untuk anggota (datanya cuma 1, jadi bukan tabel)
-export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
+export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: AkunAnggotaProps) {
     const initialState: AuthState = {};
     const [, formAction, isPending] = useActionState(logout, initialState);
 
@@ -27,6 +28,9 @@ export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
     }
 
     const limit = Number(pelanggan.limitBelanja ?? 0);
+    // periode limit dari menu Pengaturan (bawaan tgl 21 – 20)
+    const tglReset = Number(tanggalResetLimit) || 21;
+    const teksPeriode = tglReset === 1 ? "Per bulan (tgl 1 – akhir bulan)" : `Per periode tgl ${tglReset} – ${tglReset - 1}`;
     const bolehKredit = Number(pelanggan.kredit) === 1;
     const isAnggota = Number(pelanggan.idKategori) === 1;
 
@@ -58,7 +62,7 @@ export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
                     <span className="text-base font-bold">
                         {limit > 0 ? `Rp ${limit.toLocaleString("id-ID")}` : "Tanpa limit"}
                     </span>
-                    <span className="text-[11px] text-base-content/50">Per periode tgl 21 – 20</span>
+                    <span className="text-[11px] text-base-content/50">{teksPeriode}</span>
                 </div>
                 <div className="rounded-2xl border border-base-300 bg-base-100 p-4 flex flex-col gap-1">
                     <span className="flex items-center gap-1.5 text-xs text-base-content/60">

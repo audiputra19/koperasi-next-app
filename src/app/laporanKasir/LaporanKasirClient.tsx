@@ -8,8 +8,10 @@ import { DataLaporan, DataLaporanPembelian } from "@/src/types/laporan";
 import { DaftarPenjualanDetail } from "@/src/types/penjualan";
 import { DaftarPembelianDetail } from "@/src/types/pembelian";
 import Image from "next/image";
+import { Pengaturan } from "@/src/types/pengaturan";
 
 interface Props {
+    pengaturan: Pengaturan;
     dataLaporan: DataLaporan[];
     dataLaporanPembelian: DataLaporanPembelian[];
     kasirDetails: Record<string, DaftarPenjualanDetail[]>;
@@ -27,6 +29,7 @@ export default function LaporanKasirClient({
     startDate,
     endDate,
     autoPrint,
+    pengaturan
 }: Props) {
     const router = useRouter();
 
@@ -101,10 +104,11 @@ export default function LaporanKasirClient({
                         />
                         <div className="w-[250px]">
                             <p className="font-bold">LAPORAN KASIR</p>
-                            <p className="text-sm font-semibold">KOPERASI KONSUMEN KARYAWAN SARANDI KARYA NUGRAHA</p>
-                            <p className="text-xs">KOMPLEK SENTRIS BLOK E NO 8</p>
-                            <p className="text-xs">0266-218444</p>
-                            <p className="text-xs">0266-218555</p>
+                            {/* identitas koperasi dari menu Pengaturan */}
+                            <p className="text-sm font-semibold">{pengaturan.namaKoperasi}</p>
+                            {pengaturan.alamat && <p className="text-xs">{pengaturan.alamat}</p>}
+                            {pengaturan.telepon1 && <p className="text-xs">{pengaturan.telepon1}</p>}
+                            {pengaturan.telepon2 && <p className="text-xs">{pengaturan.telepon2}</p>}
                         </div>
                     </div>
                     <div>
