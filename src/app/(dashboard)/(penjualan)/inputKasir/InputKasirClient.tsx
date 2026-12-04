@@ -131,7 +131,7 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
     };
 
     return (
-        <div className={cn("w-full max-w-[1100px] mx-auto space-y-4 md:px-0")}>
+        <div className={cn("w-full mx-auto space-y-4 md:px-0")}>
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                 <div className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">

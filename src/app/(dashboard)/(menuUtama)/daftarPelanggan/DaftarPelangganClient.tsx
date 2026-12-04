@@ -29,7 +29,7 @@ export default function DaftarPelangganClient({ dataAwal, session }: DaftarPelan
     };
 
     return (
-        <div className="flex flex-col gap-3 w-full max-w-[1000px]">
+        <div className="flex flex-col gap-3 w-full">
 
             {isAnggota ? (
                 <AkunAnggota

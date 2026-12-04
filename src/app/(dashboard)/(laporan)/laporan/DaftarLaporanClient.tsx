@@ -162,7 +162,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
     ];
      
     return (
-        <div className="flex w-full max-w-5xl flex-col gap-3">
+        <div className="flex w-full flex-col gap-3">
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                 <div className="flex items-center gap-4 p-4 sm:p-5">

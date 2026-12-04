@@ -196,7 +196,7 @@ export default async function DashboardPage() {
             "p-5 w-full flex justify-center"
         )}>
             <div className={cn(
-                "w-full max-w-[1200px] flex flex-col gap-4"
+                "w-full flex flex-col gap-4"
             )}>
                 {/* SAPAAN + DATA MASTER */}
                 <div className={cn(kartu, "overflow-hidden")}>

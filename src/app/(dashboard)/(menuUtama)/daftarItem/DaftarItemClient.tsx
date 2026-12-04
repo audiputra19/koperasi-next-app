@@ -62,7 +62,7 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
                 : "Tambah Item Baru";
 
     return (
-        <div className="flex flex-col gap-3 w-full max-w-[1000px]">
+        <div className="flex flex-col gap-3 w-full">
             <div className="flex justify-end">
                 <Button 
                     className="flex gap-2"

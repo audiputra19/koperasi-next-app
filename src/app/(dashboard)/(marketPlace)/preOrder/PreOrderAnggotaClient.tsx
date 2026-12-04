@@ -15,7 +15,7 @@ interface PreOrderAnggotaClientProps {
 
 export default function PreOrderAnggotaClient({ daftarPreOrder, pesananSaya, tanpaJudul }: PreOrderAnggotaClientProps) {
     return (
-        <div className="w-full max-w-[1000px] flex flex-col gap-6 pb-24">
+        <div className="w-full flex flex-col gap-6 pb-24">
             {!tanpaJudul && (
                 <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                     <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />

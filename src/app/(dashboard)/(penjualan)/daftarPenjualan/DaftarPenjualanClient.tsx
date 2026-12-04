@@ -13,7 +13,7 @@ interface DaftarPenjualanClientProps {
 export default function DaftarPenjualanClient({ dataAwal, session, tglDari, tglSampai }: DaftarPenjualanClientProps) {
 
     return (
-        <div className="flex flex-col gap-3 w-full max-w-[1000px]">
+        <div className="flex flex-col gap-3 w-full">
 
             <DaftarPenjualanTable 
                 dataAwal={dataAwal}

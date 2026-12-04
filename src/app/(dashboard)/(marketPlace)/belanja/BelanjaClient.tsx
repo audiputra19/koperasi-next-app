@@ -82,7 +82,7 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
     };
 
     return (
-        <div className="w-full max-w-[1000px]">
+        <div className="w-full">
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                 <div className="flex items-center gap-4 p-4 sm:p-5">
@@ -134,7 +134,8 @@ export default function BelanjaClient({ dataAwal, session }: DaftarItemClientPro
                 <div className={cn(
                     "grid grid-cols-2 gap-3 mt-2 pb-24",
                     "md:grid-cols-3",
-                    "lg:grid-cols-4 lg:gap-5"
+                    "lg:grid-cols-4 lg:gap-5",
+                    "xl:grid-cols-5 2xl:grid-cols-6"
                 )}>
                     {filteredItems.map((item) => {
                         const stok = Number(item.stok);
