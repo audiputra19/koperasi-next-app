@@ -56,7 +56,7 @@ export const useSonStore = create<SonState>()(
         }),
         {
             name: "koperasi-son-storage",
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => sessionStorage),
         }
     )
 );

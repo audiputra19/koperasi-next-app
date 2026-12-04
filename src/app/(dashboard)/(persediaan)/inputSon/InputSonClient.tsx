@@ -10,7 +10,7 @@ import { SessionPayload } from "@/src/types/auth";
 import { DaftarItem } from "@/src/types/menu";
 import { ClipboardCheck, ClipboardList, Keyboard, Minus, Plus, RotateCcw, Save, SquarePen, Trash2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface InputSonClientProps {
     itemData: DaftarItem[];
@@ -27,6 +27,19 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
     const [isSaving, setIsSaving] = useState(false);
     const [isLoading, setIsLoading] = useState(isEditMode);
 
+    // Data input tetap ada saat halaman di-refresh (sessionStorage), dikosongkan saat pindah halaman.
+    // setTimeout + ref: di mode dev (StrictMode) efek dijalankan 2x, jangan sampai ikut mereset.
+    const masihDiHalaman = useRef(false);
+    useEffect(() => {
+        masihDiHalaman.current = true;
+        return () => {
+            masihDiHalaman.current = false;
+            setTimeout(() => {
+                if (!masihDiHalaman.current) resetSon();
+            }, 0);
+        };
+    }, [resetSon]);
+
     // Mode edit: ambil detail SON lalu isi ke store
     useEffect(() => {
         if (!editId) return;
@@ -35,6 +48,9 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
 
         const loadSon = async () => {
             try {
+                // item masih ada di store = halaman di-refresh, perubahan yang belum disimpan dipertahankan
+                if (useSonStore.getState().itemList.length > 0) return;
+
                 setIsLoading(true);
                 const detail = await SonService.getDaftarSonDetail(editId);
 
@@ -73,7 +89,6 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
 
         return () => {
             cancelled = true;
-            resetSon(); // bersihkan store saat keluar dari mode edit
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [editId]);

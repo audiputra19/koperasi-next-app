@@ -8,7 +8,7 @@ import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { Check, CreditCard, ShoppingBag, SquarePen, Store, User } from "lucide-react"; // Install lucide-react jika belum
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useKasirStore } from "../../../../store/useKasirStore";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { SessionPayload } from "@/src/types/auth";
@@ -50,11 +50,21 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
         if (step === 3 && adaStokKurang) setStep(2);
     }, [step, adaStokKurang, setStep]);
 
+    // Data input tetap ada saat halaman di-refresh (sessionStorage), dikosongkan saat pindah halaman.
+    // setTimeout + ref: di mode dev (StrictMode) efek dijalankan 2x, jangan sampai ikut mereset.
+    const masihDiHalaman = useRef(false);
     useEffect(() => {
-        if (!idTransaksi) {
-            resetKasir();
-            return;
-        }
+        masihDiHalaman.current = true;
+        return () => {
+            masihDiHalaman.current = false;
+            setTimeout(() => {
+                if (!masihDiHalaman.current) resetKasir();
+            }, 0);
+        };
+    }, [resetKasir]);
+
+    useEffect(() => {
+        if (!idTransaksi) return;
 
         const loadDetail = async () => {
             try {
@@ -71,7 +81,10 @@ export function InputKasirClient({ dataPelanggan, dataItem, initialUser, session
                 const awal: Record<string, number> = {};
                 dataBarang.forEach((b) => { awal[b.kodeItem] = (awal[b.kodeItem] ?? 0) + b.jumlah; });
                 setJumlahAwalEdit({ id: idTransaksi, data: awal });
-                useKasirStore.getState().setBarangFromEdit(dataBarang);
+                // barang masih ada di store = halaman di-refresh, perubahan yang belum disimpan dipertahankan
+                if (useKasirStore.getState().listBarang.length === 0) {
+                    useKasirStore.getState().setBarangFromEdit(dataBarang);
+                }
             } catch (error) {
                 console.error("Gagal mengambil detail transaksi:", error);
             }

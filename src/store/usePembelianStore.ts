@@ -151,7 +151,7 @@ export const usePembelianStore = create<PembelianState>()(
         }),
         {
             name: "koperasi-pembelian-storage",
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => sessionStorage),
         }
     )
 );

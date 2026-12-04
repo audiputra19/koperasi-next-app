@@ -9,7 +9,7 @@ import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { DaftarItem, DaftarSupplier } from "@/src/types/menu";
 import { Check, CreditCard, PackagePlus, ShoppingBag, SquarePen, Truck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FormInputHarga from "./FormInputHarga";
 import { DataPembelian, HargaItem } from "@/src/types/pembelian";
 import { PembelianService } from "@/src/features/pembelian/pembelian.service";
@@ -35,11 +35,23 @@ export function InputPembelianClient({ dataSupplier, dataItem, initialUser, sess
     const [hargaItem, setHargaItem] = useState<HargaItem[]>([]);
     // console.log(selectedItem)
 
+    // Data input tetap ada saat halaman di-refresh (sessionStorage), dikosongkan saat pindah halaman.
+    // setTimeout + ref: di mode dev (StrictMode) efek dijalankan 2x, jangan sampai ikut mereset.
+    const masihDiHalaman = useRef(false);
     useEffect(() => {
-        if (!idTransaksi) {
-            resetPembelian();
-            return;
-        }
+        masihDiHalaman.current = true;
+        return () => {
+            masihDiHalaman.current = false;
+            setTimeout(() => {
+                if (!masihDiHalaman.current) resetPembelian();
+            }, 0);
+        };
+    }, [resetPembelian]);
+
+    useEffect(() => {
+        if (!idTransaksi) return;
+        // barang masih ada di store = halaman di-refresh, perubahan yang belum disimpan dipertahankan
+        if (usePembelianStore.getState().listBarang.length > 0) return;
 
         const loadDetail = async () => {
             try {

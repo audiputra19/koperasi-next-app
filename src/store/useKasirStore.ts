@@ -139,7 +139,7 @@ export const useKasirStore = create<KasirState>()(
         }),
         {
             name: "koperasi-kasir-storage",
-            storage: createJSONStorage(() => localStorage),
+            storage: createJSONStorage(() => sessionStorage),
         }
     )
 );
