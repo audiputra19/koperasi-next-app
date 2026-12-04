@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Inbox, Search } from 'lucide-react';
 import { cn } from "@/src/lib/cn";
 import { useDataTable } from "@/src/hooks/useDataTable";
+import { createPortal } from "react-dom";
 
 export interface TableColumn<T> {
     header: string;
@@ -222,6 +223,67 @@ export default function DataTable<T extends Record<string, unknown>>({
         pengamat.observe(penanda);
         return () => pengamat.disconnect();
     }, [masihAdaBaris, jumlahTampil]);
+
+    // ===== tooltip tombol di tabel (data-tip) =====
+    // tooltip CSS daisyUI tertutup header yang menempel / terpotong area tabel & tepi layar,
+    // jadi di dalam tabel diganti tooltip melayang (di atas semua elemen). Hanya untuk mouse.
+    const [tip, setTip] = useState<{ teks: string; x: number; y: number; bawah: boolean } | null>(null);
+    const tipElRef = useRef<HTMLElement | null>(null);
+    const tipRef = useRef<HTMLDivElement>(null);
+
+    const tampilTip = (e: React.PointerEvent) => {
+        if (e.pointerType !== "mouse") return;
+        const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]");
+        if (!el || el === tipElRef.current) return;
+        const teks = el.getAttribute("data-tip");
+        if (!teks) return;
+        tipElRef.current = el;
+        const rect = el.getBoundingClientRect();
+        // batas atas = bawah header kolom (yang menempel / header asli); kalau tidak muat di atas, tampil di bawah
+        const header = stickyHalaman ? headerSalinanWadahRef.current : areaTabelRef.current?.querySelector("thead");
+        const batasAtas = header ? header.getBoundingClientRect().bottom : 0;
+        const bawah = rect.top - 36 < Math.max(batasAtas, 0);
+        setTip({ teks, x: rect.left + rect.width / 2, y: bawah ? rect.bottom + 6 : rect.top - 6, bawah });
+    };
+    const sembunyiTip = (e?: React.PointerEvent) => {
+        if (e && tipElRef.current && tipElRef.current.contains(e.relatedTarget as Node)) return;
+        tipElRef.current = null;
+        setTip(null);
+    };
+
+    // tooltip tidak keluar layar di kiri/kanan
+    useLayoutEffect(() => {
+        const el = tipRef.current;
+        if (!el || !tip) return;
+        const lebar = el.offsetWidth;
+        const kiri = Math.min(Math.max(tip.x - lebar / 2, 8), window.innerWidth - lebar - 8);
+        el.style.left = `${kiri}px`;
+        el.style.visibility = "visible";
+    }, [tip]);
+
+    // scroll / klik: tooltip langsung hilang (posisinya fixed)
+    useEffect(() => {
+        if (!tip) return;
+        const tutup = () => { tipElRef.current = null; setTip(null); };
+        window.addEventListener("scroll", tutup, true);
+        window.addEventListener("pointerdown", tutup, true);
+        return () => {
+            window.removeEventListener("scroll", tutup, true);
+            window.removeEventListener("pointerdown", tutup, true);
+        };
+    }, [tip]);
+
+    const tooltipMelayang = tip && typeof document !== "undefined" && createPortal(
+        <div
+            ref={tipRef}
+            role="tooltip"
+            className="pointer-events-none fixed z-[9999] whitespace-nowrap rounded-md bg-neutral px-2.5 py-1 text-xs font-medium text-neutral-content shadow-lg"
+            style={{ top: tip.y, left: tip.x, visibility: "hidden", transform: tip.bawah ? undefined : "translateY(-100%)" }}
+        >
+            {tip.teks}
+        </div>,
+        document.body
+    );
 
     // geser horizontal tabel → header salinan ikut bergeser
     const sinkronGeser = (e: React.UIEvent<HTMLDivElement>) => {
@@ -460,13 +522,20 @@ export default function DataTable<T extends Record<string, unknown>>({
                         </div>
                     </div>
 
-                    <div ref={areaTabelRef} className="overflow-x-auto" onScroll={sinkronGeser}>
+                    <div
+                        ref={areaTabelRef}
+                        className="tabel-tooltip overflow-x-auto"
+                        onScroll={sinkronGeser}
+                        onPointerOver={tampilTip}
+                        onPointerOut={sembunyiTip}
+                    >
                         <table ref={tabelRef} className="table table-hovered">
                             {/* header asli: tertutup header salinan, hanya untuk lebar kolom */}
                             <thead ref={headerAsliRef} aria-hidden>{renderBarisHeader()}</thead>
                             {isiTabel}
                         </table>
                     </div>
+                    {tooltipMelayang}
                     {/* penanda: terlihat (mendekati bawah) → baris berikutnya ditampilkan */}
                     {jumlahTampil < sortedData.length && <div ref={penandaBawahRef} className="h-px" />}
 
@@ -504,7 +573,9 @@ export default function DataTable<T extends Record<string, unknown>>({
                 
                 <div
                     ref={areaTabelRef}
-                    className={cn("overflow-auto", tinggiTabel === null && "max-h-[390px]")}
+                    className={cn("tabel-tooltip overflow-auto", tinggiTabel === null && "max-h-[390px]")}
+                    onPointerOver={tampilTip}
+                    onPointerOut={sembunyiTip}
                     style={tinggiTabel !== null ? { height: tinggiTabel } : undefined}
                 >
                     <table className="table table-hovered table-pin-rows">
@@ -512,6 +583,7 @@ export default function DataTable<T extends Record<string, unknown>>({
                         {isiTabel}
                     </table>
                 </div>
+                {tooltipMelayang}
                 
                 <div ref={footerRef} className="border-t border-base-300 p-3 sm:px-4 bg-base-100 z-10">
                     {renderFooter(false)}

@@ -178,7 +178,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                                         Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}
                                     </div>
                                     <div className="col-start-2 row-start-2 flex justify-end sm:col-start-auto sm:row-start-auto sm:justify-center">
-                                        <div className="tooltip" data-tip="Hapus">
+                                        <div className="tooltip tooltip-left" data-tip="Hapus">
                                             <button
                                                 onClick={() => removeBarang(item.kodeItem)}
                                                 className={cn(

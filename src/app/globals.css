@@ -82,3 +82,9 @@
 
   
 }
+
+/* tooltip di dalam tabel (DataTable) diganti tooltip melayang, agar tidak tertutup header / terpotong */
+.tabel-tooltip .tooltip[data-tip]::before,
+.tabel-tooltip .tooltip[data-tip]::after {
+  display: none;
+}
