@@ -105,7 +105,7 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
             }
         } catch (error) {
             console.error("Simpan transaksi pembelian gagal:", error);
-            showToast("Koneksi terputus, data input tetap aman. Cek koneksi lalu tekan Simpan lagi (tidak akan dobel).", "error");
+            showToast("Koneksi terputus. Data pembelian tidak hilang, silakan periksa koneksi lalu tekan Simpan kembali.", "error");
         } finally {
             sedangKirim.current = false;
             setIsPending(false);

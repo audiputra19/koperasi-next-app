@@ -14,9 +14,9 @@ const KASIR_TIMEOUT_MS = 20000;
 function pesanGagalKasir(error: unknown) {
     if ((error as { name?: string })?.name === "TimeoutError") {
         // aman ditekan ulang: backend menolak transaksi yang sama disimpan dua kali
-        return "Server tidak merespons, status transaksi belum pasti. Tekan Simpan lagi (tidak akan dobel).";
+        return "Server tidak merespons. Data transaksi tidak hilang, silakan tekan Simpan kembali.";
     }
-    return "Gagal terhubung ke server, transaksi belum tersimpan. Cek koneksi lalu tekan Simpan lagi.";
+    return "Gagal terhubung ke server. Data transaksi tidak hilang, silakan periksa koneksi lalu tekan Simpan kembali.";
 }
 
 export async function addTransaksiKasir(
@@ -151,7 +151,7 @@ export async function buatOrderBelanja(
     } catch (error) {
         console.error("Buat Order Belanja Error:", error);
         if ((error as { name?: string })?.name === "TimeoutError") {
-            return { error: "Server tidak merespons, status order belum pasti. Tekan Order lagi (tidak akan dobel)." };
+            return { error: "Server tidak merespons. Silakan tekan Order kembali." };
         }
         return { error: "Gagal terhubung ke server, order belum terkirim." };
     }

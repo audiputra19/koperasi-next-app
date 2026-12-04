@@ -151,7 +151,7 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
             }
         } catch (error) {
             console.error("Simpan transaksi kasir gagal:", error);
-            showToast("Koneksi terputus, status transaksi belum pasti. Tekan Simpan lagi (tidak akan dobel).", "error");
+            showToast("Koneksi terputus. Data transaksi tidak hilang, silakan periksa koneksi lalu tekan Simpan kembali.", "error");
         } finally {
             sedangKirim.current = false;
             setIsPending(false);

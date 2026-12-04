@@ -9,9 +9,9 @@ const PEMBELIAN_TIMEOUT_MS = 20000;
 
 function pesanGagalPembelian(error: unknown): string {
     if ((error as { name?: string })?.name === "TimeoutError") {
-        return "Server tidak merespons, status pembelian belum pasti. Data input tetap aman, tekan Simpan lagi (tidak akan dobel).";
+        return "Server tidak merespons. Data pembelian tidak hilang, silakan tekan Simpan kembali.";
     }
-    return "Gagal terhubung ke server, pembelian belum tersimpan. Data input tetap aman, cek koneksi lalu tekan Simpan lagi.";
+    return "Gagal terhubung ke server. Data pembelian tidak hilang, silakan periksa koneksi lalu tekan Simpan kembali.";
 }
 
 export async function addTransaksiPembelian(
