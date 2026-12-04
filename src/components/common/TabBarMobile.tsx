@@ -3,7 +3,7 @@
 import { routeAccess } from "@/src/lib/roleAccess";
 import { Role, SessionPayload } from "@/src/types/auth";
 import clsx from "clsx";
-import { FileText, LayoutDashboard, Package, PackageOpen, ShoppingCart } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Package, PackageOpen, ShoppingCart, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -34,16 +34,30 @@ export default function TabBarMobile({ session }: TabBarMobileProps) {
             path: '/daftarPenjualan'
         },
         {
+            id: '5',
+            name: 'Belanja',
+            icon: <ShoppingCart size={22} />,
+            path: '/belanja',
+            onlyRoles: ["Anggota"],
+        },
+        {
+            id: '6',
+            name: 'Pre Order',
+            icon: <ClipboardList size={22} />,
+            path: '/preOrder',
+            onlyRoles: ["Anggota"],
+        },
+        {
             id: '4',
             name: 'Laporan',
             icon: <FileText size={22} />,
             path: '/laporan'
         },
         {
-            id: '5',
-            name: 'Belanja',
-            icon: <ShoppingCart size={22} />,
-            path: '/belanja',
+            id: '7',
+            name: 'Akun',
+            icon: <UserRound size={22} />,
+            path: '/daftarPelanggan',
             onlyRoles: ["Anggota"],
         }
     ];
@@ -56,7 +70,8 @@ export default function TabBarMobile({ session }: TabBarMobileProps) {
     });
 
     return (
-        <div className="fixed bottom-0 bg-base-100 w-full p-3 z-40">
+        // tinggi total tetap ±65px (tombol keranjang Belanja memakai bottom-[78px])
+        <div className="fixed bottom-0 w-full z-40 bg-base-100 border-t border-base-300 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] px-2 py-2">
             <div
                 className="grid place-items-center"
                 style={{ gridTemplateColumns: `repeat(${visibleMenu.length}, minmax(0, 1fr))` }}
@@ -65,18 +80,29 @@ export default function TabBarMobile({ session }: TabBarMobileProps) {
                     const isActive = pathname === item.path;
 
                     return (
-                        <Link 
+                        <Link
                             href={item.path}
-                            key={item.id} 
-                            className="flex flex-col justify-center items-center gap-1"
+                            key={item.id}
+                            className="flex w-full flex-col justify-center items-center gap-0.5 active:scale-95 transition-transform"
                         >
-                            <div 
-                                className={clsx("p-2",
-                                    isActive ? "rounded-xl bg-primary text-primary-content" : ""
+                            <div
+                                className={clsx(
+                                    "px-4 py-1 rounded-full transition-colors duration-200",
+                                    isActive
+                                        ? "bg-primary text-primary-content shadow-sm"
+                                        : "text-base-content/60"
                                 )}
                             >
                                 {item.icon}
                             </div>
+                            <span
+                                className={clsx(
+                                    "text-[11px] leading-tight truncate max-w-full transition-colors duration-200",
+                                    isActive ? "text-primary font-semibold" : "text-base-content/60 font-medium"
+                                )}
+                            >
+                                {item.name}
+                            </span>
                         </Link>
                     )
                 })}
