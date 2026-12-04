@@ -32,12 +32,12 @@ export default function AkunAnggota({ pelanggan, onEdit }: AkunAnggotaProps) {
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-[560px] mx-auto">
-            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-md">
                 <div className="bg-gradient-to-br from-primary to-primary/70 px-5 pt-6 pb-12 text-primary-content">
                     <p className="text-xs font-medium opacity-80">Akun Saya</p>
                 </div>
                 <div className="-mt-10 flex flex-col items-center gap-2 px-5 pb-5 text-center">
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-base-100 bg-primary/15 text-3xl font-black text-primary shadow">
+                    <div className="relative z-10 flex h-20 w-20 items-center justify-center rounded-full border-4 border-base-100 bg-base-100 text-3xl font-black text-primary ring-2 ring-primary/30 shadow-lg">
                         {pelanggan.nama?.charAt(0)?.toUpperCase() || "?"}
                     </div>
                     <div>
