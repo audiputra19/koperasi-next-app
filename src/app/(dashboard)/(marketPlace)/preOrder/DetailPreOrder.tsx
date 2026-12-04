@@ -9,7 +9,7 @@ import { ubahStatusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
-import { ArrowLeft, Ban, LockKeyhole, LockKeyholeOpen, SquarePen, UserPlus } from "lucide-react";
+import { ArrowLeft, Ban, LockKeyhole, LockKeyholeOpen, SquarePen, Trash2, UserPlus } from "lucide-react";
 import moment from "moment-timezone";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,10 +23,11 @@ interface DetailPreOrderProps {
     daftarItem: DaftarItem[];
     daftarPelanggan: DaftarPelanggan[];
     onEdit: () => void;
+    onHapus: () => void;
     pauseRefresh: boolean;
 }
 
-export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPelanggan, onEdit, pauseRefresh }: DetailPreOrderProps) {
+export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPelanggan, onEdit, onHapus, pauseRefresh }: DetailPreOrderProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const [pesananDipilih, setPesananDipilih] = useState<PesananPreOrder | null>(null);
@@ -96,6 +97,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                     <ArrowLeft size={18} /> Daftar Pre Order
                 </Link>
 
+                <div className="flex flex-wrap gap-2">
                 {po.status !== "batal" && (
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" size="sm" className="flex gap-2" onClick={onEdit} disabled={!!proses}>
@@ -115,6 +117,12 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                         </Button>
                     </div>
                 )}
+                {po.pesananSelesai === 0 && (
+                    <Button variant="ghost" size="sm" className="flex gap-2 text-error" disabled={!!proses} onClick={onHapus}>
+                        <Trash2 size={16} /> Hapus PO
+                    </Button>
+                )}
+                </div>
             </div>
 
             <div className="rounded-box border border-base-300 bg-base-100 p-4 flex flex-col gap-3 text-sm">

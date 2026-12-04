@@ -273,6 +273,16 @@ export async function simpanPreOrder(payload: PreOrderPayload): Promise<MenuStat
     return kirimPreOrder("/input-preorder", { ...payload, user: session.nama || "Kasir System" }, "Gagal menyimpan pre order.");
 }
 
+// hapus pre order (ditolak backend kalau sudah ada pesanan yang masuk penjualan)
+export async function hapusPreOrder(idPo: number): Promise<MenuState> {
+    const session = await cekKasir();
+    if (!session) {
+        return { error: "Hanya Admin/Kasir yang dapat menghapus pre order." };
+    }
+
+    return kirimPreOrder("/delete-preorder", { idPo }, "Gagal menghapus pre order.");
+}
+
 export async function ubahStatusPreOrder(idPo: number, aksi: "tutup" | "buka" | "batal"): Promise<MenuState> {
     const session = await cekKasir();
     if (!session) {

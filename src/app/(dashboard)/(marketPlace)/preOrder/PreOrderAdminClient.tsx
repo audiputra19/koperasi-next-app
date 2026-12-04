@@ -3,13 +3,15 @@
 import DaftarPreOrderTable from "@/src/components/penjualan/DaftarPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
 import Modal from "@/src/components/ui/Modal";
+import { useToast } from "@/src/context/ToastContext";
+import { hapusPreOrder } from "@/src/features/penjualan/action";
 import { cn } from "@/src/lib/cn";
 import { DaftarItem, DaftarPelanggan } from "@/src/types/menu";
 import { PesananPreOrder, PreOrder } from "@/src/types/belanja";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import DetailPreOrder from "./DetailPreOrder";
 import FormPreOrder from "./FormPreOrder";
 import PreOrderAnggotaClient from "./PreOrderAnggotaClient";
@@ -30,6 +32,34 @@ export default function PreOrderAdminClient({
     const router = useRouter();
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [poEdit, setPoEdit] = useState<PreOrder | null>(null);
+    const [idDihapus, setIdDihapus] = useState<number[]>([]);
+    const hapusRef = useRef(false);
+    const { showToast } = useToast();
+
+    const handleHapus = async (po: PreOrder) => {
+        if (hapusRef.current) return;
+
+        const jumlahPesanan = po.pesananMenunggu;
+        const pesan = jumlahPesanan > 0
+            ? `Hapus pre order ${po.noPo}? ${jumlahPesanan} pesanan anggota yang menunggu ikut terhapus.`
+            : `Hapus pre order ${po.noPo}?`;
+        if (!window.confirm(pesan)) return;
+
+        hapusRef.current = true;
+        try {
+            const result = await hapusPreOrder(po.idPo);
+            if (result.error) {
+                showToast(result.error, "error");
+                return;
+            }
+            setIdDihapus((prev) => [...prev, po.idPo]);
+            showToast(result.success || "Pre order dihapus.", "success");
+            if (preOrderDipilih?.idPo === po.idPo) router.push("/preOrder");
+            router.refresh();
+        } finally {
+            hapusRef.current = false;
+        }
+    };
 
     const bukaForm = (po: PreOrder | null) => {
         setPoEdit(po);
@@ -65,6 +95,7 @@ export default function PreOrderAdminClient({
                     daftarItem={daftarItem}
                     daftarPelanggan={daftarPelanggan}
                     onEdit={() => bukaForm(preOrderDipilih)}
+                    onHapus={() => handleHapus(preOrderDipilih)}
                     pauseRefresh={isFormOpen}
                 />
             ) : (
@@ -82,7 +113,8 @@ export default function PreOrderAdminClient({
                     </div>
 
                     <DaftarPreOrderTable
-                        dataAwal={daftarPreOrder}
+                        dataAwal={daftarPreOrder.filter((po) => !idDihapus.includes(po.idPo))}
+                        onHapus={handleHapus}
                         onDetail={(po) => router.push(`/preOrder?id=${po.idPo}`)}
                         onEdit={(po) => bukaForm(po)}
                     />

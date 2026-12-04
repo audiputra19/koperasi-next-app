@@ -3,7 +3,7 @@
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { cn } from "@/src/lib/cn";
 import { PreOrder } from "@/src/types/belanja";
-import { Eye, SquarePen } from "lucide-react";
+import { Eye, SquarePen, Trash2 } from "lucide-react";
 import moment from "moment-timezone";
 
 type TablePreOrder = PreOrder & Record<string, unknown>;
@@ -12,6 +12,7 @@ interface DaftarPreOrderTableProps {
     dataAwal: PreOrder[];
     onDetail: (po: PreOrder) => void;
     onEdit: (po: PreOrder) => void;
+    onHapus: (po: PreOrder) => void;
 }
 
 export const labelStatusPreOrder: Record<string, string> = {
@@ -33,7 +34,7 @@ export const warnaStatusPreOrder: Record<string, string> = {
 export const formatPeriode = (po: Pick<PreOrder, "tanggalMulai" | "tanggalSelesai">) =>
     `${moment(po.tanggalMulai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")} - ${moment(po.tanggalSelesai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")}`;
 
-export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit }: DaftarPreOrderTableProps) {
+export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapus }: DaftarPreOrderTableProps) {
     const columns: TableColumn<TablePreOrder>[] = [
         {
             header: 'ACTION',
@@ -55,6 +56,16 @@ export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit }: Daft
                                 onClick={() => onEdit(po)}
                             >
                                 <SquarePen size={20} />
+                            </button>
+                        </div>
+                    )}
+                    {po.pesananSelesai === 0 && (
+                        <div className="tooltip" data-tip="Hapus">
+                            <button
+                                className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
+                                onClick={() => onHapus(po)}
+                            >
+                                <Trash2 size={20} />
                             </button>
                         </div>
                     )}
