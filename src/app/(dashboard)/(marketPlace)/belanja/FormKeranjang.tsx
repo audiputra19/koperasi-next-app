@@ -17,7 +17,7 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
     const { listBarang, total, updateQtyBarang, removeBarang, resetBelanja } = useBelanjaStore();
     const [isPending, setIsPending] = useState(false);
     const prosesRef = useRef(false);
-    const [orderTerkirim, setOrderTerkirim] = useState<number | null>(null);
+    const [orderTerkirim, setOrderTerkirim] = useState<string | null>(null);
     const { showToast } = useToast();
 
     const getStok = (kodeItem: string) =>
@@ -40,13 +40,13 @@ export default function FormKeranjang({ dataItem, onClose }: FormKeranjangProps)
                 listBarang.map((item) => ({ kodeItem: item.kodeItem, jumlah: item.jumlah }))
             );
 
-            if (result.error || !result.idOrder) {
+            if (result.error || !result.noOrder) {
                 showToast(result.error || "Gagal mengirim order.", "error");
                 return;
             }
 
             resetBelanja();
-            setOrderTerkirim(result.idOrder);
+            setOrderTerkirim(result.noOrder);
             showToast("Order berhasil dikirim ke kasir.", "success");
         } finally {
             prosesRef.current = false;

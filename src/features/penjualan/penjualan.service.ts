@@ -1,6 +1,6 @@
 import { apiFetch } from "@/src/lib/apiClient"
 import { DaftarPenjualan, DaftarPenjualanDetail, DeletePenjualan } from "@/src/types/penjualan"
-import { OrderBelanja } from "@/src/types/belanja"
+import { OrderBelanja, PesananPreOrder, PreOrder } from "@/src/types/belanja"
 
 export const PenjualanService = {
     getDaftarPenjualan: async(tglDari?: string, tglSampai?: string): Promise<DaftarPenjualan[]> => {
@@ -30,6 +30,26 @@ export const PenjualanService = {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({ status, tglDari, tglSampai }),
+            cache: 'no-store'
+        })
+    },
+    getDaftarPreOrder: async (berlangsung?: boolean, idPo?: number): Promise<PreOrder[]> => {
+        return apiFetch<PreOrder[]>('/get-preorder', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ berlangsung, idPo }),
+            cache: 'no-store'
+        })
+    },
+    getPesananPreOrder: async (filter: { idPo?: number; kdPelanggan?: string; status?: string }): Promise<PesananPreOrder[]> => {
+        return apiFetch<PesananPreOrder[]>('/get-pesanan-preorder', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(filter),
             cache: 'no-store'
         })
     },

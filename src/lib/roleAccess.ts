@@ -12,6 +12,7 @@ export const routeAccess: Record<string, Role[]> = {
     "/daftarPenjualan": ["Admin", "Pengawas", "Kasir"],
     "/inputKasir": ["Admin", "Kasir"],
     "/orderBelanja": ["Admin", "Kasir"],
+    "/preOrder": ["Admin", "Kasir", "Anggota"],
     "/inputSon": ["Admin", "Kasir"],
 };
 

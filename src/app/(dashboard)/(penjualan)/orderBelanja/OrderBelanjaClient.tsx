@@ -39,7 +39,7 @@ export default function OrderBelanjaClient({ dataAwal, status, tglDari, tglSampa
             <Modal
                 isOpen={!!orderDipilih}
                 onClose={() => setOrderDipilih(null)}
-                title={orderDipilih ? `Order No. ${orderDipilih.idOrder}` : "Order"}
+                title={orderDipilih ? `Order ${orderDipilih.noOrder}` : "Order"}
                 className="max-w-[650px]"
             >
                 {orderDipilih && (

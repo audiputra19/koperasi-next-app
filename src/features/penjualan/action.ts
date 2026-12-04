@@ -3,7 +3,7 @@
 import { BASE_URL } from "@/src/lib/apiClient";
 import { MenuState } from "@/src/types/menu";
 import { EditKasirPayload, KasirPayload } from "@/src/types/penjualan";
-import { DataBelanja, OrderBelanjaState } from "@/src/types/belanja";
+import { DataBelanja, OrderBelanjaState, PreOrderPayload } from "@/src/types/belanja";
 import { getSession } from "@/src/lib/session";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { revalidatePath } from "next/cache";
@@ -147,7 +147,7 @@ export async function buatOrderBelanja(
         }
 
         revalidatePath("/orderBelanja");
-        return { success: result.message || "Order berhasil dikirim!", idOrder: result.idOrder };
+        return { success: result.message || "Order berhasil dikirim!", idOrder: result.idOrder, noOrder: result.noOrder ?? String(result.idOrder) };
     } catch (error) {
         console.error("Buat Order Belanja Error:", error);
         if ((error as { name?: string })?.name === "TimeoutError") {
@@ -226,5 +226,151 @@ export async function batalOrderBelanja(idOrder: number): Promise<MenuState> {
     } catch (error) {
         console.error("Batal Order Belanja Error:", error);
         return { error: "Gagal terhubung ke server, order belum dibatalkan." };
+    }
+}
+
+// ===== Pre Order =====
+
+async function kirimPreOrder(endpoint: string, body: unknown, pesanGagal: string): Promise<MenuState> {
+    try {
+        const response = await fetch(`${BASE_URL}${endpoint}`, {
+            method: "POST",
+            signal: AbortSignal.timeout(KASIR_TIMEOUT_MS),
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            body: JSON.stringify(body)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            return { error: result.message || pesanGagal };
+        }
+
+        return { success: result.message || "Berhasil." };
+    } catch (error) {
+        console.error(`Pre Order ${endpoint} Error:`, error);
+        if ((error as { name?: string })?.name === "TimeoutError") {
+            return { error: "Server tidak merespons, status belum pasti. Muat ulang halaman lalu cek kembali." };
+        }
+        return { error: "Gagal terhubung ke server, data belum tersimpan." };
+    }
+}
+
+// admin/kasir: buat baru (tanpa idPo) atau ubah pre order
+export async function simpanPreOrder(payload: PreOrderPayload): Promise<MenuState> {
+    const session = await cekKasir();
+    if (!session) {
+        return { error: "Hanya Admin/Kasir yang dapat mengatur pre order." };
+    }
+
+    if (!payload.judul?.trim()) return { error: "Judul pre order wajib diisi." };
+    if (!payload.tanggalMulai || !payload.tanggalSelesai) return { error: "Periode pre order belum lengkap." };
+    if (!payload.items || payload.items.length === 0) return { error: "Pilih minimal 1 item untuk pre order." };
+
+    return kirimPreOrder("/input-preorder", { ...payload, user: session.nama || "Kasir System" }, "Gagal menyimpan pre order.");
+}
+
+export async function ubahStatusPreOrder(idPo: number, aksi: "tutup" | "buka" | "batal"): Promise<MenuState> {
+    const session = await cekKasir();
+    if (!session) {
+        return { error: "Hanya Admin/Kasir yang dapat mengatur pre order." };
+    }
+
+    return kirimPreOrder("/status-preorder", { idPo, aksi, user: session.nama || "Kasir System" }, "Gagal mengubah status pre order.");
+}
+
+// anggota (yang login) mengisi / mengubah pesanan pre order
+export async function kirimPesananPreOrder(
+    idPo: number,
+    items: { kodeItem: string; jumlah: number }[],
+    catatan: string
+): Promise<MenuState> {
+    const session = await getSession();
+    if (!session) {
+        return { error: "Sesi habis, silakan login ulang." };
+    }
+
+    if (!items || items.some((item) => !item.kodeItem || !Number.isInteger(Number(item.jumlah)) || Number(item.jumlah) < 0)) {
+        return { error: "Jumlah pesanan tidak valid." };
+    }
+    if (!items.some((item) => Number(item.jumlah) > 0)) {
+        return { error: "Isi jumlah minimal 1 item." };
+    }
+
+    try {
+        const daftarPelanggan = await MenuService.getDaftarPelanggan(session.userId);
+        const pelanggan = daftarPelanggan.find((p) => String(p.kode) === String(session.userId));
+        if (!pelanggan) {
+            return { error: "Akun Anda tidak terdaftar sebagai pelanggan." };
+        }
+
+        return kirimPreOrder("/input-pesanan-preorder", {
+            idPo,
+            items,
+            catatan,
+            dataPelanggan: {
+                kodePelanggan: String(pelanggan.kode),
+                namaPelanggan: pelanggan.nama,
+                sumberPelanggan: pelanggan.sumber,
+            },
+        }, "Gagal mengirim pesanan.");
+    } catch (error) {
+        console.error("Kirim Pesanan Pre Order Error:", error);
+        return { error: "Gagal terhubung ke server, pesanan belum terkirim." };
+    }
+}
+
+// anggota hanya bisa membatalkan pesanannya sendiri selama periode berlangsung; admin/kasir kapan saja sebelum diproses
+export async function batalPesananPreOrder(idPesanan: number): Promise<MenuState> {
+    const session = await getSession();
+    if (!session) {
+        return { error: "Sesi habis, silakan login ulang." };
+    }
+
+    const isPetugas = ["Admin", "Kasir"].includes(session.role);
+
+    return kirimPreOrder("/batal-pesanan-preorder", {
+        idPesanan,
+        user: session.nama || "System",
+        kdPelanggan: isPetugas ? undefined : String(session.userId),
+    }, "Gagal membatalkan pesanan.");
+}
+
+// kasir memproses pesanan pre order jadi penjualan (stok, limit belanja & izin kredit dicek backend)
+export async function prosesPesananPreOrder(idPesanan: number, metode: number): Promise<MenuState> {
+    try {
+        const session = await cekKasir();
+        if (!session) {
+            return { error: "Hanya Admin/Kasir yang dapat memproses pesanan." };
+        }
+
+        const response = await fetch(`${BASE_URL}/input-kasir`, {
+            method: "POST",
+            signal: AbortSignal.timeout(KASIR_TIMEOUT_MS),
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            body: JSON.stringify({
+                idPesananPo: idPesanan,
+                metode: Number(metode),
+                userBuat: session.nama || "Kasir System",
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            return { error: result.message || "Gagal menyimpan transaksi ke server." };
+        }
+
+        revalidatePath("/daftarPenjualan");
+        return { success: result.message || "Transaksi berhasil disimpan!" };
+    } catch (error) {
+        console.error("Proses Pesanan Pre Order Error:", error);
+        return { error: pesanGagalKasir(error) };
     }
 }

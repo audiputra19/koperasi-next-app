@@ -62,9 +62,9 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
         },
         {
             header: 'NO. ORDER',
-            sortKey: 'idOrder',
+            sortKey: 'noOrder',
             className: 'text-center',
-            renderCell: (o) => o.idOrder
+            renderCell: (o) => o.noOrder
         },
         {
             header: 'TANGGAL',
@@ -123,7 +123,7 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
         <DataTable<TableOrder>
             dataAwal={dataAwal as TableOrder[]}
             columns={columns}
-            searchKeys={['idOrder', 'namaPelanggan', 'kdPelanggan']}
+            searchKeys={['noOrder', 'namaPelanggan', 'kdPelanggan']}
             filenameExport="Daftar_Order_Belanja"
             toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
@@ -166,7 +166,7 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
             }
             excelMapping={(o, idx) => ({
                 No: idx + 1,
-                NoOrder: o.idOrder,
+                NoOrder: o.noOrder,
                 Tanggal: moment(o.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss"),
                 KodePelanggan: o.kdPelanggan,
                 NamaPelanggan: o.namaPelanggan,
@@ -179,7 +179,7 @@ export default function DaftarOrderTable({ dataAwal, status, tglDari, tglSampai,
             pdfMapping={(o, idx) => [
                 idx + 1,
                 "",
-                o.idOrder,
+                o.noOrder,
                 moment(o.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm:ss"),
                 o.kdPelanggan,
                 o.namaPelanggan,

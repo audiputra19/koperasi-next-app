@@ -28,7 +28,7 @@ export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaP
     const jalankan = async (jenis: "acc" | "batal") => {
         if (prosesRef.current) return;
 
-        if (jenis === "batal" && !window.confirm(`Batalkan order No. ${order.idOrder} atas nama ${order.namaPelanggan}?`)) {
+        if (jenis === "batal" && !window.confirm(`Batalkan order ${order.noOrder} atas nama ${order.namaPelanggan}?`)) {
             return;
         }
 
