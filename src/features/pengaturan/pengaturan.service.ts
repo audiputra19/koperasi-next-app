@@ -52,9 +52,9 @@ export const PengaturanService = {
     getHakAkses: async (): Promise<HakAkses> => bacaHakAkses((await getPengaturanCepat()).hakAkses),
     // Admin dibatasi 1 tab (Pengaturan → Hak Akses)
     getSatuTabAdmin: async (): Promise<boolean> => (await getPengaturanCepat()).satuTabAdmin !== "0",
-    // logo koperasi (data URL), "" = logo bawaan aplikasi
-    getLogo: async (): Promise<string> => {
-        if (cacheLogo && Date.now() - cacheLogo.waktu < UMUR_CACHE_MS) return cacheLogo.data;
+    // logo koperasi (data URL), "" = logo bawaan aplikasi. segar = selalu ambil dari server (logo baru langsung tampil)
+    getLogo: async (segar = false): Promise<string> => {
+        if (!segar && cacheLogo && Date.now() - cacheLogo.waktu < UMUR_CACHE_MS) return cacheLogo.data;
         try {
             const hasil = await apiFetch<{ logo: string }>('/get-logo', {
                 method: 'POST',

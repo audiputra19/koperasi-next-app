@@ -66,7 +66,7 @@ function Kolom({ label, children, ket }: { label: string; children: React.ReactN
     );
 }
 
-export default function IdentitasKoperasi({ pengaturan, logo }: IdentitasKoperasiProps) {
+export default function IdentitasKoperasi({ pengaturan, logo: logoServer }: IdentitasKoperasiProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const awal = pengaturan.data;
@@ -78,6 +78,9 @@ export default function IdentitasKoperasi({ pengaturan, logo }: IdentitasKoperas
     const [logoBaru, setLogoBaru] = useState<string | null>(null); // null = belum dipilih
     const [simpanLogoJalan, setSimpanLogoJalan] = useState(false);
     const inputLogoRef = useRef<HTMLInputElement>(null);
+    // logo yang baru disimpan langsung dipakai, tanpa menunggu halaman dimuat ulang
+    const [logoTersimpan, setLogoTersimpan] = useState<string | null>(null);
+    const logo = logoTersimpan ?? logoServer;
     const logoTampil = logoBaru ?? (logo || "/logo-koperasi");
 
     const pilihLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,8 +102,12 @@ export default function IdentitasKoperasi({ pengaturan, logo }: IdentitasKoperas
         try {
             const hasil = await simpanLogo(nilai);
             if (hasil.error) return showToast(hasil.error, "error");
-            showToast(nilai ? "Logo tersimpan. Tampil di semua pengguna paling lambat 1 menit lagi." : "Logo dikembalikan ke bawaan.", "success");
+            // perbarui cache gambar browser lalu ganti logo di pratinjau & sidebar seketika
+            await fetch("/logo-koperasi", { cache: "reload" }).catch(() => null);
+            setLogoTersimpan(nilai);
             setLogoBaru(null);
+            showToast(nilai ? "Logo tersimpan." : "Logo dikembalikan ke bawaan.", "success");
+            window.dispatchEvent(new Event("logo-koperasi-berubah"));
             router.refresh();
         } catch {
             showToast("Gagal terhubung ke server. Periksa koneksi lalu coba lagi.", "error");

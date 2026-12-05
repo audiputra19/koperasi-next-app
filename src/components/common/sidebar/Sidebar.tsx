@@ -11,7 +11,7 @@ import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, P
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
-import { Fragment, useActionState, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
@@ -40,6 +40,13 @@ interface SidebarProps {
 
 export default function Sidebar({ session, awalCiut = false, hakAkses }: SidebarProps) {
     const [isCollapsed, setIsCollapsed] = useState<boolean>(awalCiut);
+    // logo diganti di Pengaturan → gambar dimuat ulang tanpa refresh halaman
+    const [versiLogo, setVersiLogo] = useState(0);
+    useEffect(() => {
+        const muatUlang = () => setVersiLogo(Date.now());
+        window.addEventListener("logo-koperasi-berubah", muatUlang);
+        return () => window.removeEventListener("logo-koperasi-berubah", muatUlang);
+    }, []);
     const { isMobileOpen, closeSidebar } = useSidebarMobile();
     const initialState: AuthState = {};
     const [state, formAction, isPending] = useActionState(logout, initialState);
@@ -282,7 +289,7 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                     >
                         <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-base-100 ring-1 ring-base-300">
                             <Image
-                                src="/logo-koperasi"
+                                src={versiLogo ? `/logo-koperasi?v=${versiLogo}` : "/logo-koperasi"}
                                 unoptimized
                                 alt="Logo Kopsa"
                                 width={28}

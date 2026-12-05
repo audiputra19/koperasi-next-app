@@ -30,7 +30,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
             ? MenuService.getDaftarPelanggan().then((d) => d.filter((p) => p.sumber === "karyawan")).catch(() => [])
             : Promise.resolve([]),
         tab === "koperasi" || tab === "transaksi" || tab === "hakAkses" ? PengaturanService.getPengaturan() : Promise.resolve(null),
-        tab === "koperasi" ? PengaturanService.getLogo() : Promise.resolve(""),
+        tab === "koperasi" ? PengaturanService.getLogo(true) : Promise.resolve(""),
         tab === "log" ? PengaturanService.getLogAktivitas(tglDari, tglSampai).catch(() => null) : Promise.resolve([]),
     ]);
 
