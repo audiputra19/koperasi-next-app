@@ -75,7 +75,7 @@ export default function PreOrderAnggotaClient({ daftarPreOrder, pesananSaya, tan
                 ) : (
                     <div className="flex flex-col gap-3">
                         {pesananSaya.map((p) => (
-                            <div key={p.idPesanan} className="rounded-2xl border border-base-300 bg-base-100 p-4 text-sm flex flex-col gap-3 shadow-sm">
+                            <div key={p.idPesanan} className="[content-visibility:auto] [contain-intrinsic-size:auto_180px] rounded-2xl border border-base-300 bg-base-100 p-4 text-sm flex flex-col gap-3 shadow-sm">
                                 <div className="flex flex-wrap items-start justify-between gap-2">
                                     <div>
                                         <div className="font-semibold">{p.noPesanan}</div>

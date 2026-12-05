@@ -12,6 +12,10 @@ import { SessionPayload } from "@/src/types/auth";
 import Modal from "@/src/components/ui/Modal";
 import { useToast } from "@/src/context/ToastContext";
 import FormKeranjang from "./FormKeranjang";
+import { createPortal } from "react-dom";
+
+// kartu dirender bertahap (ditambah saat scroll mendekati bawah), agar halaman & animasi sidebar ringan
+const KARTU_PER_TAHAP = 60;
 
 interface DaftarItemClientProps {
     dataAwal: DaftarItem[];
@@ -56,6 +60,25 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
         );
     }, [dataAwal, keyword]);
 
+    // render bertahap: mulai dari awal lagi tiap hasil search berubah
+    const [jumlahTampil, setJumlahTampil] = useState(KARTU_PER_TAHAP);
+    const [itemsSebelum, setItemsSebelum] = useState(filteredItems);
+    if (itemsSebelum !== filteredItems) {
+        setItemsSebelum(filteredItems);
+        setJumlahTampil(KARTU_PER_TAHAP);
+    }
+    const penandaBawahRef = useRef<HTMLDivElement>(null);
+    const masihAdaKartu = jumlahTampil < filteredItems.length;
+    useEffect(() => {
+        const penanda = penandaBawahRef.current;
+        if (!masihAdaKartu || !penanda) return;
+        const pengamat = new IntersectionObserver((entri) => {
+            if (entri[0]?.isIntersecting) setJumlahTampil((n) => n + KARTU_PER_TAHAP);
+        }, { rootMargin: "800px 0px" });
+        pengamat.observe(penanda);
+        return () => pengamat.disconnect();
+    }, [masihAdaKartu, jumlahTampil]);
+
     const handleCart = (p: DaftarItem) => {
         const diKeranjang = listBarang.find((b) => b.kodeItem === p.kode)?.jumlah ?? 0;
         if (diKeranjang >= Number(p.stok)) {
@@ -83,7 +106,8 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
     };
 
     return (
-        <div className="w-full max-w-[1440px]">
+        // animasi sidebar cara biasa: kartu ikut melebar perlahan (kartu di luar layar dilewati, jadi tetap ringan)
+        <div className="w-full max-w-[1440px]" data-animasi-sidebar="ikut">
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
                 <div className="flex items-center gap-4 p-4 sm:p-5">
@@ -148,7 +172,7 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
                     "lg:grid-cols-4 lg:gap-5",
                     "xl:grid-cols-5"
                 )}>
-                    {filteredItems.map((item) => {
+                    {filteredItems.slice(0, jumlahTampil).map((item) => {
                         const stok = Number(item.stok);
                         const harga = Number(item.hargaJual ?? 0);
                         const stokRendah = stok <= Number(item.stokMinimal ?? 0);
@@ -157,6 +181,8 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
                             <div
                                 key={item.kode}
                                 className={cn(
+                                    // kartu di luar layar tidak disusun/digambar (ringan saat scroll & animasi sidebar)
+                                    "[content-visibility:auto] [contain-intrinsic-size:auto_250px]",
                                     "flex flex-col overflow-hidden rounded-2xl",
                                     "border border-base-300 bg-base-100 shadow-sm",
                                     "transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
@@ -208,8 +234,11 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
                     })}
                 </div>
             )}
+            {masihAdaKartu && <div ref={penandaBawahRef} className="h-px" />}
 
-            {mounted && jumlahKeranjang > 0 && (
+            {/* dirender ke body: saat animasi sidebar isi halaman diberi lapisan sendiri (transform),
+                elemen fixed di dalamnya akan ikut bergeser */}
+            {mounted && jumlahKeranjang > 0 && createPortal(
                 <button
                     className={cn(
                         "fixed bottom-[78px] right-4 z-30 flex items-center gap-2 rounded-full p-3.5",
@@ -227,7 +256,8 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
                     </span>
                     <span className="hidden sm:inline">{jumlahKeranjang}</span>
                     <span className="hidden sm:inline text-sm">· Rp {total.toLocaleString("id-ID")}</span>
-                </button>
+                </button>,
+                document.body
             )}
 
             <Modal

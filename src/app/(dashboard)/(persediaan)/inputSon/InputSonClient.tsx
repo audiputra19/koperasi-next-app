@@ -241,7 +241,7 @@ export function InputSonClient({ itemData, session }: InputSonClientProps) {
                                 {itemList.map((item) => {
                                     const difference = item.physicalStock - item.systemStock;
                                     return (
-                                        <div key={item.itemCode} className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5 xl:flex-nowrap xl:gap-4">
+                                        <div key={item.itemCode} className="[content-visibility:auto] [contain-intrinsic-size:auto_64px] flex flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-3 transition-colors hover:bg-primary/5 xl:flex-nowrap xl:gap-4">
                                             {/* HP: nama + selisih + hapus di baris 1, sistem/fisik di baris 2. Layar besar: satu baris */}
                                             <div className="contents">
                                                 <div className="order-1 min-w-0 flex-1 xl:min-w-[160px]">

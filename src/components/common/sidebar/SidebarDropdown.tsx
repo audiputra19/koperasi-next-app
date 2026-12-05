@@ -240,11 +240,19 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
                 document.body
             )}
 
+            {/* buka/tutup memakai grid-rows 1fr ↔ 0fr: tinggi beranimasi sesuai tinggi aslinya (max-height membuat
+                ikon di bawahnya diam dulu lalu meloncat), durasi & easing sama dengan animasi lebar sidebar */}
             <div
                 className={clsx(
-                    "ml-[26px] border-l-2 pl-3 space-y-0.5 transition-all duration-300 overflow-hidden",
-                    isChildActive ? "border-primary/25" : "border-base-300",
-                    isDropdownOpen ? 'max-h-40 opacity-100 py-1 mt-0.5 visible' : 'max-h-0 opacity-0 py-0 invisible'
+                    "grid transition-[grid-template-rows,opacity,visibility] duration-300 ease-in-out",
+                    isDropdownOpen ? "grid-rows-[1fr] opacity-100 visible" : "grid-rows-[0fr] opacity-0 invisible"
+                )}
+            >
+            <div className="min-h-0 overflow-hidden">
+            <div
+                className={clsx(
+                    "ml-[26px] mt-0.5 border-l-2 pl-3 py-1 space-y-0.5",
+                    isChildActive ? "border-primary/25" : "border-base-300"
                 )}
             >
                 {item.subMenu?.map((sub) => {
@@ -274,6 +282,8 @@ export default function SidebarDropdown({ item, isCollapsed, isOpen, onToggle }:
                         </Link>
                     );
                 })}
+            </div>
+            </div>
             </div>
         </div>
     )

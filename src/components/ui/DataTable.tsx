@@ -31,7 +31,7 @@ interface DataTableProps<T extends Record<string, unknown>> {
 // tinggi minimal area tabel (= tinggi lama, pas di layar kecil)
 const TINGGI_MIN = 390;
 // mode stickyHalaman: jumlah baris yang ditambahkan tiap kali scroll mendekati bawah
-const BARIS_PER_TAHAP = 50;
+const BARIS_PER_TAHAP = 30;
 
 export default function DataTable<T extends Record<string, unknown>>({
     dataAwal,
@@ -149,7 +149,15 @@ export default function DataTable<T extends Record<string, unknown>>({
         const target: HTMLElement | Window = wadahScroll ?? window;
         target.addEventListener('scroll', periksaNanti, { passive: true });
         window.addEventListener('resize', periksaNanti);
-        const pengamat = new ResizeObserver(periksaNanti);
+        // hanya saat tinggi kartu berubah (mis. baris bertambah). Perubahan lebar (animasi sidebar) tidak
+        // memengaruhi status menempel, jadi tidak perlu dicek tiap frame
+        let tinggiLama = -1;
+        const pengamat = new ResizeObserver((entri) => {
+            const tinggi = entri[0]?.contentRect.height ?? 0;
+            if (tinggi === tinggiLama) return;
+            tinggiLama = tinggi;
+            periksaNanti();
+        });
         pengamat.observe(kartu);
         return () => {
             cancelAnimationFrame(frame);

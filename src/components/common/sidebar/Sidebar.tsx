@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
 import { Fragment, useActionState, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import SidebarDropdown from "./SidebarDropdown";
 import SidebarLink from "./SidebarLink";
 
@@ -29,7 +30,7 @@ const LEBAR_BUKA = 240;
 const LEBAR_CIUT = 78;
 const DURASI_ANIMASI_MS = 300;
 // jumlah elemen di isi halaman; di atas ini animasi sidebar memakai mode ringan (lebar konten dikunci)
-const BATAS_ELEMEN_HALAMAN_BERAT = 2500;
+const BATAS_ELEMEN_HALAMAN_BERAT = 1200;
 
 interface SidebarProps {
     session: SessionPayload | null
@@ -138,29 +139,88 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
     );
     const tampilCollapsed = isCollapsed && !layarKecil && !isMobileOpen;
 
-    const timerAnimasiLebar = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const asideRef = useRef<HTMLElement>(null);
+    // membereskan animasi halaman berat yang sedang berjalan (dipanggil saat selesai / diklik lagi)
+    const selesaiAnimasi = useRef<(() => void) | null>(null);
     const toggleSidebar = () => {
         const ciut = !isCollapsed;
-        // Halaman ringan (mis. Input Kasir, dashboard): isi halaman ikut menyesuaikan lebar tiap frame → paling mulus.
-        // Halaman berat (banyak elemen, mis. tabel panjang): lebar isi halaman langsung dikunci ke ukuran akhir,
-        // jadi cukup disusun ulang 1x (bukan tiap frame) dan hanya bergeser mengikuti sidebar → tetap ringan.
+        const simpanCookie = () => {
+            // disimpan 1 tahun, dibaca layout saat refresh
+            document.cookie = `kopsa-sidebar-ciut=${ciut ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+        };
         const konten = document.getElementById("konten-utama");
-        if (konten && konten.getElementsByTagName("*").length > BATAS_ELEMEN_HALAMAN_BERAT) {
-            const selisih = LEBAR_BUKA - LEBAR_CIUT;
-            const lebarAkhir = konten.clientWidth + (ciut ? selisih : -selisih);
-            const anak = Array.from(konten.children) as HTMLElement[];
-            if (timerAnimasiLebar.current) clearTimeout(timerAnimasiLebar.current);
-            konten.style.overflowX = "hidden";
-            anak.forEach((el) => { el.style.width = `${lebarAkhir}px`; el.style.flexShrink = "0"; });
-            timerAnimasiLebar.current = setTimeout(() => {
-                konten.style.overflowX = "";
-                anak.forEach((el) => { el.style.width = ""; el.style.flexShrink = ""; });
-                timerAnimasiLebar.current = null;
-            }, DURASI_ANIMASI_MS + 30);
+        const aside = asideRef.current;
+        const wadah = konten?.parentElement;
+        // Halaman ringan (mis. Input Kasir, Input SON): lebar sidebar dianimasikan biasa, isi halaman ikut
+        // menyesuaikan tiap frame → paling mulus.
+        // Halaman berat (elemen banyak, mis. tabel): menyusun ulang isi tiap frame
+        // memakan thread utama sehingga sidebar ikut patah. Maka isi halaman disusun ulang 1x ke bentuk akhir,
+        // lalu gerakan sidebar & geseran isi memakai animasi transform (dikerjakan compositor/GPU, tidak
+        // tertahan thread utama).
+        // Halaman bisa memilih sendiri lewat atribut data-animasi-sidebar: "transform" (selalu cara berat) atau
+        // "ikut" (mis. Belanja: kartu harus ikut melebar perlahan). Cara "ikut": sidebar tetap digerakkan compositor
+        // (selalu mulus), isi halaman melebar lewat transisi margin; kalau thread utama lambat yang turun frame
+        // hanya isi halaman, sidebar tidak ikut patah.
+        const pilihan = konten?.querySelector<HTMLElement>("[data-animasi-sidebar]")?.dataset.animasiSidebar;
+        const ikut = pilihan === "ikut";
+        const berat = konten && aside && wadah && (
+            ikut || pilihan === "transform" || konten.getElementsByTagName("*").length > BATAS_ELEMEN_HALAMAN_BERAT
+        );
+        if (!berat) {
+            setIsCollapsed(ciut);
+            simpanCookie();
+            return;
         }
-        setIsCollapsed(ciut);
-        // disimpan 1 tahun, dibaca layout saat refresh
-        document.cookie = `kopsa-sidebar-ciut=${ciut ? "1" : "0"}; path=/; max-age=31536000; samesite=lax`;
+        selesaiAnimasi.current?.();
+
+        const geser = LEBAR_BUKA - LEBAR_CIUT;
+        const lebarAkhir = ciut ? LEBAR_CIUT : LEBAR_BUKA;
+        const easing = "cubic-bezier(0.4, 0, 0.2, 1)";
+        // sidebar jadi lapisan di atas isi halaman selebar penuh (tepinya digeser dengan transform),
+        // isi halaman langsung memakai posisi & lebar akhir di bawahnya
+        wadah.style.position = "relative";
+        wadah.style.backgroundColor = "var(--color-base-200)";
+        Object.assign(aside.style, {
+            position: "absolute", top: "0", left: "0", width: `${LEBAR_BUKA}px`,
+            overflow: "hidden", transition: "none", willChange: "transform",
+        });
+        konten.style.marginLeft = `${ikut ? (ciut ? LEBAR_BUKA : LEBAR_CIUT) : lebarAkhir}px`;
+        flushSync(() => setIsCollapsed(ciut));
+        simpanCookie();
+        if (ikut) {
+            void konten.offsetWidth; // posisi awal dipasang dulu, baru transisi ke posisi akhir
+            konten.style.transition = `margin-left ${DURASI_ANIMASI_MS}ms ${easing}`;
+            konten.style.marginLeft = `${lebarAkhir}px`;
+        }
+
+        // tepi kanan sidebar: aside digeser ke kiri, isinya digeser balik (diam di tempat) → hanya tepinya bergerak
+        const opsi: KeyframeAnimationOptions = { duration: DURASI_ANIMASI_MS, easing, fill: "forwards" };
+        const tepiAwal = ciut ? 0 : -geser;
+        const tepiAkhir = ciut ? -geser : 0;
+        const animasi = [
+            aside.animate([{ transform: `translateX(${tepiAwal}px)` }, { transform: `translateX(${tepiAkhir}px)` }], opsi),
+            ...Array.from(aside.children).map((el) =>
+                el.animate([{ transform: `translateX(${-tepiAwal}px)` }, { transform: `translateX(${-tepiAkhir}px)` }], opsi)
+            ),
+            // isi halaman (cara berat) mulai dari posisi lamanya lalu bergeser mengikuti tepi sidebar
+            ...(ikut ? [] : [konten.animate([{ transform: `translateX(${ciut ? geser : -geser}px)` }, { transform: "translateX(0)" }], opsi)]),
+        ];
+
+        // selesai: kembali ke tata letak biasa (posisi & ukurannya sama, tidak terlihat berubah)
+        const bereskan = () => {
+            if (selesaiAnimasi.current !== bereskan) return;
+            selesaiAnimasi.current = null;
+            for (const prop of ["position", "top", "left", "width", "overflow", "willChange"] as const) aside.style[prop] = "";
+            konten.style.transition = "";
+            konten.style.marginLeft = "";
+            wadah.style.position = "";
+            wadah.style.backgroundColor = "";
+            animasi.forEach((a) => a.cancel());
+            void aside.offsetWidth; // lebar akhir dipasang tanpa transisi, baru transisi dikembalikan
+            aside.style.transition = "";
+        };
+        selesaiAnimasi.current = bereskan;
+        animasi[0].finished.then(bereskan, () => {});
     };
 
     // akordeon: hanya satu dropdown terbuka. Awalnya (dan tiap pindah halaman) grup halaman aktif yang dibuka.
@@ -195,6 +255,7 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                 />
             )}
             <aside
+                ref={asideRef}
                 className={cn(
                     "bg-base-100 bg-linear-to-b from-base-100 from-60% to-primary/5 border-r border-base-300 transition-[width,translate] duration-300 ease-in-out z-50 hidden md:flex md:flex-col md:sticky top-0",
                     tampilCollapsed ? 'md:w-[78px]' : 'md:w-[240px]',
@@ -286,18 +347,17 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                         return (
                             <Fragment key={item.id}>
                                 {tampilLabel && (
-                                    // saat diciutkan label memudar, diganti garis pendek di tengah ikon
-                                    <div className={cn("relative h-4 overflow-hidden mb-1.5", idx === 0 ? "mt-0" : "mt-4")}>
+                                    // saat diciutkan label memudar & barisnya menutup (tinggi 0) → ikon rapat tanpa jarak antar grup
+                                    <div className={cn(
+                                        "relative overflow-hidden transition-[height,margin] duration-300 ease-in-out",
+                                        tampilCollapsed ? "h-0 mt-0 mb-0" : cn("h-4 mb-1.5", idx === 0 ? "mt-0" : "mt-4")
+                                    )}>
                                         <span className={cn(
                                             "absolute inset-y-0 left-[11px] text-[10px] font-bold uppercase tracking-widest text-base-content/40 whitespace-nowrap transition-opacity ease-in-out",
                                             tampilCollapsed ? "opacity-0 duration-150" : "opacity-100 duration-300 delay-100"
                                         )}>
                                             {grup}
                                         </span>
-                                        <span className={cn(
-                                            "absolute left-[19px] top-1/2 h-px w-4 bg-base-300 transition-opacity ease-in-out",
-                                            tampilCollapsed ? "opacity-100 duration-300 delay-100" : "opacity-0 duration-150"
-                                        )} />
                                     </div>
                                 )}
                                 {'subMenu' in item && item.subMenu && item.subMenu.length > 0
