@@ -9,7 +9,7 @@ import { DaftarPelanggan } from "@/src/types/menu";
 import { KeyRound, Search, ShieldCheck, ShieldOff, UserCog, UserPlus, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { keteranganPeran } from "./AkunSaya";
+import { useKeteranganPeran } from "./AkunSaya";
 import FormPengguna from "./FormPengguna";
 
 interface PenggunaPeranProps {
@@ -22,6 +22,7 @@ export const PERAN_PETUGAS = ["Admin", "Kasir", "Pengawas"] as const;
 export default function PenggunaPeran({ session, daftarKaryawan }: PenggunaPeranProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
+    const keteranganPeran = useKeteranganPeran();
     const [cari, setCari] = useState("");
     const [form, setForm] = useState<{ mode: "tambah" | "ubah"; data: DaftarPelanggan | null } | null>(null);
     const [prosesKode, setProsesKode] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export default function PenggunaPeran({ session, daftarKaryawan }: PenggunaPeran
                                 <span className="truncate text-xs font-semibold text-base-content/60 @3xl:text-base @3xl:font-bold @3xl:text-base-content">{peran}</span>
                                 <span className="text-lg font-bold @3xl:text-xs @3xl:font-normal @3xl:text-base-content/50">{jumlah(peran)}<span className="hidden @3xl:inline"> orang</span></span>
                             </p>
-                            <p className="hidden text-xs text-base-content/60 @3xl:block">{keteranganPeran[peran]}</p>
+                            <p className="hidden text-xs text-base-content/60 @3xl:block">{keteranganPeran(peran).menu}</p>
                         </div>
                     </div>
                 ))}

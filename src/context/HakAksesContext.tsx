@@ -32,6 +32,11 @@ export function useBoleh() {
 
 const pisah = (nilai: string) => nilai.split(",").map((v) => v.trim()).filter(Boolean);
 
+// hak akses semua role (untuk keterangan hak akses di Pengaturan)
+export function useHakAkses() {
+    return useContext(HakAksesContext).hakAkses;
+}
+
 // satuan item & metode bayar yang aktif (Pengaturan → Aturan Transaksi)
 export function usePengaturanKlien() {
     const p = useContext(HakAksesContext).pengaturan ?? PENGATURAN_BAWAAN;

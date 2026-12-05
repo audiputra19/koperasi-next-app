@@ -10,7 +10,7 @@ import { DaftarPelanggan } from "@/src/types/menu";
 import { Check, Eye, EyeOff, Save, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { keteranganPeran } from "./AkunSaya";
+import { useKeteranganPeran } from "./AkunSaya";
 import { PERAN_PETUGAS } from "./PenggunaPeran";
 
 interface FormPenggunaProps {
@@ -24,6 +24,7 @@ interface FormPenggunaProps {
 export default function FormPengguna({ mode, data, kandidat, session, onClose }: FormPenggunaProps) {
     const router = useRouter();
     const { showToast } = useToast();
+    const keteranganPeran = useKeteranganPeran();
     const [karyawan, setKaryawan] = useState<DaftarPelanggan | null>(data);
     const [peran, setPeran] = useState<string>(data?.role && PERAN_PETUGAS.includes(data.role as typeof PERAN_PETUGAS[number]) ? data.role : "Kasir");
     const [password, setPassword] = useState("");
@@ -118,7 +119,7 @@ export default function FormPengguna({ mode, data, kandidat, session, onClose }:
                                 </span>
                                 <span className="min-w-0">
                                     <span className="block text-sm font-semibold">{p}</span>
-                                    <span className="block text-xs text-base-content/60">{keteranganPeran[p]}</span>
+                                    <span className="block text-xs text-base-content/60">{keteranganPeran(p).menu}</span>
                                 </span>
                             </button>
                         );

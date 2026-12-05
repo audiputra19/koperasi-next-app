@@ -1,10 +1,13 @@
 'use client';
 
 import { Button } from "@/src/components/ui/Button";
+import { useHakAkses } from "@/src/context/HakAksesContext";
 import { useToast } from "@/src/context/ToastContext";
 import { gantiPassword } from "@/src/features/auth/action";
 import { cn } from "@/src/lib/cn";
+import { DAFTAR_AKSI, DAFTAR_MENU, ROLE_DIATUR } from "@/src/lib/roleAccess";
 import { AuthState, SessionPayload } from "@/src/types/auth";
+import { RoleDiatur } from "@/src/types/pengaturan";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { BadgeCheck, CreditCard, Eye, EyeOff, KeyRound, ShieldCheck, Wallet } from "lucide-react";
 import { useActionState, useEffect, useRef, useState } from "react";
@@ -14,13 +17,21 @@ interface AkunSayaProps {
     akunSaya: DaftarPelanggan | null;
 }
 
-// hak akses singkat per peran (sesuai roleAccess)
-export const keteranganPeran: Record<string, string> = {
-    Admin: "Semua menu, termasuk Dashboard, Rugi Laba, dan pengaturan pengguna.",
-    Kasir: "Input penjualan, pembelian, SON, order belanja, dan pre order.",
-    Pengawas: "Melihat dashboard, daftar item, pembelian, penjualan, dan laporan.",
-    Anggota: "Belanja, pre order, dan laporan belanja sendiri.",
-};
+// hak akses per peran, mengikuti Pengaturan → Hak Akses (menu & izin aksi yang sedang berlaku)
+export function useKeteranganPeran() {
+    const hakAkses = useHakAkses();
+    return (peran: string) => {
+        if (peran === "Admin") return { menu: "Semua menu, termasuk Dashboard, Rugi Laba, dan Pengaturan.", aksi: "Semua aksi." };
+        if (!ROLE_DIATUR.includes(peran as RoleDiatur)) return { menu: "-", aksi: "-" };
+        const akses = hakAkses[peran as RoleDiatur];
+        const menu = DAFTAR_MENU.filter((m) => akses.menu.includes(m.path)).map((m) => m.nama);
+        const aksi = DAFTAR_AKSI.filter((a) => akses.aksi.includes(a.id) && akses.menu.includes(a.menu)).map((a) => a.nama);
+        return {
+            menu: menu.length ? menu.join(", ") + "." : "Tidak ada menu.",
+            aksi: aksi.length ? aksi.join(", ") + "." : "Hanya melihat data.",
+        };
+    };
+}
 
 function KolomPassword({ name, label, autoComplete }: { name: string; label: string; autoComplete: string }) {
     const [tampil, setTampil] = useState(false);
@@ -54,6 +65,7 @@ export default function AkunSaya({ session, akunSaya }: AkunSayaProps) {
     const [state, formAction, isPending] = useActionState(gantiPassword, initialState);
     const formRef = useRef<HTMLFormElement>(null);
     const { showToast } = useToast();
+    const keteranganPeran = useKeteranganPeran();
 
     useEffect(() => {
         if (state?.success) {
@@ -67,6 +79,7 @@ export default function AkunSaya({ session, akunSaya }: AkunSayaProps) {
     const peran = session?.role ?? "Anggota";
     const limit = Number(akunSaya?.limitBelanja ?? 0);
     const bolehKredit = Number(akunSaya?.kredit) === 1;
+    const hakAksesSaya = keteranganPeran(peran);
 
     return (
         <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] @4xl:items-start">
@@ -87,7 +100,9 @@ export default function AkunSaya({ session, akunSaya }: AkunSayaProps) {
                         <ShieldCheck size={16} className="mt-0.5 shrink-0 text-base-content/40" />
                         <div className="min-w-0">
                             <p className="text-xs text-base-content/50">Hak akses</p>
-                            <p className="font-medium">{keteranganPeran[peran]}</p>
+                            <p className="font-medium">{hakAksesSaya.menu}</p>
+                            <p className="mt-2 text-xs text-base-content/50">Izin aksi</p>
+                            <p className="font-medium">{hakAksesSaya.aksi}</p>
                         </div>
                     </div>
                     {akunSaya && (
