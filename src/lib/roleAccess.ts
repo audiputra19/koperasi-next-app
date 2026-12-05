@@ -93,7 +93,10 @@ export function bacaHakAkses(json?: string | null): HakAkses {
     const aksiValid = new Set(DAFTAR_AKSI.map((a) => a.id));
     return Object.fromEntries(ROLE_DIATUR.map((role) => {
         const bawaan = HAK_AKSES_BAWAAN[role];
-        const isi = data?.[role] ?? {};
+        // Anggota tidak diatur menu & izin aksinya (selalu bawaan), agar tidak salah centang
+        const isi: Partial<HakAksesRole> = role === "Anggota"
+            ? { halamanAwal: data?.[role]?.halamanAwal, satuTab: data?.[role]?.satuTab }
+            : data?.[role] ?? {};
         const menu = Array.isArray(isi.menu) ? isi.menu.filter((p) => pathValid.has(p)) : bawaan.menu;
         const halamanAwal = typeof isi.halamanAwal === "string" && menu.includes(isi.halamanAwal)
             ? isi.halamanAwal

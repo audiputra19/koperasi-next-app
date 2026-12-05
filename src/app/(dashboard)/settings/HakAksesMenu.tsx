@@ -19,6 +19,8 @@ const salin = (h: HakAkses): HakAkses => JSON.parse(JSON.stringify(h));
 const GRUP = [...new Set(DAFTAR_MENU.map((m) => m.grup))];
 const GRUP_AKSI = [...new Set(DAFTAR_AKSI.map((a) => a.grup))];
 const namaMenu = (path: string) => DAFTAR_MENU.find((m) => m.path === path)?.nama ?? path;
+// Anggota tidak bisa diatur menu & izin aksinya (selalu bawaan), agar tidak salah centang
+const ROLE_TABEL = ROLE_DIATUR.filter((r) => r !== "Anggota");
 
 function Centang({ aktif, onClick, label, nonaktif }: { aktif: boolean; onClick: () => void; label: string; nonaktif?: boolean }) {
     return (
@@ -115,7 +117,7 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                         <thead>
                             <tr className="border-b border-base-200 text-xs text-base-content/60">
                                 <th className="px-4 py-2.5 text-left font-semibold @md:px-5">Menu</th>
-                                {ROLE_DIATUR.map((r) => (
+                                {ROLE_TABEL.map((r) => (
                                     <th key={r} className="w-[68px] px-1 py-2.5 text-center font-semibold @md:w-24 @md:px-2">
                                         {r}
                                         <span className="block text-[10px] font-normal text-base-content/40">{hak[r].menu.length} menu</span>
@@ -127,12 +129,12 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                             {GRUP.map((grup) => (
                                 <Fragment key={grup}>
                                     <tr className="bg-base-200/50">
-                                        <td colSpan={4} className="px-4 py-1.5 @md:px-5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{grup}</td>
+                                        <td colSpan={ROLE_TABEL.length + 1} className="px-4 py-1.5 @md:px-5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{grup}</td>
                                     </tr>
                                     {DAFTAR_MENU.filter((m) => m.grup === grup).map((m) => (
                                         <tr key={m.path} className="border-b border-base-200 last:border-0 hover:bg-base-200/30">
                                             <td className="px-4 py-2.5 font-medium @md:px-5">{m.nama}</td>
-                                            {ROLE_DIATUR.map((r) => (
+                                            {ROLE_TABEL.map((r) => (
                                                 <td key={r} className="px-1 py-2.5 text-center @md:px-2">
                                                     <Centang aktif={hak[r].menu.includes(m.path)} onClick={() => ubahMenu(r, m.path)} label={`${m.nama} untuk ${r}`} />
                                                 </td>
@@ -166,7 +168,7 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                         <thead>
                             <tr className="border-b border-base-200 text-xs text-base-content/60">
                                 <th className="px-4 py-2.5 text-left font-semibold @md:px-5">Aksi</th>
-                                {ROLE_DIATUR.map((r) => (
+                                {ROLE_TABEL.map((r) => (
                                     <th key={r} className="w-[68px] px-1 py-2.5 text-center font-semibold @md:w-24 @md:px-2">
                                         {r}
                                         <span className="block text-[10px] font-normal text-base-content/40">{hak[r].aksi.length} izin</span>
@@ -178,12 +180,12 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                             {GRUP_AKSI.map((grup) => (
                                 <Fragment key={grup}>
                                     <tr className="bg-base-200/50">
-                                        <td colSpan={4} className="px-4 py-1.5 @md:px-5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{grup}</td>
+                                        <td colSpan={ROLE_TABEL.length + 1} className="px-4 py-1.5 @md:px-5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{grup}</td>
                                     </tr>
                                     {DAFTAR_AKSI.filter((a) => a.grup === grup).map((a) => (
                                         <tr key={a.id} className="border-b border-base-200 last:border-0 hover:bg-base-200/30">
                                             <td className="px-4 py-2.5 font-medium @md:px-5">{a.nama}</td>
-                                            {ROLE_DIATUR.map((r) => {
+                                            {ROLE_TABEL.map((r) => {
                                                 const punyaMenu = hak[r].menu.includes(a.menu);
                                                 return (
                                                     <td key={r} className="px-1 py-2.5 text-center @md:px-2">
