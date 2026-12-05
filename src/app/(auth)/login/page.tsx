@@ -1,4 +1,3 @@
-import logo from '@/public/images/koperasi-logo.jpg';
 import LoginBrand from "@/src/components/login/LoginBrand";
 import LoginForm from "@/src/components/login/LoginForm";
 import Image from "next/image";
@@ -19,7 +18,7 @@ export default function LoginPage() {
                 <div className="h-1.5 bg-primary lg:hidden" />
                 <div className="mx-auto flex w-full max-w-[428px] items-center gap-3 px-6 pt-8 lg:hidden">
                     <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-base-300 bg-white">
-                        <Image src={logo} alt="Logo Kopsa" width={28} height={28} priority />
+                        <Image src="/logo-koperasi" unoptimized alt="Logo Kopsa" width={28} height={28} className="object-contain" priority />
                     </span>
                     <div className="leading-tight">
                         <p className="font-bold">Kopsa</p>

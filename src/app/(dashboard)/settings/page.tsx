@@ -1,21 +1,28 @@
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { getSession } from "@/src/lib/session";
+import moment from "moment-timezone";
 import SettingsClient, { BagianPengaturan } from "./SettingsClient";
 
 interface PageProps {
-    searchParams: Promise<{ tab?: string }>;
+    searchParams: Promise<{ tab?: string; dari?: string; sampai?: string }>;
 }
 
-const DAFTAR_BAGIAN: BagianPengaturan[] = ["akun", "pengguna", "hakAkses", "koperasi", "transaksi"];
+const DAFTAR_BAGIAN: BagianPengaturan[] = ["akun", "pengguna", "hakAkses", "koperasi", "transaksi", "log"];
 
-// hanya Admin (dibatasi di roleAccess / middleware)
+// Admin: semua bagian. Role lain hanya Akun Saya (profil & ganti password)
 export default async function SettingsPage({ searchParams }: PageProps) {
     const session = await getSession();
     const params = await searchParams;
-    const tab = DAFTAR_BAGIAN.includes(params.tab as BagianPengaturan) ? params.tab as BagianPengaturan : "akun";
+    const isAdmin = session?.role === "Admin";
+    const tab = isAdmin && DAFTAR_BAGIAN.includes(params.tab as BagianPengaturan) ? params.tab as BagianPengaturan : "akun";
 
-    const [akunSaya, daftarKaryawan, pengaturan] = await Promise.all([
+    // log aktivitas: bawaan 7 hari terakhir
+    const hariIni = moment().tz("Asia/Jakarta");
+    const tglDari = params.dari || hariIni.clone().subtract(6, "days").format("YYYY-MM-DD");
+    const tglSampai = params.sampai || hariIni.format("YYYY-MM-DD");
+
+    const [akunSaya, daftarKaryawan, pengaturan, logo, dataLog] = await Promise.all([
         tab === "akun" && session?.userId
             ? MenuService.getDaftarPelanggan(session.userId).then((d) => d[0] ?? null).catch(() => null)
             : Promise.resolve(null),
@@ -23,6 +30,8 @@ export default async function SettingsPage({ searchParams }: PageProps) {
             ? MenuService.getDaftarPelanggan().then((d) => d.filter((p) => p.sumber === "karyawan")).catch(() => [])
             : Promise.resolve([]),
         tab === "koperasi" || tab === "transaksi" || tab === "hakAkses" ? PengaturanService.getPengaturan() : Promise.resolve(null),
+        tab === "koperasi" ? PengaturanService.getLogo() : Promise.resolve(""),
+        tab === "log" ? PengaturanService.getLogAktivitas(tglDari, tglSampai).catch(() => null) : Promise.resolve([]),
     ]);
 
     return (
@@ -33,6 +42,8 @@ export default async function SettingsPage({ searchParams }: PageProps) {
                 akunSaya={akunSaya}
                 daftarKaryawan={daftarKaryawan}
                 pengaturan={pengaturan}
+                logo={logo}
+                log={{ data: dataLog ?? [], gagal: dataLog === null, tglDari, tglSampai }}
             />
         </main>
     );

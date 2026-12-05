@@ -7,7 +7,7 @@ import { decrypt } from "./lib/session";
 //     "/dashboard", "/pembelian", "/laporan", "/daftarPelanggan", "/daftarSupplier",
 //     "/daftarItem", "/daftarKasir"
 // ];
-const publicRoutes = ["/login"];
+const publicRoutes = ["/login", "/logo-koperasi"]; // logo dipakai juga di halaman login
 const authRoutes = ["/login"];
 
 export default async function middleware(req: NextRequest) {

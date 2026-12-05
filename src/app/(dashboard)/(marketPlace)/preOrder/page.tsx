@@ -1,6 +1,8 @@
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { getSession } from "@/src/lib/session";
+import { bolehAksi } from "@/src/lib/roleAccess";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import PreOrderAdminClient from "./PreOrderAdminClient";
 import PreOrderAnggotaClient from "./PreOrderAnggotaClient";
 
@@ -11,7 +13,9 @@ interface PageProps {
 export default async function PreOrderPage({ searchParams }: PageProps) {
     const session = await getSession();
     const params = await searchParams;
-    const isPetugas = ["Admin", "Kasir"].includes(session?.role ?? "");
+    // tampilan petugas untuk yang punya salah satu izin pre order (Pengaturan → Hak Akses)
+    const hakAkses = await PengaturanService.getHakAkses();
+    const isPetugas = ["preOrder.kelola", "preOrder.proses", "preOrder.atasNama"].some((aksi) => bolehAksi(session?.role, aksi, hakAkses));
     const kodeSaya = String(session?.userId ?? "-");
 
     // anggota: pre order yang sedang berlangsung + riwayat pesanannya sendiri

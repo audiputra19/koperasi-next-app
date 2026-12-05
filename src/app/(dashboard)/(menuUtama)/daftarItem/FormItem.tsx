@@ -2,6 +2,7 @@
 
 import { Button } from '@/src/components/ui/Button';
 import { useToast } from '@/src/context/ToastContext';
+import { usePengaturanKlien } from '@/src/context/HakAksesContext';
 import { addItem, editItem } from '@/src/features/menu/item/action';
 import { DaftarItem, MenuState } from '@/src/types/menu';
 import { Save } from 'lucide-react';
@@ -17,6 +18,9 @@ export default function FormItem({ onClose, initialData }: FormItemProps) {
     const actionToUse = isEditMode ? editItem : addItem;
     const initialState: MenuState = {};
     const [state, formAction, isPending] = useActionState(actionToUse, initialState);
+    // pilihan satuan dari Pengaturan → Aturan Transaksi (+ satuan item ini kalau sudah tidak ada di daftar)
+    const { daftarSatuan } = usePengaturanKlien();
+    const pilihanSatuan = initialData?.satuan && !daftarSatuan.includes(initialData.satuan) ? [...daftarSatuan, initialData.satuan] : daftarSatuan;
 
     // Ganti number -> number | '' supaya bisa kosong (bukan default 0)
     const [hargaBeli, setHargaBeli] = useState<number | ''>(
@@ -141,15 +145,12 @@ export default function FormItem({ onClose, initialData }: FormItemProps) {
                         <select
                             name="satuan"
                             className="select h-11 w-full rounded-xl"
-                            defaultValue={initialData?.satuan ?? 'pcs'}
+                            defaultValue={initialData?.satuan ?? (pilihanSatuan.includes('pcs') ? 'pcs' : pilihanSatuan[0])}
                             required
                         >
-                            <option value="pcs">Pcs</option>
-                            <option value="pack">Pack</option>
-                            <option value="kg">Kg</option>
-                            <option value="liter">Liter</option>
-                            <option value="dus">Dus</option>
-                            <option value="sachet">Sachet</option>
+                            {pilihanSatuan.map((satuan) => (
+                                <option key={satuan} value={satuan} className="capitalize">{satuan.charAt(0).toUpperCase() + satuan.slice(1)}</option>
+                            ))}
                         </select>
                     </div>
                     <div>

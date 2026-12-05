@@ -1,6 +1,8 @@
 import { JWTPayload, jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { SessionPayload, UserData } from "../types/auth";
+import { bolehAksi } from "./roleAccess";
+import { PengaturanService } from "../features/pengaturan/pengaturan.service";
 
 const secretKey = process.env.SESSION_SECRET;
 const encodedKey = new TextEncoder().encode(secretKey);
@@ -55,4 +57,16 @@ export async function getSession(): Promise<SessionPayload | null> {
 export async function deleteSession() {
     const cookieStore = await cookies();
     cookieStore.delete("session");
+}
+// identitas pengguna untuk log aktivitas di backend (Pengaturan → Log Aktivitas)
+export async function headerPengguna(session?: SessionPayload | null): Promise<Record<string, string>> {
+    const s = session ?? await getSession();
+    return s ? { "X-Pengguna": encodeURIComponent(s.nama ?? ""), "X-Role": s.role } : {};
+}
+
+// sesi yang punya izin aksi (Pengaturan → Hak Akses), atau null
+export async function getSesiBoleh(aksi: string): Promise<SessionPayload | null> {
+    const session = await getSession();
+    if (!session) return null;
+    return bolehAksi(session.role, aksi, await PengaturanService.getHakAkses()) ? session : null;
 }

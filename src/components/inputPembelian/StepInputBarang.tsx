@@ -1,5 +1,6 @@
 "use client";
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import FormItem from "@/src/app/(dashboard)/(menuUtama)/daftarItem/FormItem";
 import { cn } from "@/src/lib/cn";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
@@ -18,6 +19,8 @@ interface StepInputItemProps {
 }
 
 export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: StepInputItemProps) {
+    // tombol Tambah Item Baru sesuai izin (Pengaturan → Hak Akses)
+    const bolehTambahItem = useBoleh()("item.tambah");
     const {
         listBarang,
         listSupplier,
@@ -72,15 +75,17 @@ export function StepInputBarang({ dataItem, onEditHarga, isEditMode = false }: S
                                 <p className="text-xs text-base-content/60">Scan barcode atau ketik nama barang. Item yang sama otomatis bertambah jumlahnya.</p>
                             </div>
                         </div>
-                        <Button
-                            className="flex shrink-0 gap-2 rounded-xl"
-                            variant="outline"
-                            size="sm"
-                            onClick={handleOpenModal}
-                        >
-                            <Plus size={16} />
-                            Tambah Item Baru
-                        </Button>
+                        {bolehTambahItem && (
+                            <Button
+                                className="flex shrink-0 gap-2 rounded-xl"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleOpenModal}
+                            >
+                                <Plus size={16} />
+                                Tambah Item Baru
+                            </Button>
+                        )}
                     </div>
 
                     {/* Bagian Autocomplete pencarian barang */}

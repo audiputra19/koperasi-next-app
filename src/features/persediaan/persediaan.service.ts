@@ -18,11 +18,13 @@ export const SonService = {
             cache: 'no-store'
         })
     },
-    deleteSon: async (sonNumber: string, role?: string): Promise<DeleteSon> => {
+    deleteSon: async (sonNumber: string, role?: string, nama?: string): Promise<DeleteSon> => {
         return apiFetch<DeleteSon>('/delete-son', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                ...(nama ? { 'X-Pengguna': encodeURIComponent(nama) } : {}),
+                ...(role ? { 'X-Role': role } : {}),
             },
             body: JSON.stringify({ sonNumber, role }),
             cache: 'no-store'

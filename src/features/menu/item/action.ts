@@ -1,6 +1,7 @@
 "use server";
 
 import { BASE_URL } from "@/src/lib/apiClient";
+import { getSesiBoleh, headerPengguna } from "@/src/lib/session";
 import { MenuState } from "@/src/types/menu";
 import { revalidatePath } from "next/cache";
 
@@ -8,6 +9,9 @@ export async function addItem(
     prevState: MenuState | null,
     formData: FormData
 ): Promise<MenuState> {
+    // izin dari Pengaturan → Hak Akses
+    if (!(await getSesiBoleh("item.tambah"))) return { error: "Anda tidak punya izin menambah item. Hubungi Admin." };
+
     const barcode = formData.get("barcode");
     const nama = formData.get("nama");
     // const stok = formData.get("stok");
@@ -25,6 +29,7 @@ export async function addItem(
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({
                 barcode,
@@ -60,6 +65,9 @@ export async function editItem (
     prevState: MenuState | null,
     formData: FormData
 ): Promise<MenuState> {
+    // izin dari Pengaturan → Hak Akses
+    if (!(await getSesiBoleh("item.edit"))) return { error: "Anda tidak punya izin mengubah item. Hubungi Admin." };
+
     const kdItem = formData.get("id_item");
     const barcode = formData.get("barcode");
     const nama = formData.get("nama");
@@ -82,6 +90,7 @@ export async function editItem (
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({
                 kdItem,

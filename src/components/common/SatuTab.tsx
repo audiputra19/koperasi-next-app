@@ -1,6 +1,5 @@
 'use client';
 
-import logo from '@/public/images/koperasi-logo.jpg';
 import { Ban, CheckCircle2, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import { ReactNode, useEffect, useState } from "react";
@@ -68,7 +67,7 @@ export default function SatuTab({ children, aktif = true }: SatuTabProps) {
 
                     <div className="px-6 pt-6 pb-7 text-center sm:px-8">
                         <div className="flex items-center justify-center gap-2">
-                            <Image src={logo} alt="Logo Koperasi" width={28} className="rounded-md" priority />
+                            <Image src="/logo-koperasi" unoptimized alt="Logo Koperasi" width={28} height={28} className="rounded-md object-contain" priority />
                             <span className="text-sm font-semibold tracking-wide text-base-content/70">
                                 Koperasi Karyawan
                             </span>

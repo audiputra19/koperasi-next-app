@@ -1,10 +1,28 @@
 import { apiFetch } from "@/src/lib/apiClient";
 import { bacaHakAkses } from "@/src/lib/roleAccess";
-import { HakAkses, PENGATURAN_BAWAAN, PengaturanResponse } from "@/src/types/pengaturan";
+import { HakAkses, LogAktivitas, Pengaturan, PENGATURAN_BAWAAN, PengaturanResponse } from "@/src/types/pengaturan";
 
-// hak akses dibaca di tiap request (middleware), jadi disimpan sebentar di memori server
-let cacheHakAkses: { data: HakAkses; waktu: number } | null = null;
+// pengaturan dibaca di tiap request (middleware & layout), jadi disimpan sebentar di memori server
+let cachePengaturan: { data: Pengaturan; waktu: number } | null = null;
+let cacheLogo: { data: string; waktu: number } | null = null;
 const UMUR_CACHE_MS = 30_000;
+
+const getPengaturanCepat = async (): Promise<Pengaturan> => {
+    if (cachePengaturan && Date.now() - cachePengaturan.waktu < UMUR_CACHE_MS) return cachePengaturan.data;
+    try {
+        const hasil = await apiFetch<PengaturanResponse>('/get-pengaturan', {
+            method: 'POST',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(5000),
+        });
+        const data = { ...PENGATURAN_BAWAAN, ...hasil.data };
+        cachePengaturan = { data, waktu: Date.now() };
+        return data;
+    } catch {
+        // server tidak bisa diakses: pakai data terakhir, atau bawaan
+        return cachePengaturan?.data ?? PENGATURAN_BAWAAN;
+    }
+};
 
 export const PengaturanService = {
     getPengaturan: async (): Promise<PengaturanResponse> => {
@@ -18,23 +36,36 @@ export const PengaturanService = {
             return { data: PENGATURAN_BAWAAN, terakhirDiubah: null };
         }
     },
-    getHakAkses: async (): Promise<HakAkses> => {
-        if (cacheHakAkses && Date.now() - cacheHakAkses.waktu < UMUR_CACHE_MS) return cacheHakAkses.data;
+    // versi cepat (cache 30 detik) untuk layout & middleware
+    getPengaturanCepat,
+    getHakAkses: async (): Promise<HakAkses> => bacaHakAkses((await getPengaturanCepat()).hakAkses),
+    // Admin dibatasi 1 tab (Pengaturan → Hak Akses)
+    getSatuTabAdmin: async (): Promise<boolean> => (await getPengaturanCepat()).satuTabAdmin !== "0",
+    // logo koperasi (data URL), "" = logo bawaan aplikasi
+    getLogo: async (): Promise<string> => {
+        if (cacheLogo && Date.now() - cacheLogo.waktu < UMUR_CACHE_MS) return cacheLogo.data;
         try {
-            const hasil = await apiFetch<PengaturanResponse>('/get-pengaturan', {
+            const hasil = await apiFetch<{ logo: string }>('/get-logo', {
                 method: 'POST',
                 cache: 'no-store',
                 signal: AbortSignal.timeout(5000),
             });
-            const data = bacaHakAkses(hasil.data?.hakAkses);
-            cacheHakAkses = { data, waktu: Date.now() };
-            return data;
+            cacheLogo = { data: hasil.logo ?? "", waktu: Date.now() };
+            return cacheLogo.data;
         } catch {
-            // server tidak bisa diakses: pakai data terakhir, atau bawaan
-            return cacheHakAkses?.data ?? bacaHakAkses(null);
+            return cacheLogo?.data ?? "";
         }
     },
+    getLogAktivitas: async (tglDari: string, tglSampai: string): Promise<LogAktivitas[]> => {
+        const hasil = await apiFetch<{ data: LogAktivitas[] }>('/get-log-aktivitas', {
+            method: 'POST',
+            body: JSON.stringify({ tglDari, tglSampai }),
+            cache: 'no-store',
+        });
+        return hasil.data ?? [];
+    },
     hapusCacheHakAkses: () => {
-        cacheHakAkses = null;
+        cachePengaturan = null;
+        cacheLogo = null;
     },
 };

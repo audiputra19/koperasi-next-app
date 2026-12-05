@@ -5,7 +5,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { simpanPengaturan } from "@/src/features/pengaturan/action";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { Banknote, CalendarRange, CalendarX, CreditCard, Info, Lock, QrCode, RotateCcw, Save, Store, Wallet } from "lucide-react";
+import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, Info, Lock, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -15,14 +15,28 @@ interface AturanTransaksiProps {
     pengaturan: PengaturanResponse;
 }
 
-type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup";
-const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup"];
+type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup"
+    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan";
+const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan"];
 
 const METODE = [
     { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
     { v: "2", judul: "Kredit", icon: <CreditCard size={18} /> },
     { v: "3", judul: "QRIS", icon: <QrCode size={18} /> },
 ];
+
+const METODE_PEMBELIAN = [
+    { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
+    { v: "2", judul: "Transfer", icon: <ArrowRightLeft size={18} /> },
+];
+
+// "1,3" ⇄ ["1","3"] (urutan mengikuti daftar pilihan)
+const pisah = (nilai: string) => nilai.split(",").map((v) => v.trim()).filter(Boolean);
+const gantiPilihan = (nilai: string, v: string, urutan: string[]) => {
+    const daftar = pisah(nilai);
+    const baru = daftar.includes(v) ? daftar.filter((x) => x !== v) : [...daftar, v];
+    return urutan.filter((x) => baru.includes(x)).join(",");
+};
 
 const PILIHAN_BATAS_EDIT = [
     { v: "", label: "Tanpa batas" },
@@ -85,6 +99,34 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
     const periode = hitungPeriode(tgl);
     const akhirTanggal = tgl === 1 ? "akhir bulan" : `tanggal ${tgl - 1} bulan berikutnya`;
     const belanjaBuka = isi.belanjaBuka !== "0";
+    const metodeAktif = pisah(isi.metodeAktif);
+    const metodePembelianAktif = pisah(isi.metodePembelianAktif);
+    const daftarSatuan = pisah(isi.daftarSatuan);
+    const [satuanBaru, setSatuanBaru] = useState("");
+
+    const ubahMetodeAktif = (v: string) => {
+        const baru = gantiPilihan(isi.metodeAktif, v, METODE.map((m) => m.v));
+        if (!baru) return showToast("Minimal 1 metode harus aktif.", "warning");
+        // metode bawaan ikut pindah kalau metodenya dimatikan
+        setIsi((lama) => ({ ...lama, metodeAktif: baru, metodeDefault: pisah(baru).includes(lama.metodeDefault) ? lama.metodeDefault : pisah(baru)[0] }));
+    };
+    const ubahMetodePembelian = (v: string) => {
+        const baru = gantiPilihan(isi.metodePembelianAktif, v, METODE_PEMBELIAN.map((m) => m.v));
+        if (!baru) return showToast("Minimal 1 metode harus aktif.", "warning");
+        ubah("metodePembelianAktif", baru);
+    };
+    const tambahSatuan = () => {
+        const nama = satuanBaru.trim().toLowerCase().replace(/,/g, "");
+        if (!nama) return;
+        if (daftarSatuan.includes(nama)) return showToast(`Satuan "${nama}" sudah ada.`, "warning");
+        if ([...daftarSatuan, nama].join(",").length > 255) return showToast("Daftar satuan sudah terlalu panjang.", "warning");
+        ubah("daftarSatuan", [...daftarSatuan, nama].join(","));
+        setSatuanBaru("");
+    };
+    const hapusSatuan = (nama: string) => {
+        if (daftarSatuan.length <= 1) return showToast("Minimal harus ada 1 satuan.", "warning");
+        ubah("daftarSatuan", daftarSatuan.filter((x) => x !== nama).join(","));
+    };
 
     const handleSimpan = async () => {
         if (sedangSimpan.current) return;
@@ -149,12 +191,67 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                                 : "Transaksi yang lebih lama ditandai gembok di daftar, dan tanggal transaksi saat edit tidak bisa dimundurkan melewati batas ini."}
                         </Catatan>
                     </Kartu>
+
+                    <Kartu icon={<Ruler size={18} />} judul="Satuan Item" ket="Pilihan satuan saat menambah atau mengubah item.">
+                        <div className="flex flex-wrap gap-1.5">
+                            {daftarSatuan.map((nama) => (
+                                <span key={nama} className="inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200/50 py-1 pl-3 pr-1 text-sm font-medium capitalize">
+                                    {nama}
+                                    <button type="button" onClick={() => hapusSatuan(nama)} aria-label={`Hapus satuan ${nama}`} className="flex h-5 w-5 items-center justify-center rounded-full text-base-content/40 transition-colors cursor-pointer hover:bg-error/10 hover:text-error">
+                                        <X size={13} />
+                                    </button>
+                                </span>
+                            ))}
+                        </div>
+                        <div className="flex gap-2">
+                            <input
+                                value={satuanBaru}
+                                maxLength={20}
+                                onChange={(e) => setSatuanBaru(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); tambahSatuan(); } }}
+                                className="input h-11 min-w-0 flex-1 rounded-xl"
+                                placeholder="Satuan baru, mis. botol"
+                            />
+                            <button type="button" onClick={tambahSatuan} disabled={!satuanBaru.trim()} className="btn h-11 shrink-0 gap-1.5 rounded-xl">
+                                <Plus size={16} /> Tambah
+                            </button>
+                        </div>
+                        <Catatan>Menghapus satuan tidak mengubah item yang sudah memakainya.</Catatan>
+                    </Kartu>
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-3">
-                    <Kartu icon={<CreditCard size={18} />} judul="Pembayaran di Kasir" ket="Metode yang langsung terpilih saat Input Kasir.">
+                    <Kartu icon={<CreditCard size={18} />} judul="Pembayaran di Kasir" ket="Metode yang bisa dipilih di Input Kasir, Order Belanja & Pre Order.">
+                        <div>
+                            <p className="mb-1.5 text-sm font-medium text-base-content/80">Metode aktif</p>
+                            <div className="grid grid-cols-3 gap-2">
+                                {METODE.map((m) => {
+                                    const aktif = metodeAktif.includes(m.v);
+                                    return (
+                                        <button
+                                            key={m.v}
+                                            type="button"
+                                            role="checkbox"
+                                            aria-checked={aktif}
+                                            onClick={() => ubahMetodeAktif(m.v)}
+                                            className={cn(
+                                                "flex items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors cursor-pointer",
+                                                aktif ? "border-primary/40 bg-primary/5 text-primary" : "border-base-300 text-base-content/40 hover:bg-base-200/60"
+                                            )}
+                                        >
+                                            <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded border", aktif ? "border-primary bg-primary text-primary-content" : "border-base-300")}>
+                                                {aktif && <Check size={11} strokeWidth={3} />}
+                                            </span>
+                                            {m.judul}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                        <div>
+                        <p className="mb-1.5 text-sm font-medium text-base-content/80">Langsung terpilih saat Input Kasir</p>
                         <div className="grid grid-cols-3 gap-2">
-                            {METODE.map((m) => {
+                            {METODE.filter((m) => metodeAktif.includes(m.v)).map((m) => {
                                 const dipilih = isi.metodeDefault === m.v;
                                 return (
                                     <button
@@ -172,7 +269,35 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                                 );
                             })}
                         </div>
-                        <Catatan>Kasir tetap bisa memilih metode lain. Kredit hanya bisa untuk anggota yang diizinkan kredit.</Catatan>
+                        </div>
+                        <Catatan>Kasir tetap bisa memilih metode aktif lainnya. Kredit hanya bisa untuk anggota yang diizinkan kredit. Transaksi lama dengan metode yang dimatikan tidak berubah.</Catatan>
+                    </Kartu>
+
+                    <Kartu icon={<Truck size={18} />} judul="Pembayaran Pembelian" ket="Metode yang bisa dipilih di Input Pembelian.">
+                        <div className="grid grid-cols-2 gap-2">
+                            {METODE_PEMBELIAN.map((m) => {
+                                const aktif = metodePembelianAktif.includes(m.v);
+                                return (
+                                    <button
+                                        key={m.v}
+                                        type="button"
+                                        role="checkbox"
+                                        aria-checked={aktif}
+                                        onClick={() => ubahMetodePembelian(m.v)}
+                                        className={cn(
+                                            "flex items-center justify-center gap-2 rounded-xl border px-2 py-2.5 text-sm font-semibold transition-colors cursor-pointer",
+                                            aktif ? "border-primary/40 bg-primary/5 text-primary" : "border-base-300 text-base-content/40 hover:bg-base-200/60"
+                                        )}
+                                    >
+                                        <span className={cn("flex h-4 w-4 shrink-0 items-center justify-center rounded border", aktif ? "border-primary bg-primary text-primary-content" : "border-base-300")}>
+                                            {aktif && <Check size={11} strokeWidth={3} />}
+                                        </span>
+                                        {m.icon}
+                                        {m.judul}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </Kartu>
 
                     <Kartu icon={<Store size={18} />} judul="Belanja Online Anggota" ket="Order dari menu Belanja di HP anggota.">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import moment from "moment-timezone";
@@ -43,8 +44,9 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
         setListPelanggan,
     } = useLaporanStore();
 
-    const isAnggota = session?.role === "Anggota";
-    const isKasir = session?.role === "Kasir";
+    // izin laporan (Pengaturan → Hak Akses)
+    const boleh = useBoleh();
+    const semuaPelanggan = boleh("laporan.semuaPelanggan");
 
     useEffect(() => {
         if (!startDate) {
@@ -58,7 +60,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
     }, [startDate, endDate, setStartDate, setEndDate]);
 
     useEffect(() => {
-        if((isAnggota || isKasir) && session.userId) {
+        if(!semuaPelanggan && session?.userId) {
             setListPelanggan({
                 kodePelanggan: session.userId,
                 namaPelanggan: session.nama
@@ -152,14 +154,14 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
             judul: "Rugi Laba",
             keterangan: "Total beli, total jual & profit per transaksi.",
             icon: TrendingUp,
-            tampil: !isAnggota && !isKasir,
+            tampil: boleh("laporan.rugiLaba"),
         },
         {
             path: "/laporanKasir",
             judul: "Laporan Kasir",
             keterangan: "Penerimaan kasir per transaksi & metode bayar.",
             icon: Receipt,
-            tampil: !isAnggota,
+            tampil: boleh("laporan.kasir"),
         },
     ];
      
@@ -208,7 +210,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                     </div>
                 </div>
 
-                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", (!isAnggota && !isKasir) && "lg:grid-cols-[1fr_1fr_1.4fr]")}>
+                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", semuaPelanggan && "lg:grid-cols-[1fr_1fr_1.4fr]")}>
                     <div className="flex min-w-0 flex-col gap-1.5">
                         <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
                             Periode Awal
@@ -231,7 +233,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                             onChange={(e) => setEndDate(e.target.value)} 
                         />
                     </div>
-                    {(!isAnggota && !isKasir) && (
+                    {semuaPelanggan && (
                         <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
                             <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
                                 Filter Pelanggan

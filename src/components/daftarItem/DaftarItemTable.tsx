@@ -2,6 +2,7 @@
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { useToast } from "@/src/context/ToastContext";
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { ItemService } from "@/src/features/menu/item/item.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
@@ -27,9 +28,11 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
     const [isDeleting, setIsDeleting] = useState(false);
     // kode item yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
-    const isAdmin = session?.role === "Admin";
-    const isKasir = session?.role === "Kasir";
-    const canEdit = isAdmin || isKasir;
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const boleh = useBoleh();
+    const bolehEdit = boleh("item.edit");
+    const bolehHapus = boleh("item.hapus");
+    const canEdit = bolehEdit || bolehHapus;
 
     const handleDelete = async (kode: string) => {
         const confirmed = await konfirmasi({ judul: "Hapus Item", pesan: "Item ini akan dihapus. Tindakan ini tidak bisa dibatalkan.", teksYa: "Hapus", bahaya: true });
@@ -38,7 +41,7 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
         try {
             setIsDeleting(true);
 
-            const res = await ItemService.deleteItem(kode);
+            const res = await ItemService.deleteItem(kode, session?.role, session?.nama);
 
             setIdDihapus((prev) => [...prev, kode]);
             router.refresh();
@@ -81,29 +84,33 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
                         <History size={20}/>
                     </button>
                 </div>
-                <div className="tooltip" data-tip="Edit">
-                    <button
-                        className={cn(
-                            "p-1.5 rounded cursor-pointer",
-                            "hover:bg-base-300"
-                        )}
-                        onClick={() => onEdit(p)}
-                    >
-                        <SquarePen size={20}/>
-                    </button>
-                </div>
-                <div className="tooltip" data-tip="Hapus">
-                    <button 
-                        disabled={isDeleting}
-                        className={cn(
-                            "p-1.5 rounded cursor-pointer",
-                            "hover:bg-base-300"
-                        )}
-                        onClick={() => handleDelete(p.kode)}
-                    >
-                        <Trash2 size={20}/>
-                    </button> 
-                </div>
+                {bolehEdit && (
+                    <div className="tooltip" data-tip="Edit">
+                        <button
+                            className={cn(
+                                "p-1.5 rounded cursor-pointer",
+                                "hover:bg-base-300"
+                            )}
+                            onClick={() => onEdit(p)}
+                        >
+                            <SquarePen size={20}/>
+                        </button>
+                    </div>
+                )}
+                {bolehHapus && (
+                    <div className="tooltip" data-tip="Hapus">
+                        <button 
+                            disabled={isDeleting}
+                            className={cn(
+                                "p-1.5 rounded cursor-pointer",
+                                "hover:bg-base-300"
+                            )}
+                            onClick={() => handleDelete(p.kode)}
+                        >
+                            <Trash2 size={20}/>
+                        </button> 
+                    </div>
+                )}
             </div>
         )
     };

@@ -2,15 +2,45 @@
 
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { simpanPengaturan } from "@/src/features/pengaturan/action";
+import { simpanLogo, simpanPengaturan } from "@/src/features/pengaturan/action";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { Building2, Eye, ReceiptText, RotateCcw, Save } from "lucide-react";
+import { Building2, Eye, ImageUp, ReceiptText, RotateCcw, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 interface IdentitasKoperasiProps {
     pengaturan: PengaturanResponse;
+    logo: string; // data URL, "" = logo bawaan
+}
+
+const BATAS_LOGO = 60000; // panjang data URL maksimal (sama dengan backend)
+
+// kecilkan gambar di browser (sisi terpanjang 256px) agar tersimpan ringan di pengaturan
+async function kompresLogo(file: File): Promise<string> {
+    const url = URL.createObjectURL(file);
+    try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new window.Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("Gambar tidak bisa dibaca."));
+            el.src = url;
+        });
+        for (const sisi of [256, 192, 128]) {
+            const skala = Math.min(1, sisi / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(img.width * skala));
+            canvas.height = Math.max(1, Math.round(img.height * skala));
+            canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+            for (const [tipe, mutu] of [["image/png", undefined], ["image/webp", 0.9], ["image/jpeg", 0.85]] as const) {
+                const hasil = canvas.toDataURL(tipe, mutu);
+                if (hasil.startsWith(`data:${tipe}`) && hasil.length <= BATAS_LOGO) return hasil;
+            }
+        }
+        throw new Error("Gambar terlalu rumit untuk dijadikan logo. Coba gambar lain.");
+    } finally {
+        URL.revokeObjectURL(url);
+    }
 }
 
 type KunciIdentitas = "namaKoperasi" | "alamat" | "telepon1" | "telepon2" | "pesanStruk" | "ukuranStruk";
@@ -36,7 +66,7 @@ function Kolom({ label, children, ket }: { label: string; children: React.ReactN
     );
 }
 
-export default function IdentitasKoperasi({ pengaturan }: IdentitasKoperasiProps) {
+export default function IdentitasKoperasi({ pengaturan, logo }: IdentitasKoperasiProps) {
     const router = useRouter();
     const { showToast } = useToast();
     const awal = pengaturan.data;
@@ -45,6 +75,39 @@ export default function IdentitasKoperasi({ pengaturan }: IdentitasKoperasiProps
     const sedangSimpan = useRef(false);
 
     const ubah = (k: KunciIdentitas, v: string) => setIsi((lama) => ({ ...lama, [k]: v }));
+    const [logoBaru, setLogoBaru] = useState<string | null>(null); // null = belum dipilih
+    const [simpanLogoJalan, setSimpanLogoJalan] = useState(false);
+    const inputLogoRef = useRef<HTMLInputElement>(null);
+    const logoTampil = logoBaru ?? (logo || "/logo-koperasi");
+
+    const pilihLogo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        if (!file.type.startsWith("image/")) return showToast("Pilih file gambar (PNG, JPG, atau WEBP).", "warning");
+        if (file.size > 5 * 1024 * 1024) return showToast("Ukuran gambar maksimal 5 MB.", "warning");
+        try {
+            setLogoBaru(await kompresLogo(file));
+        } catch (error) {
+            showToast(error instanceof Error ? error.message : "Gambar tidak bisa dibaca.", "error");
+        }
+    };
+
+    const kirimLogo = async (nilai: string) => {
+        if (simpanLogoJalan) return;
+        setSimpanLogoJalan(true);
+        try {
+            const hasil = await simpanLogo(nilai);
+            if (hasil.error) return showToast(hasil.error, "error");
+            showToast(nilai ? "Logo tersimpan. Tampil di semua pengguna paling lambat 1 menit lagi." : "Logo dikembalikan ke bawaan.", "success");
+            setLogoBaru(null);
+            router.refresh();
+        } catch {
+            showToast("Gagal terhubung ke server. Periksa koneksi lalu coba lagi.", "error");
+        } finally {
+            setSimpanLogoJalan(false);
+        }
+    };
     const adaPerubahan = KUNCI.some((k) => isi[k] !== awal[k]);
 
     const handleSimpan = async (e: React.FormEvent) => {
@@ -96,6 +159,53 @@ export default function IdentitasKoperasi({ pengaturan }: IdentitasKoperasiProps
                             <Kolom label="Telepon 2" ket="Kosongkan jika tidak ada.">
                                 <input maxLength={50} inputMode="tel" value={isi.telepon2} onChange={(e) => ubah("telepon2", e.target.value)} className="input h-11 w-full rounded-xl" />
                             </Kolom>
+                        </div>
+                    </div>
+                </div>
+
+                {/* logo */}
+                <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                    <div className="flex items-center gap-3 border-b border-base-200 px-5 py-4">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <ImageUp size={18} />
+                        </span>
+                        <div className="min-w-0">
+                            <h2 className="font-bold">Logo Koperasi</h2>
+                            <p className="text-xs text-base-content/60">Tampil di sidebar, halaman login, dan kop laporan cetak.</p>
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-4 p-5 @md:flex-row @md:items-center">
+                        <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl border border-base-300 bg-white p-2 shadow-sm">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={logoTampil} alt="Logo koperasi" className="max-h-full max-w-full object-contain" />
+                        </span>
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                            <p className="text-xs text-base-content/60">
+                                {logoBaru ? "Logo baru belum disimpan." : logo ? "Memakai logo yang diunggah Admin." : "Memakai logo bawaan aplikasi."}
+                                {" "}Gambar persegi dengan latar putih/transparan paling rapi; ukurannya dikecilkan otomatis.
+                            </p>
+                            <input ref={inputLogoRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={pilihLogo} />
+                            <div className="flex flex-wrap gap-2">
+                                {logoBaru ? (
+                                    <>
+                                        <Button type="button" variant="primary" isLoading={simpanLogoJalan} onClick={() => kirimLogo(logoBaru)} className="h-10 gap-2 rounded-xl">
+                                            <Save size={15} /> Simpan Logo
+                                        </Button>
+                                        <button type="button" onClick={() => setLogoBaru(null)} className="btn btn-ghost h-10 rounded-xl text-sm">Batal</button>
+                                    </>
+                                ) : (
+                                    <>
+                                        <button type="button" onClick={() => inputLogoRef.current?.click()} className="btn h-10 gap-2 rounded-xl text-sm">
+                                            <ImageUp size={15} /> Pilih Gambar
+                                        </button>
+                                        {logo && (
+                                            <button type="button" disabled={simpanLogoJalan} onClick={() => kirimLogo("")} className="btn btn-ghost h-10 gap-2 rounded-xl text-sm">
+                                                <RotateCcw size={15} /> Pakai bawaan
+                                            </button>
+                                        )}
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
                 </div>

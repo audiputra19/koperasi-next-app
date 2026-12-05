@@ -4,9 +4,9 @@ import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { simpanPengaturan } from "@/src/features/pengaturan/action";
 import { cn } from "@/src/lib/cn";
-import { bacaHakAkses, DAFTAR_MENU, HAK_AKSES_BAWAAN, ROLE_DIATUR } from "@/src/lib/roleAccess";
+import { bacaHakAkses, DAFTAR_AKSI, DAFTAR_MENU, HAK_AKSES_BAWAAN, ROLE_DIATUR } from "@/src/lib/roleAccess";
 import { HakAkses, PengaturanResponse, RoleDiatur } from "@/src/types/pengaturan";
-import { Check, Info, LogIn, RotateCcw, Save, ShieldCheck } from "lucide-react";
+import { Check, Info, LogIn, MousePointerClick, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Fragment, useRef, useState } from "react";
 import { InfoTerakhirDiubah } from "./IdentitasKoperasi";
@@ -17,8 +17,10 @@ interface HakAksesMenuProps {
 
 const salin = (h: HakAkses): HakAkses => JSON.parse(JSON.stringify(h));
 const GRUP = [...new Set(DAFTAR_MENU.map((m) => m.grup))];
+const GRUP_AKSI = [...new Set(DAFTAR_AKSI.map((a) => a.grup))];
+const namaMenu = (path: string) => DAFTAR_MENU.find((m) => m.path === path)?.nama ?? path;
 
-function Centang({ aktif, onClick, label }: { aktif: boolean; onClick: () => void; label: string }) {
+function Centang({ aktif, onClick, label, nonaktif }: { aktif: boolean; onClick: () => void; label: string; nonaktif?: boolean }) {
     return (
         <button
             type="button"
@@ -27,8 +29,9 @@ function Centang({ aktif, onClick, label }: { aktif: boolean; onClick: () => voi
             aria-label={label}
             title={label}
             onClick={onClick}
+            disabled={nonaktif}
             className={cn(
-                "mx-auto flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors cursor-pointer",
+                "mx-auto flex h-6 w-6 items-center justify-center rounded-md border-2 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-30",
                 aktif ? "border-primary bg-primary text-primary-content" : "border-base-300 hover:border-primary/50"
             )}
         >
@@ -42,11 +45,22 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
     const { showToast } = useToast();
     const awal = bacaHakAkses(pengaturan.data.hakAkses);
     const [hak, setHak] = useState<HakAkses>(() => salin(awal));
+    const satuTabAdminAwal = pengaturan.data.satuTabAdmin !== "0";
+    const [satuTabAdmin, setSatuTabAdmin] = useState(satuTabAdminAwal);
     const [menyimpan, setMenyimpan] = useState(false);
     const sedangSimpan = useRef(false);
 
-    const adaPerubahan = JSON.stringify(hak) !== JSON.stringify(awal);
-    const samaBawaan = JSON.stringify(hak) === JSON.stringify(HAK_AKSES_BAWAAN);
+    const adaPerubahan = JSON.stringify(hak) !== JSON.stringify(awal) || satuTabAdmin !== satuTabAdminAwal;
+    const samaBawaan = JSON.stringify(hak) === JSON.stringify(HAK_AKSES_BAWAAN) && satuTabAdmin;
+
+    const ubahAksi = (role: RoleDiatur, aksi: string) => {
+        setHak((lama) => {
+            const baru = salin(lama);
+            const r = baru[role];
+            r.aksi = r.aksi.includes(aksi) ? r.aksi.filter((a) => a !== aksi) : [...r.aksi, aksi];
+            return baru;
+        });
+    };
 
     const ubahMenu = (role: RoleDiatur, path: string) => {
         setHak((lama) => {
@@ -67,7 +81,8 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
         sedangSimpan.current = true;
         setMenyimpan(true);
         try {
-            const hasil = await simpanPengaturan({ hakAkses: samaBawaan ? "" : JSON.stringify(hak) });
+            const hakSamaBawaan = JSON.stringify(hak) === JSON.stringify(HAK_AKSES_BAWAAN);
+            const hasil = await simpanPengaturan({ hakAkses: hakSamaBawaan ? "" : JSON.stringify(hak), satuTabAdmin: satuTabAdmin ? "1" : "0" });
             if (hasil.error) {
                 showToast(hasil.error, "error");
                 return;
@@ -131,7 +146,66 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                 </div>
                 <p className="flex items-start gap-2 border-t border-base-200 px-5 py-3 text-xs text-base-content/50">
                     <Info size={14} className="mt-px shrink-0" />
-                    Tombol edit &amp; hapus di daftar tetap mengikuti peran: penjualan, item, dan supplier oleh Admin &amp; Kasir; pembelian dan SON hanya Admin. Role lain yang diberi menu daftar hanya bisa melihat.
+                    Menu yang dicentang hanya bisa dibuka. Tombol tambah, edit, hapus, dan proses di dalamnya diatur di Izin Aksi di bawah.
+                </p>
+            </div>
+
+            {/* izin aksi per role */}
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="flex items-center gap-3 border-b border-base-200 px-5 py-4">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <MousePointerClick size={18} />
+                    </span>
+                    <div className="min-w-0">
+                        <h2 className="font-bold">Izin Aksi</h2>
+                        <p className="text-xs text-base-content/60">Apa yang boleh dilakukan di dalam menu. Admin selalu boleh semua.</p>
+                    </div>
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                        <thead>
+                            <tr className="border-b border-base-200 text-xs text-base-content/60">
+                                <th className="px-4 py-2.5 text-left font-semibold @md:px-5">Aksi</th>
+                                {ROLE_DIATUR.map((r) => (
+                                    <th key={r} className="w-[68px] px-1 py-2.5 text-center font-semibold @md:w-24 @md:px-2">
+                                        {r}
+                                        <span className="block text-[10px] font-normal text-base-content/40">{hak[r].aksi.length} izin</span>
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {GRUP_AKSI.map((grup) => (
+                                <Fragment key={grup}>
+                                    <tr className="bg-base-200/50">
+                                        <td colSpan={4} className="px-4 py-1.5 @md:px-5 text-[11px] font-semibold uppercase tracking-wider text-base-content/50">{grup}</td>
+                                    </tr>
+                                    {DAFTAR_AKSI.filter((a) => a.grup === grup).map((a) => (
+                                        <tr key={a.id} className="border-b border-base-200 last:border-0 hover:bg-base-200/30">
+                                            <td className="px-4 py-2.5 font-medium @md:px-5">{a.nama}</td>
+                                            {ROLE_DIATUR.map((r) => {
+                                                const punyaMenu = hak[r].menu.includes(a.menu);
+                                                return (
+                                                    <td key={r} className="px-1 py-2.5 text-center @md:px-2">
+                                                        <Centang
+                                                            aktif={punyaMenu && hak[r].aksi.includes(a.id)}
+                                                            onClick={() => ubahAksi(r, a.id)}
+                                                            nonaktif={!punyaMenu}
+                                                            label={punyaMenu ? `${a.nama} untuk ${r}` : `${r} belum diberi menu ${namaMenu(a.menu)}`}
+                                                        />
+                                                    </td>
+                                                );
+                                            })}
+                                        </tr>
+                                    ))}
+                                </Fragment>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <p className="flex items-start gap-2 border-t border-base-200 px-5 py-3 text-xs text-base-content/50">
+                    <Info size={14} className="mt-px shrink-0" />
+                    Kotak yang pudar berarti role itu belum diberi menunya. Batas hari edit/hapus transaksi tetap mengikuti Aturan Transaksi.
                 </p>
             </div>
 
@@ -147,6 +221,19 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                     </div>
                 </div>
                 <div className="divide-y divide-base-200">
+                    <div className="flex flex-col gap-3 px-5 py-3.5 @xl:flex-row @xl:items-center">
+                        <p className="w-24 shrink-0 font-semibold">Admin</p>
+                        <p className="min-w-0 flex-1 text-xs text-base-content/60">Halaman awal Dashboard.</p>
+                        <label className="flex shrink-0 cursor-pointer items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                className="toggle toggle-primary toggle-sm"
+                                checked={satuTabAdmin}
+                                onChange={(e) => setSatuTabAdmin(e.target.checked)}
+                            />
+                            Hanya 1 tab
+                        </label>
+                    </div>
                     {ROLE_DIATUR.map((r) => (
                         <div key={r} className="flex flex-col gap-3 px-5 py-3.5 @xl:flex-row @xl:items-center">
                             <p className="w-24 shrink-0 font-semibold">{r}</p>
@@ -178,7 +265,7 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                 </div>
                 <p className="flex items-start gap-2 border-t border-base-200 px-5 py-3 text-xs text-base-content/50">
                     <Info size={14} className="mt-px shrink-0" />
-                    &quot;Hanya 1 tab&quot; mencegah aplikasi dibuka di banyak tab sekaligus (Admin selalu dibatasi).
+                    &quot;Hanya 1 tab&quot; mencegah aplikasi dibuka di banyak tab sekaligus.
                 </p>
             </div>
 
@@ -186,7 +273,7 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                 <p className="text-xs text-base-content/50"><InfoTerakhirDiubah info={pengaturan.terakhirDiubah} /></p>
                 <div className="flex flex-wrap gap-2">
                     {!samaBawaan && (
-                        <button type="button" onClick={() => setHak(salin(HAK_AKSES_BAWAAN))} className="btn btn-ghost h-11 flex-1 gap-2 rounded-xl text-sm @xl:flex-none">
+                        <button type="button" onClick={() => { setHak(salin(HAK_AKSES_BAWAAN)); setSatuTabAdmin(true); }} className="btn btn-ghost h-11 flex-1 gap-2 rounded-xl text-sm @xl:flex-none">
                             <RotateCcw size={15} /> Kembali ke bawaan
                         </button>
                     )}

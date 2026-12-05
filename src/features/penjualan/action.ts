@@ -4,10 +4,10 @@ import { BASE_URL } from "@/src/lib/apiClient";
 import { MenuState } from "@/src/types/menu";
 import { EditKasirPayload, KasirPayload } from "@/src/types/penjualan";
 import { DataBelanja, OrderBelanjaState, PreOrderPayload } from "@/src/types/belanja";
-import { getSession } from "@/src/lib/session";
+import { getSesiBoleh, getSession, headerPengguna } from "@/src/lib/session";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { revalidatePath } from "next/cache";
-import { bolehBukaMenu } from "@/src/lib/roleAccess";
+import { bolehAksi } from "@/src/lib/roleAccess";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 
 // batas tunggu simpan transaksi, agar kasir tidak menunggu tanpa kepastian
@@ -31,6 +31,7 @@ export async function addTransaksiKasir(
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify(payload)
         });
@@ -58,6 +59,7 @@ export async function editTransaksiKasir(
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({ ...payload, role: (await getSession())?.role })
         });
@@ -130,6 +132,7 @@ export async function buatOrderBelanja(
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({
                 total,
@@ -159,23 +162,13 @@ export async function buatOrderBelanja(
     }
 }
 
-// menu diisi = boleh untuk role yang diberi akses menu itu di Pengaturan → Hak Akses
-async function cekKasir(menu?: string) {
-    const session = await getSession();
-    if (!session) return null;
-    if (menu) {
-        return bolehBukaMenu(session.role, menu, await PengaturanService.getHakAkses()) ? session : null;
-    }
-    if (!["Admin", "Kasir"].includes(session.role)) return null;
-    return session;
-}
 
 // kasir acc order: transaksi dibuat dari isi order (stok, limit belanja & izin kredit dicek backend)
 export async function accOrderBelanja(idOrder: number, metode: number): Promise<MenuState> {
     try {
-        const session = await cekKasir("/orderBelanja");
+        const session = await getSesiBoleh("order.proses");
         if (!session) {
-            return { error: "Hanya Admin/Kasir yang dapat memproses order." };
+            return { error: "Anda tidak punya izin memproses order belanja. Hubungi Admin." };
         }
 
         const response = await fetch(`${BASE_URL}/input-kasir`, {
@@ -184,6 +177,7 @@ export async function accOrderBelanja(idOrder: number, metode: number): Promise<
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({
                 idOrder,
@@ -208,7 +202,7 @@ export async function accOrderBelanja(idOrder: number, metode: number): Promise<
 
 export async function batalOrderBelanja(idOrder: number): Promise<MenuState> {
     try {
-        const session = await cekKasir("/orderBelanja");
+        const session = await getSesiBoleh("order.proses");
         if (!session) {
             return { error: "Hanya Admin/Kasir yang dapat membatalkan order." };
         }
@@ -219,6 +213,7 @@ export async function batalOrderBelanja(idOrder: number): Promise<MenuState> {
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({ idOrder, userProses: session.nama || "Kasir System" })
         });
@@ -246,6 +241,7 @@ async function kirimPreOrder(endpoint: string, body: unknown, pesanGagal: string
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify(body)
         });
@@ -268,9 +264,9 @@ async function kirimPreOrder(endpoint: string, body: unknown, pesanGagal: string
 
 // admin/kasir: buat baru (tanpa idPo) atau ubah pre order
 export async function simpanPreOrder(payload: PreOrderPayload): Promise<MenuState> {
-    const session = await cekKasir();
+    const session = await getSesiBoleh("preOrder.kelola");
     if (!session) {
-        return { error: "Hanya Admin/Kasir yang dapat mengatur pre order." };
+        return { error: "Anda tidak punya izin mengatur pre order. Hubungi Admin." };
     }
 
     if (!payload.judul?.trim()) return { error: "Judul pre order wajib diisi." };
@@ -282,18 +278,18 @@ export async function simpanPreOrder(payload: PreOrderPayload): Promise<MenuStat
 
 // hapus pre order (ditolak backend kalau sudah ada pesanan yang masuk penjualan)
 export async function hapusPreOrder(idPo: number): Promise<MenuState> {
-    const session = await cekKasir();
+    const session = await getSesiBoleh("preOrder.kelola");
     if (!session) {
-        return { error: "Hanya Admin/Kasir yang dapat menghapus pre order." };
+        return { error: "Anda tidak punya izin menghapus pre order. Hubungi Admin." };
     }
 
     return kirimPreOrder("/delete-preorder", { idPo }, "Gagal menghapus pre order.");
 }
 
 export async function ubahStatusPreOrder(idPo: number, aksi: "tutup" | "buka" | "batal"): Promise<MenuState> {
-    const session = await cekKasir();
+    const session = await getSesiBoleh("preOrder.kelola");
     if (!session) {
-        return { error: "Hanya Admin/Kasir yang dapat mengatur pre order." };
+        return { error: "Anda tidak punya izin mengatur pre order. Hubungi Admin." };
     }
 
     return kirimPreOrder("/status-preorder", { idPo, aksi, user: session.nama || "Kasir System" }, "Gagal mengubah status pre order.");
@@ -321,8 +317,8 @@ export async function kirimPesananPreOrder(
 
     try {
         const atasNamaLain = !!pelangganDipilih && String(pelangganDipilih.kode) !== String(session.userId);
-        if (atasNamaLain && !["Admin", "Kasir"].includes(session.role)) {
-            return { error: "Hanya Admin/Kasir yang dapat menginput pesanan anggota lain." };
+        if (atasNamaLain && !bolehAksi(session.role, "preOrder.atasNama", await PengaturanService.getHakAkses())) {
+            return { error: "Anda tidak punya izin menginput pesanan anggota lain. Hubungi Admin." };
         }
 
         const daftarPelanggan = await MenuService.getDaftarPelanggan(atasNamaLain ? undefined : session.userId);
@@ -357,7 +353,8 @@ export async function batalPesananPreOrder(idPesanan: number): Promise<MenuState
         return { error: "Sesi habis, silakan login ulang." };
     }
 
-    const isPetugas = ["Admin", "Kasir"].includes(session.role);
+    // petugas (izin proses pesanan) boleh membatalkan pesanan siapa saja
+    const isPetugas = bolehAksi(session.role, "preOrder.proses", await PengaturanService.getHakAkses());
 
     return kirimPreOrder("/batal-pesanan-preorder", {
         idPesanan,
@@ -369,9 +366,9 @@ export async function batalPesananPreOrder(idPesanan: number): Promise<MenuState
 // kasir memproses pesanan pre order jadi penjualan (stok, limit belanja & izin kredit dicek backend)
 export async function prosesPesananPreOrder(idPesanan: number, metode: number): Promise<MenuState> {
     try {
-        const session = await cekKasir();
+        const session = await getSesiBoleh("preOrder.proses");
         if (!session) {
-            return { error: "Hanya Admin/Kasir yang dapat memproses pesanan." };
+            return { error: "Anda tidak punya izin memproses pesanan pre order. Hubungi Admin." };
         }
 
         const response = await fetch(`${BASE_URL}/input-kasir`, {
@@ -380,6 +377,7 @@ export async function prosesPesananPreOrder(idPesanan: number, metode: number): 
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify({
                 idPesananPo: idPesanan,

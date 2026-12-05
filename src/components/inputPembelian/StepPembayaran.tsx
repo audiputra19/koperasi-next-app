@@ -7,6 +7,7 @@ import { cn } from "@/src/lib/cn";
 import { ArrowLeft, Banknote, CalendarDays, Landmark, Save, Truck, UserRound, Wallet } from "lucide-react";
 import moment from "moment-timezone";
 import { useToast } from "@/src/context/ToastContext";
+import { usePengaturanKlien } from "@/src/context/HakAksesContext";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { addTransaksiPembelian, editTransaksiPembelian } from "@/src/features/pembelian/action";
 import { EditPembelianPayload, PembelianPayload } from "@/src/types/pembelian";
@@ -38,11 +39,16 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
     const isEditMode = !!idTransaksiEdit;
     const router = useRouter();
 
+    // metode yang aktif (Pengaturan → Aturan Transaksi); saat edit, metode lama transaksi tetap bisa dipakai
+    const { metodePembelianAktif } = usePengaturanKlien();
+    const metodeAwal = useRef(metode);
+    const metodeBoleh = (kode: string) => metodePembelianAktif.includes(kode) || (isEditMode && kode === metodeAwal.current);
+
     useEffect(() => {
-        if (!metode) {
-            setMetode("2");
+        if (!metode || !metodeBoleh(metode)) {
+            setMetode(metodePembelianAktif.includes("2") ? "2" : (metodePembelianAktif[0] ?? "2"));
         }
-    }, [metode, setMetode]);
+    }, [metode, setMetode, metodePembelianAktif]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleBeli = async () => {
         if (sedangKirim.current) return;
@@ -115,7 +121,7 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
     const pilihanMetode = [
         { kode: "1", label: "Tunai", ket: "Cash", icon: Banknote },
         { kode: "2", label: "Transfer", ket: "Bank", icon: Landmark },
-    ];
+    ].filter((m) => metodeBoleh(m.kode));
     const totalQty = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
 
     return (
@@ -134,7 +140,7 @@ export function StepPembayaran({ initialUser }: StepPembayaranProps) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <div className={cn("grid gap-2 sm:gap-3", pilihanMetode.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
                     {pilihanMetode.map((m) => {
                         const Icon = m.icon;
                         const aktif = metode === m.kode;

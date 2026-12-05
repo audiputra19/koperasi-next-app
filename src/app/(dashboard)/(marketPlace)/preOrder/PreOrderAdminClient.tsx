@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import DaftarPreOrderTable from "@/src/components/penjualan/DaftarPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
 import Modal from "@/src/components/ui/Modal";
@@ -29,6 +30,8 @@ interface PreOrderAdminClientProps {
 export default function PreOrderAdminClient({
     tab, daftarPreOrder, daftarItem, preOrderDipilih, daftarPesanan, daftarPelanggan, pesananSaya
 }: PreOrderAdminClientProps) {
+    // buat/edit/hapus PO sesuai izin (Pengaturan → Hak Akses)
+    const bolehKelola = useBoleh()("preOrder.kelola");
     const router = useRouter();
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [poEdit, setPoEdit] = useState<PreOrder | null>(null);
@@ -137,7 +140,7 @@ export default function PreOrderAdminClient({
                 <>
                     {/* tombol Buat Pre Order ikut melayang ke toolbar tabel saat di-scroll */}
                     <DaftarPreOrderTable
-                        tombolAtas={
+                        tombolAtas={bolehKelola ? (
                             <Button
                                 className="flex gap-2 whitespace-nowrap"
                                 variant="primary"
@@ -147,7 +150,7 @@ export default function PreOrderAdminClient({
                                 <Plus size={18} />
                                 Buat Pre Order
                             </Button>
-                        }
+                        ) : undefined}
                         dataAwal={daftarPreOrder.filter((po) => !idDihapus.includes(po.idPo))}
                         onHapus={handleHapus}
                         onDetail={(po) => router.push(`/preOrder?id=${po.idPo}`)}

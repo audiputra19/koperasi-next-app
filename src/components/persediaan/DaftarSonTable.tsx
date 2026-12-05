@@ -2,6 +2,7 @@
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { useToast } from "@/src/context/ToastContext";
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { SonService } from "@/src/features/persediaan/persediaan.service";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
@@ -28,12 +29,14 @@ export default function DaftarSonTable({ initialData, session, tombolAtas, batas
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
     const isAdmin = session?.role === "Admin";
-    const isKasir = session?.role === "Kasir";
     // selain Admin: transaksi yang lebih lama dari batas tidak bisa diedit/dihapus (backend juga menolak)
     const lewatBatas = (tanggal: string) => !isAdmin && !!batasEditHari &&
         moment(tanggal).tz("Asia/Jakarta").isBefore(moment().tz("Asia/Jakarta").startOf("day").subtract(Number(batasEditHari), "days"));
-    // const canEdit = isAdmin || isKasir;
-    const canEdit = isAdmin;
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const boleh = useBoleh();
+    const bolehEdit = boleh("son.edit");
+    const bolehHapus = boleh("son.hapus");
+    const canEdit = bolehEdit || bolehHapus;
 
     const handleEdit = (row: TableSonItem) => {
         setLoadingEditId(row.sonNumber);
@@ -48,7 +51,7 @@ export default function DaftarSonTable({ initialData, session, tombolAtas, batas
         try {
             setIsDeleting(true);
 
-            const res = await SonService.deleteSon(sonNumber, session?.role);
+            const res = await SonService.deleteSon(sonNumber, session?.role, session?.nama);
 
             setIdDihapus((prev) => [...prev, sonNumber]);
             router.refresh();
@@ -71,28 +74,32 @@ export default function DaftarSonTable({ initialData, session, tombolAtas, batas
             </div>
         ) : (
             <div className="flex gap-1 items-center">
-                <div className="tooltip" data-tip="Edit">
-                    <button
-                        className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
-                        onClick={() => handleEdit(row)}
-                        disabled={loadingEditId === row.sonNumber}
-                    >
-                        {loadingEditId === row.sonNumber ? (
-                            <span className="loading loading-spinner loading-xs" />
-                        ) : (
-                            <SquarePen size={20} />
-                        )}
-                    </button>
-                </div>
-                <div className="tooltip" data-tip="Hapus">
-                    <button
-                        disabled={isDeleting}
-                        className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
-                        onClick={() => handleDelete(row.sonNumber)}
-                    >
-                        <Trash2 size={20} />
-                    </button>
-                </div>
+                {bolehEdit && (
+                    <div className="tooltip" data-tip="Edit">
+                        <button
+                            className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
+                            onClick={() => handleEdit(row)}
+                            disabled={loadingEditId === row.sonNumber}
+                        >
+                            {loadingEditId === row.sonNumber ? (
+                                <span className="loading loading-spinner loading-xs" />
+                            ) : (
+                                <SquarePen size={20} />
+                            )}
+                        </button>
+                    </div>
+                )}
+                {bolehHapus && (
+                    <div className="tooltip" data-tip="Hapus">
+                        <button
+                            disabled={isDeleting}
+                            className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
+                            onClick={() => handleDelete(row.sonNumber)}
+                        >
+                            <Trash2 size={20} />
+                        </button>
+                    </div>
+                )}
             </div>
         )
     };

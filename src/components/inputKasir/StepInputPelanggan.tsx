@@ -1,5 +1,6 @@
 "use client";
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { useKasirStore } from "@/src/store/useKasirStore";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { Button } from "../ui/Button";
@@ -14,11 +15,12 @@ interface StepInputPelangganProps {
     isEditMode?: boolean; // saat edit tidak langsung fokus ke pencarian
 }
 
-export function StepInputPelanggan({ dataPelanggan, session, isEditMode = false }: StepInputPelangganProps) {
+export function StepInputPelanggan({ dataPelanggan, isEditMode = false }: StepInputPelangganProps) {
     const { listPelanggan, setListPelanggan, nextStep, dateKasir, setDateKasir } = useKasirStore();
 
     const tanggalValue = moment(dateKasir).tz("Asia/Jakarta").format("YYYY-MM-DD");
-    const isAdmin = session?.role === "Admin";
+    // ubah tanggal transaksi sesuai izin (Pengaturan → Hak Akses), Admin selalu boleh
+    const bolehUbahTanggal = useBoleh()("kasir.ubahTanggal");
 
     return (
         <div className="max-w-xl mx-auto rounded-2xl border border-base-300 bg-base-100 p-5 shadow-sm sm:p-6 space-y-5">
@@ -32,7 +34,7 @@ export function StepInputPelanggan({ dataPelanggan, session, isEditMode = false 
                 </div>
             </div>
 
-            {(isAdmin) && (
+            {bolehUbahTanggal && (
             <div className="flex flex-col gap-1.5">
                 <label className="flex items-center gap-1.5 text-sm font-medium text-base-content/60">
                     <CalendarDays size={15} /> Tanggal Transaksi

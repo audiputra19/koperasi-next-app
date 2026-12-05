@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createSession, deleteSession, getSession } from "../../lib/session";
+import { createSession, deleteSession, getSession, headerPengguna } from "../../lib/session";
 import bcrypt from "bcryptjs";
 import { AuthState, Role, UserData } from "../../types/auth";
 import { BASE_URL } from "@/src/lib/apiClient";
@@ -86,7 +86,7 @@ async function ambilDaftarUser(): Promise<UserData[]> {
 async function simpanUser(payload: { kode: string; role?: string; password?: string }): Promise<AuthState> {
     const response = await fetch(`${BASE_URL}/input-pelanggan`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept": "application/json", ...(await headerPengguna()) },
         body: JSON.stringify(payload),
     });
     const result = await response.json().catch(() => ({}));

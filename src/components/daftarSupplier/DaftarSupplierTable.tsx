@@ -4,6 +4,7 @@ import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { cn } from "@/src/lib/cn";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarSupplier } from "@/src/types/menu";
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { SquarePen } from "lucide-react";
 
 type TableSupplier = DaftarSupplier & Record<string, unknown>;
@@ -15,10 +16,9 @@ interface DaftarSupplierTableProps {
     tombolAtas?: React.ReactNode;
 }
 
-export default function DaftarSupplierTable({ dataAwal, onEdit, session, tombolAtas }: DaftarSupplierTableProps) {
-    const isAdmin = session?.role === "Admin";
-    const isKasir = session?.role === "Kasir";
-    const canEdit = isAdmin || isKasir;
+export default function DaftarSupplierTable({ dataAwal, onEdit, tombolAtas }: DaftarSupplierTableProps) {
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const canEdit = useBoleh()("supplier.edit");
 
     const actionColumn: TableColumn<TableSupplier> = {
         header: 'ACTION',

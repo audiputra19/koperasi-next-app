@@ -32,11 +32,13 @@ export const PembelianService = {
             cache: 'no-store'
         })
     },
-    deletePembelian: async (idTransaksi: string, role?: string): Promise<DeletePembelian> => {
+    deletePembelian: async (idTransaksi: string, role?: string, nama?: string): Promise<DeletePembelian> => {
         return apiFetch<DeletePembelian>('/delete-pembelian', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                ...(nama ? { 'X-Pengguna': encodeURIComponent(nama) } : {}),
+                ...(role ? { 'X-Role': role } : {}),
             },
             body: JSON.stringify({ idTransaksi, role }),
             cache: 'no-store'

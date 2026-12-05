@@ -1,4 +1,3 @@
-import logo from '@/public/images/koperasi-logo.jpg';
 import { ChartColumnBig, Package, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 
@@ -25,7 +24,7 @@ export default function LoginBrand() {
             {/* logo */}
             <div className="relative flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-white">
-                    <Image src={logo} alt="Logo Kopsa" width={32} height={32} priority />
+                    <Image src="/logo-koperasi" unoptimized alt="Logo Kopsa" width={32} height={32} className="object-contain" priority />
                 </span>
                 <div className="leading-tight">
                     <p className="text-lg font-bold">Kopsa</p>

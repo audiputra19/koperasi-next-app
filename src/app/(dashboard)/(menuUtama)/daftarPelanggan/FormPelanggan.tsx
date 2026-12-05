@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { Button } from '@/src/components/ui/Button';
 import { useToast } from '@/src/context/ToastContext';
 import { editPelanggan } from '@/src/features/menu/pelanggan/action';
@@ -19,6 +20,8 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
     const [state, formAction, isPending] = useActionState(editPelanggan, initialState);
     const isAnggota = session?.role === "Anggota";
     const isKasir = session?.role === "Kasir";
+    // form lengkap (group, role, kredit, limit) sesuai izin Pengaturan → Hak Akses
+    const formLengkap = useBoleh()("pelanggan.kelola");
     const { showToast } = useToast();
 
     useEffect(() => {
@@ -33,7 +36,7 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
 
     return (
         <form action={formAction} className="space-y-4">
-            {(!isAnggota && !isKasir) && (
+            {formLengkap && (
                 <>
                     {/* identitas (tidak bisa diubah) */}
                     <div className="flex items-center gap-3 rounded-xl border border-base-300 bg-base-200/40 p-3">
@@ -103,7 +106,7 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
                 </>
             )}
             {/* kasir: hanya limit belanja + password (perilaku lama) */}
-            {isKasir && (
+            {!formLengkap && isKasir && (
                 <div>
                     <label className="mb-1.5 block text-sm font-medium text-base-content/80">Limit Belanja</label>
                     <label className="input h-11 w-full rounded-xl">

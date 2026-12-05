@@ -14,6 +14,10 @@ export interface Pengaturan {
     jamBuka: string; // "HH:mm" atau ""
     jamTutup: string;
     hakAkses: string; // JSON HakAkses, "" = bawaan
+    satuTabAdmin: "0" | "1" | string; // Admin dibatasi 1 tab
+    daftarSatuan: string; // pilihan satuan item, dipisah koma
+    metodeAktif: string; // metode kasir yang bisa dipilih ("1,2,3")
+    metodePembelianAktif: string; // metode pembelian yang bisa dipilih ("1,2")
 }
 
 export type RoleDiatur = "Kasir" | "Pengawas" | "Anggota";
@@ -22,6 +26,7 @@ export interface HakAksesRole {
     menu: string[];       // path menu yang boleh dibuka
     halamanAwal: string;  // tujuan setelah login
     satuTab: boolean;     // aplikasi hanya boleh terbuka di 1 tab
+    aksi: string[];       // izin aksi (lihat DAFTAR_AKSI di lib/roleAccess)
 }
 
 export type HakAkses = Record<RoleDiatur, HakAksesRole>;
@@ -48,4 +53,19 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     jamBuka: "",
     jamTutup: "",
     hakAkses: "",
+    satuTabAdmin: "1",
+    daftarSatuan: "pcs,pack,kg,liter,dus,sachet",
+    metodeAktif: "1,2,3",
+    metodePembelianAktif: "1,2",
 };
+
+export interface LogAktivitas {
+    id: number;
+    waktu: string;
+    pengguna: string | null;
+    role: string | null;
+    modul: string;
+    aksi: string;
+    referensi: string | null;
+    keterangan: string | null;
+}

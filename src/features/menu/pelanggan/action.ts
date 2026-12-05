@@ -1,7 +1,9 @@
 "use server";
 
 import { BASE_URL } from "@/src/lib/apiClient";
-import { decrypt } from "@/src/lib/session";
+import { decrypt, headerPengguna } from "@/src/lib/session";
+import { bolehAksi } from "@/src/lib/roleAccess";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { MenuState } from "@/src/types/menu";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -17,13 +19,13 @@ export async function editPelanggan (
         return { error: "Sesi tidak valid, silakan login ulang." };
     }
 
-    const isAnggota = session.role === "Anggota";
-    const isKasir = session.role === "Kasir";
+    // form lengkap hanya untuk yang punya izin kelola pelanggan (Pengaturan → Hak Akses); lainnya hanya password sendiri
+    const formLengkap = session.role !== "Anggota" && bolehAksi(session.role, "pelanggan.kelola", await PengaturanService.getHakAkses());
     const password = formData.get("password") as string | null;
 
     let payload: Record<string, unknown>;
 
-    if (isAnggota || isKasir) {
+    if (!formLengkap) {
         // Anggota
         if (!password) {
             return { error: "Password wajib diisi." };
@@ -65,6 +67,7 @@ export async function editPelanggan (
             headers: {
                 "Content-Type": "application/json",
                 "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
             },
             body: JSON.stringify(payload)
         });

@@ -1,8 +1,10 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { labelStatusPesanan, warnaStatusPesanan } from "@/src/components/penjualan/DaftarPesananPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
+import { usePengaturanKlien } from "@/src/context/HakAksesContext";
 import { batalPesananPreOrder, prosesPesananPreOrder } from "@/src/features/penjualan/action";
 import { PesananPreOrder } from "@/src/types/belanja";
 import moment from "moment-timezone";
@@ -16,12 +18,18 @@ interface FormPesananPreOrderProps {
 }
 
 // kasir/admin: proses pesanan pre order jadi penjualan (saat barang sudah datang) atau batalkan
+const KOLOM_METODE: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+
 export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananPreOrderProps) {
-    const [metode, setMetode] = useState("2");
+    // metode yang aktif (Pengaturan → Aturan Transaksi), bawaan Kredit kalau aktif
+    const { metodeAktif } = usePengaturanKlien();
+    const [metode, setMetode] = useState(() => metodeAktif.includes("2") ? "2" : (metodeAktif[0] ?? "2"));
     const [proses, setProses] = useState<"proses" | "batal" | null>(null);
     const prosesRef = useRef(false);
     const { showToast, konfirmasi } = useToast();
     const bisaDiproses = pesanan.status === "menunggu";
+    // proses/batalkan pesanan sesuai izin (Pengaturan → Hak Akses)
+    const bolehProses = useBoleh()("preOrder.proses");
 
     const jalankan = async (jenis: "proses" | "batal") => {
         if (prosesRef.current) return;
@@ -55,7 +63,7 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
         { kode: "1", label: "Tunai", icon: Banknote },
         { kode: "2", label: "Kredit", icon: CreditCard },
         { kode: "3", label: "QRIS", icon: QrCode },
-    ];
+    ].filter((m) => metodeAktif.includes(m.kode));
     const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
     const baris = (label: string, nilai: React.ReactNode) => (
         <div className="flex justify-between gap-3">
@@ -117,7 +125,7 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
                 <span className="break-words text-right text-2xl font-black tracking-tight">Rp {pesanan.total.toLocaleString("id-ID")}</span>
             </div>
 
-            {bisaDiproses && (
+            {bisaDiproses && bolehProses && (
                 <>
                     <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-xs text-base-content/70">
                         <Info size={15} className="mt-0.5 shrink-0 text-primary" />
@@ -126,7 +134,7 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
 
                     <div className="space-y-1.5">
                         <p className="text-sm font-medium text-base-content/80">Metode Pembayaran</p>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className={cn("grid gap-2", KOLOM_METODE[pilihanMetode.length] ?? "grid-cols-3")}>
                             {pilihanMetode.map((m) => {
                                 const Icon = m.icon;
                                 const aktif = metode === m.kode;

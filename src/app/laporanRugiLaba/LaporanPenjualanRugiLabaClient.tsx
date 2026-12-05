@@ -3,7 +3,6 @@
 import moment from "moment-timezone";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import logo from '@/public/images/koperasi-logo.jpg';
 import { DataLaporan } from "@/src/types/laporan";
 import { DaftarPenjualanDetail } from "@/src/types/penjualan";
 import Image from "next/image";
@@ -78,10 +77,12 @@ export default function LaporanPenjualanRugiLabaClient({
                 <div className="flex justify-between p-5 gap-4">
                     <div className="flex gap-3">
                         <Image
-                            src={logo}
-                            alt="Login Image"
+                            src="/logo-koperasi"
+                            unoptimized
+                            alt="Logo Koperasi"
                             width={110}
-                            className="z-999"
+                            height={110}
+                            className="z-999 object-contain"
                             priority
                         />
                         <div className="w-[250px]">

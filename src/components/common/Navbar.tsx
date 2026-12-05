@@ -6,7 +6,7 @@ import { useKasirStore } from "@/src/store/useKasirStore";
 import { useLaporanStore } from "@/src/store/useLaporanStore";
 import { usePembelianStore } from "@/src/store/usePembelianStore";
 import { AuthState, SessionPayload } from "@/src/types/auth";
-import { ChevronDown, ChevronRight, LogOut, Menu, Settings2 } from "lucide-react";
+import { ChevronDown, ChevronRight, LogOut, Menu, Settings2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useActionState } from "react";
@@ -17,12 +17,13 @@ interface NavbarProps {
 
 // judul navbar yang tidak bisa dibentuk dari nama URL
 const judulKhusus: Record<string, string> = { settings: "Pengaturan" };
+const judulKhususNonAdmin: Record<string, string> = { settings: "Akun Saya" };
 
 export default function Navbar({ session }: NavbarProps) {
     const pathname = usePathname();
     const { openSidebar } = useSidebarMobile();
     const lastSegment = pathname.split("/").pop() || "";
-    const formattedTitle = judulKhusus[lastSegment] ?? (lastSegment
+    const formattedTitle = (session?.role === "Admin" ? judulKhusus : judulKhususNonAdmin)[lastSegment] ?? (lastSegment
         ? lastSegment
               // Menambahkan spasi sebelum huruf kapital (misal: daftarBelanja -> daftar Belanja)
               .replace(/([A-Z])/g, " $1")
@@ -100,8 +101,8 @@ export default function Navbar({ session }: NavbarProps) {
                             </div>
 
                             <div className="p-1.5">
-                                {/* Pengaturan hanya untuk Admin */}
-                                {session?.role === "Admin" && (
+                                {/* Admin: Pengaturan lengkap; role lain: Akun Saya (profil & ganti password) */}
+                                {session && (
                                     <>
                                         <Link
                                             href="/settings"
@@ -110,8 +111,10 @@ export default function Navbar({ session }: NavbarProps) {
                                             }}
                                             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
                                         >
-                                            <Settings2 size={17} className="shrink-0 text-base-content/50" />
-                                            <span className="min-w-0 flex-1 truncate">Pengaturan</span>
+                                            {session.role === "Admin"
+                                                ? <Settings2 size={17} className="shrink-0 text-base-content/50" />
+                                                : <UserRound size={17} className="shrink-0 text-base-content/50" />}
+                                            <span className="min-w-0 flex-1 truncate">{session.role === "Admin" ? "Pengaturan" : "Akun Saya"}</span>
                                             <ChevronRight size={16} className="shrink-0 text-base-content/30" />
                                         </Link>
                                         <div className="mx-3 my-1 h-px bg-base-200" />

@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { formatPeriode, labelStatusPreOrder, warnaStatusPreOrder } from "@/src/components/penjualan/DaftarPreOrderTable";
 import DaftarPesananPreOrderTable from "@/src/components/penjualan/DaftarPesananPreOrderTable";
 import { Button } from "@/src/components/ui/Button";
@@ -31,6 +32,10 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const [pesananDipilih, setPesananDipilih] = useState<PesananPreOrder | null>(null);
+    // tombol sesuai izin (Pengaturan → Hak Akses)
+    const boleh = useBoleh();
+    const bolehKelola = boleh("preOrder.kelola");
+    const bolehAtasNama = boleh("preOrder.atasNama");
     const [proses, setProses] = useState<string | null>(null);
     const [isTambahOpen, setIsTambahOpen] = useState(false);
     const prosesRef = useRef(false);
@@ -104,7 +109,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 </Link>
 
                 <div className="flex flex-wrap gap-2">
-                {po.status !== "batal" && (
+                {bolehKelola && po.status !== "batal" && (
                     <div className="flex flex-wrap gap-2">
                         <Button variant="outline" size="sm" className="flex gap-2" onClick={onEdit} disabled={!!proses}>
                             <SquarePen size={16} /> Edit
@@ -123,7 +128,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                         </Button>
                     </div>
                 )}
-                {po.pesananSelesai === 0 && (
+                {bolehKelola && po.pesananSelesai === 0 && (
                     <Button variant="ghost" size="sm" className="flex gap-2 text-error" disabled={!!proses} onClick={onHapus}>
                         <Trash2 size={16} /> Hapus PO
                     </Button>
@@ -222,7 +227,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                         <span className="h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
                         Pesanan Anggota
                     </span>
-                    {po.status === "berlangsung" && (
+                    {bolehAtasNama && po.status === "berlangsung" && (
                         <Button variant="primary" size="sm" className="flex gap-2" onClick={() => setIsTambahOpen(true)}>
                             <UserPlus size={16} /> Tambah Pesanan Anggota
                         </Button>

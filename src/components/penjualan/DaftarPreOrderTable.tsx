@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { cn } from "@/src/lib/cn";
 import { PreOrder } from "@/src/types/belanja";
@@ -36,6 +37,8 @@ export const formatPeriode = (po: Pick<PreOrder, "tanggalMulai" | "tanggalSelesa
     `${moment(po.tanggalMulai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")} - ${moment(po.tanggalSelesai).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")}`;
 
 export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapus, tombolAtas }: DaftarPreOrderTableProps) {
+    // edit/hapus PO sesuai izin (Pengaturan → Hak Akses)
+    const bolehKelola = useBoleh()("preOrder.kelola");
     const columns: TableColumn<TablePreOrder>[] = [
         {
             header: 'ACTION',
@@ -50,7 +53,7 @@ export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapu
                             <Eye size={20} />
                         </button>
                     </div>
-                    {po.status !== "batal" && (
+                    {bolehKelola && po.status !== "batal" && (
                         <div className="tooltip" data-tip="Edit">
                             <button
                                 className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
@@ -60,7 +63,7 @@ export default function DaftarPreOrderTable({ dataAwal, onDetail, onEdit, onHapu
                             </button>
                         </div>
                     )}
-                    {po.pesananSelesai === 0 && (
+                    {bolehKelola && po.pesananSelesai === 0 && (
                         <div className="tooltip" data-tip="Hapus">
                             <button
                                 className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import Modal from "@/src/components/ui/Modal";
 import DaftarItemTable from '@/src/components/daftarItem/DaftarItemTable';
 import { Button } from "@/src/components/ui/Button";
@@ -19,6 +20,8 @@ interface DaftarItemClientProps {
 type ModalMode = 'add' | 'edit' | 'stock' | 'history';
 
 export default function DaftarItemClient({ dataAwal, session }: DaftarItemClientProps) {
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const bolehTambah = useBoleh()("item.tambah");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedItem, setSelectedItem] = useState<DaftarItem | null>(null);
     const [modalMode, setModalMode] = useState<ModalMode>('add');
@@ -65,7 +68,7 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
             {/* tombol Tambah ikut melayang ke toolbar tabel saat di-scroll */}
             <DaftarItemTable 
-                tombolAtas={
+                tombolAtas={bolehTambah ? (
                     <Button 
                         className="flex gap-2 whitespace-nowrap"
                         variant="primary"
@@ -75,7 +78,7 @@ export default function DaftarItemClient({ dataAwal, session }: DaftarItemClient
                         <Plus size={18} />
                         Tambah Item    
                     </Button>
-                }
+                ) : undefined}
                 dataAwal={dataAwal} 
                 onEdit={handleOpenEditModal}
                 onStock={handleOpenStockModal}

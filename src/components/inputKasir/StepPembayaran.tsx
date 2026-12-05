@@ -9,6 +9,7 @@ import { StrukData } from "@/src/types/struk";
 import { Pengaturan } from "@/src/types/pengaturan";
 import { Button } from "../ui/Button";
 import { useToast } from "@/src/context/ToastContext";
+import { usePengaturanKlien } from "@/src/context/HakAksesContext";
 import { cn } from "@/src/lib/cn";
 import { ArrowLeft, Banknote, CalendarDays, CreditCard, Printer, QrCode, Save, UserRound, Wallet } from "lucide-react";
 import moment from "moment-timezone";
@@ -17,6 +18,8 @@ interface StepPembayaranProps {
     initialUser: { nama: string } | null;
     pengaturan: Pengaturan;
 }
+
+const KOLOM_METODE: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 
 const METODE_LABEL: Record<string, string> = {
     "1": "Tunai (Cash)",
@@ -49,12 +52,17 @@ export function StepPembayaran({ initialUser, pengaturan }: StepPembayaranProps)
     const isEditMode = !!idTransaksiEdit;
     const router = useRouter();
 
+    // metode yang aktif (Pengaturan → Aturan Transaksi); saat edit, metode lama transaksi tetap bisa dipakai
+    const { metodeAktif } = usePengaturanKlien();
+    const metodeAwal = useRef(metode);
+    const metodeBoleh = (kode: string) => metodeAktif.includes(kode) || (isEditMode && kode === metodeAwal.current);
+
     useEffect(() => {
-        if (!metode) {
+        if (!metode || !metodeBoleh(metode)) {
             // metode bawaan dari menu Pengaturan
-            setMetode(["1", "2", "3"].includes(pengaturan.metodeDefault) ? pengaturan.metodeDefault : "2");
+            setMetode(metodeAktif.includes(pengaturan.metodeDefault) ? pengaturan.metodeDefault : (metodeAktif[0] ?? "2"));
         }
-    }, [metode, setMetode, pengaturan.metodeDefault]);
+    }, [metode, setMetode, pengaturan.metodeDefault, metodeAktif]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const bukaHalamanStruk = () => {
         const strukData: StrukData = {
@@ -173,7 +181,7 @@ export function StepPembayaran({ initialUser, pengaturan }: StepPembayaranProps)
         { kode: "1", label: "Tunai", ket: "Cash", icon: Banknote },
         { kode: "2", label: "Kredit", ket: "Bayar nanti", icon: CreditCard },
         { kode: "3", label: "QRIS", ket: "E-Wallet", icon: QrCode },
-    ];
+    ].filter((m) => metodeBoleh(m.kode));
     const totalQty = listBarang.reduce((sum, item) => sum + item.jumlah, 0);
 
     return (
@@ -192,7 +200,7 @@ export function StepPembayaran({ initialUser, pengaturan }: StepPembayaranProps)
                     </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className={cn("grid gap-2 sm:gap-3", KOLOM_METODE[pilihanMetode.length] ?? "grid-cols-3")}>
                     {pilihanMetode.map((m) => {
                         const Icon = m.icon;
                         const aktif = metode === m.kode;

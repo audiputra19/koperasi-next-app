@@ -4,6 +4,8 @@ import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { PembelianService } from "@/src/features/pembelian/pembelian.service";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { getSession } from "@/src/lib/session";
+import { bolehAksi } from "@/src/lib/roleAccess";
+import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import {
     AlertTriangle, ArrowRight, BarChart3, CalendarX, ClipboardList, Flame, Handshake, LayoutDashboard,
     Package, PackageOpen, Receipt, ShoppingBag, ShoppingCart, ToolCase, TrendingDown, TrendingUp, Users, Wallet
@@ -122,16 +124,19 @@ export default async function DashboardPage() {
     const jam = sekarang.hour();
     const salam = jam < 11 ? "Selamat pagi" : jam < 15 ? "Selamat siang" : jam < 19 ? "Selamat sore" : "Selamat malam";
     const namaPendek = session?.nama?.split(" ").slice(0, 2).join(" ") ?? "";
-    const bisaTransaksi = session?.role === "Admin" || session?.role === "Kasir";
+    // tindakan order/pre order sesuai izin (Pengaturan → Hak Akses)
+    const hakAkses = await PengaturanService.getHakAkses();
+    const bolehOrder = bolehAksi(session?.role, "order.proses", hakAkses);
+    const bolehPreOrder = bolehAksi(session?.role, "preOrder.proses", hakAkses);
 
     const tindakan = [
         {
             id: "order", judul: "Order Belanja", nilai: listOrder.length, ket: "menunggu diproses",
-            icon: <ShoppingCart size={20} />, path: "/orderBelanja", tampil: bisaTransaksi,
+            icon: <ShoppingCart size={20} />, path: "/orderBelanja", tampil: bolehOrder,
         },
         {
             id: "po", judul: "Pre Order", nilai: pesananPoMenunggu, ket: `pesanan · ${listPo.length} PO berlangsung`,
-            icon: <ClipboardList size={20} />, path: "/preOrder", tampil: bisaTransaksi,
+            icon: <ClipboardList size={20} />, path: "/preOrder", tampil: bolehPreOrder,
         },
         {
             id: "restock", judul: "Perlu Restock", nilai: listRestock.length, ket: "item di bawah stok minimal",

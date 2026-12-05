@@ -40,6 +40,32 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string }[] = [
 
 export const ROLE_DIATUR: RoleDiatur[] = ["Kasir", "Pengawas", "Anggota"];
 
+// izin aksi di dalam halaman (tombol tambah/edit/hapus dll). bawaan = perilaku lama yang dulu tertulis di kode.
+// Admin selalu boleh. Backend juga menyimpan daftar bawaan yang sama (api-koperasi pengaturanController AKSI_BAWAAN).
+export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string; bawaan: RoleDiatur[] }[] = [
+    { id: "item.tambah", nama: "Tambah item", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
+    { id: "item.edit", nama: "Edit item & harga", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
+    { id: "item.hapus", nama: "Hapus item", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
+    { id: "supplier.tambah", nama: "Tambah supplier", grup: "Daftar Supplier", menu: "/daftarSupplier", bawaan: ["Kasir"] },
+    { id: "supplier.edit", nama: "Edit supplier", grup: "Daftar Supplier", menu: "/daftarSupplier", bawaan: ["Kasir"] },
+    { id: "pelanggan.kelola", nama: "Lihat semua pelanggan & ubah limit/kredit", grup: "Daftar Pelanggan", menu: "/daftarPelanggan", bawaan: ["Pengawas"] },
+    { id: "penjualan.edit", nama: "Edit penjualan", grup: "Penjualan", menu: "/daftarPenjualan", bawaan: ["Kasir"] },
+    { id: "penjualan.hapus", nama: "Hapus penjualan", grup: "Penjualan", menu: "/daftarPenjualan", bawaan: ["Kasir"] },
+    { id: "kasir.ubahTanggal", nama: "Ubah tanggal transaksi di Input Kasir", grup: "Penjualan", menu: "/inputKasir", bawaan: [] },
+    { id: "kasir.editStok", nama: "Edit stok dari Input Kasir", grup: "Penjualan", menu: "/inputKasir", bawaan: ["Kasir"] },
+    { id: "order.proses", nama: "Acc / batalkan order belanja", grup: "Penjualan", menu: "/orderBelanja", bawaan: ["Kasir"] },
+    { id: "pembelian.edit", nama: "Edit pembelian", grup: "Pembelian", menu: "/daftarPembelian", bawaan: [] },
+    { id: "pembelian.hapus", nama: "Hapus pembelian", grup: "Pembelian", menu: "/daftarPembelian", bawaan: [] },
+    { id: "son.edit", nama: "Edit SON", grup: "Persediaan", menu: "/daftarSon", bawaan: [] },
+    { id: "son.hapus", nama: "Hapus SON", grup: "Persediaan", menu: "/daftarSon", bawaan: [] },
+    { id: "preOrder.kelola", nama: "Buat, ubah, tutup & hapus pre order", grup: "Pre Order", menu: "/preOrder", bawaan: ["Kasir"] },
+    { id: "preOrder.proses", nama: "Proses / batalkan pesanan anggota", grup: "Pre Order", menu: "/preOrder", bawaan: ["Kasir"] },
+    { id: "preOrder.atasNama", nama: "Input pesanan atas nama anggota", grup: "Pre Order", menu: "/preOrder", bawaan: ["Kasir"] },
+    { id: "laporan.kasir", nama: "Laporan Kasir", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas"] },
+    { id: "laporan.rugiLaba", nama: "Laporan Rugi Laba", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
+    { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
+];
+
 const HALAMAN_AWAL_BAWAAN: Record<RoleDiatur, string> = {
     Kasir: "/inputKasir",
     Pengawas: "/laporan",
@@ -51,6 +77,7 @@ export const HAK_AKSES_BAWAAN: HakAkses = Object.fromEntries(
         menu: DAFTAR_MENU.filter((m) => routeAccess[m.path]?.includes(role)).map((m) => m.path),
         halamanAwal: HALAMAN_AWAL_BAWAAN[role],
         satuTab: true,
+        aksi: DAFTAR_AKSI.filter((a) => a.bawaan.includes(role)).map((a) => a.id),
     }])
 ) as HakAkses;
 
@@ -63,6 +90,7 @@ export function bacaHakAkses(json?: string | null): HakAkses {
         data = {};
     }
     const pathValid = new Set(DAFTAR_MENU.map((m) => m.path));
+    const aksiValid = new Set(DAFTAR_AKSI.map((a) => a.id));
     return Object.fromEntries(ROLE_DIATUR.map((role) => {
         const bawaan = HAK_AKSES_BAWAAN[role];
         const isi = data?.[role] ?? {};
@@ -70,7 +98,9 @@ export function bacaHakAkses(json?: string | null): HakAkses {
         const halamanAwal = typeof isi.halamanAwal === "string" && menu.includes(isi.halamanAwal)
             ? isi.halamanAwal
             : (menu.includes(bawaan.halamanAwal) ? bawaan.halamanAwal : menu[0] ?? "/belanja");
-        return [role, { menu, halamanAwal, satuTab: typeof isi.satuTab === "boolean" ? isi.satuTab : bawaan.satuTab }];
+        // data lama (sebelum ada izin aksi) memakai aksi bawaan
+        const aksi = Array.isArray(isi.aksi) ? isi.aksi.filter((a) => aksiValid.has(a)) : bawaan.aksi;
+        return [role, { menu, halamanAwal, satuTab: typeof isi.satuTab === "boolean" ? isi.satuTab : bawaan.satuTab, aksi }];
     })) as HakAkses;
 }
 
@@ -83,7 +113,7 @@ export function bolehBukaMenu(role: Role | string | undefined, path: string, hak
     if (!role) return false;
     const menu = cariMenu(path) ?? path;
     if (role === "Admin") return true;
-    if (menu === "/settings") return false;
+    if (menu === "/settings") return true; // selain Admin hanya bagian Akun Saya (dibatasi di halamannya)
     if (!DAFTAR_MENU.some((m) => m.path === menu)) return true; // halaman yang tidak diatur (mis. /struk)
     return hakAkses[role as RoleDiatur]?.menu.includes(menu) ?? false;
 }
@@ -96,4 +126,11 @@ export function getDefaultRoute(role?: Role, hakAkses: HakAkses = HAK_AKSES_BAWA
 
 export function isRouteAllowed(path: string, role: Role, hakAkses: HakAkses = HAK_AKSES_BAWAAN): boolean {
     return bolehBukaMenu(role, path, hakAkses);
+}
+
+// izin aksi di dalam halaman (Pengaturan → Hak Akses). Admin selalu boleh.
+export function bolehAksi(role: Role | string | undefined, aksi: string, hakAkses: HakAkses = HAK_AKSES_BAWAAN): boolean {
+    if (!role) return false;
+    if (role === "Admin") return true;
+    return hakAkses[role as RoleDiatur]?.aksi.includes(aksi) ?? false;
 }

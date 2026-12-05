@@ -1,7 +1,9 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
+import { usePengaturanKlien } from "@/src/context/HakAksesContext";
 import { accOrderBelanja, batalOrderBelanja } from "@/src/features/penjualan/action";
 import { OrderBelanja } from "@/src/types/belanja";
 import moment from "moment-timezone";
@@ -20,12 +22,18 @@ const labelStatus: Record<string, string> = {
     batal: "Dibatalkan",
 };
 
+const KOLOM_METODE: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+
 export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaProps) {
-    const [metode, setMetode] = useState("2");
+    // metode yang aktif (Pengaturan → Aturan Transaksi), bawaan Kredit kalau aktif
+    const { metodeAktif } = usePengaturanKlien();
+    const [metode, setMetode] = useState(() => metodeAktif.includes("2") ? "2" : (metodeAktif[0] ?? "2"));
     const [proses, setProses] = useState<"acc" | "batal" | null>(null);
     const prosesRef = useRef(false);
     const { showToast, konfirmasi } = useToast();
     const bisaDiproses = order.status === "menunggu";
+    // acc/batal order sesuai izin (Pengaturan → Hak Akses)
+    const bolehProses = useBoleh()("order.proses");
 
     const jalankan = async (jenis: "acc" | "batal") => {
         if (prosesRef.current) return;
@@ -59,7 +67,7 @@ export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaP
         { kode: "1", label: "Tunai", icon: Banknote },
         { kode: "2", label: "Kredit", icon: CreditCard },
         { kode: "3", label: "QRIS", icon: QrCode },
-    ];
+    ].filter((m) => metodeAktif.includes(m.kode));
     const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
 
     return (
@@ -130,11 +138,11 @@ export default function FormOrderBelanja({ order, onSuccess }: FormOrderBelanjaP
                 <span className="break-words text-right text-2xl font-black tracking-tight">Rp {order.total.toLocaleString("id-ID")}</span>
             </div>
 
-            {bisaDiproses && (
+            {bisaDiproses && bolehProses && (
                 <>
                     <div className="space-y-1.5">
                         <p className="text-sm font-medium text-base-content/80">Metode Pembayaran</p>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className={cn("grid gap-2", KOLOM_METODE[pilihanMetode.length] ?? "grid-cols-3")}>
                             {pilihanMetode.map((m) => {
                                 const Icon = m.icon;
                                 const aktif = metode === m.kode;

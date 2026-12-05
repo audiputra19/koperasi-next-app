@@ -2,6 +2,7 @@
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { useToast } from "@/src/context/ToastContext";
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { cn } from "@/src/lib/cn";
 import { useKasirStore } from "@/src/store/useKasirStore";
@@ -30,11 +31,14 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     // idTransaksi yang sudah berhasil dihapus: langsung disembunyikan tanpa menunggu refresh selesai
     const [idDihapus, setIdDihapus] = useState<string[]>([]);
     const isAdmin = session?.role === "Admin";
-    const isKasir = session?.role === "Kasir";
     // selain Admin: transaksi yang lebih lama dari batas tidak bisa diedit/dihapus (backend juga menolak)
     const lewatBatas = (tanggal: string) => !isAdmin && !!batasEditHari &&
         moment(tanggal).tz("Asia/Jakarta").isBefore(moment().tz("Asia/Jakarta").startOf("day").subtract(Number(batasEditHari), "days"));
-    const canEdit = isAdmin || isKasir;
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const boleh = useBoleh();
+    const bolehEdit = boleh("penjualan.edit");
+    const bolehHapus = boleh("penjualan.hapus");
+    const canEdit = bolehEdit || bolehHapus;
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
     const [inputDari, setInputDari] = useState(tglDari);
     const [inputSampai, setInputSampai] = useState(tglSampai);
@@ -68,7 +72,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
         try {
             setIsDeleting(true);
 
-            const res = await PenjualanService.deletePenjualan(idTransaksi, session?.role);
+            const res = await PenjualanService.deletePenjualan(idTransaksi, session?.role, session?.nama);
 
             setIdDihapus((prev) => [...prev, idTransaksi]);
             router.refresh();
@@ -93,31 +97,35 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
             </div>
         ) : (
             <div className="flex gap-1 items-center">
-                <div className="tooltip" data-tip="Edit">
-                    <button
-                        className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
-                        onClick={() => handleEdit(p)}
-                        disabled={loadingEditId === p.idTransaksi}
-                    >
-                        {loadingEditId === p.idTransaksi ? (
-                            <span className="loading loading-spinner loading-xs" />
-                        ) : (
-                            <SquarePen size={20} />
-                        )}
-                    </button>
-                </div>
-                <div className="tooltip" data-tip="Hapus">
-                    <button 
-                        disabled={isDeleting}
-                        className={cn(
-                            "p-1.5 rounded cursor-pointer",
-                            "hover:bg-base-300"
-                        )}
-                        onClick={() => handleDelete(p.idTransaksi)}
-                    >
-                        <Trash2 size={20}/>
-                    </button> 
-                </div>
+                {bolehEdit && (
+                    <div className="tooltip" data-tip="Edit">
+                        <button
+                            className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
+                            onClick={() => handleEdit(p)}
+                            disabled={loadingEditId === p.idTransaksi}
+                        >
+                            {loadingEditId === p.idTransaksi ? (
+                                <span className="loading loading-spinner loading-xs" />
+                            ) : (
+                                <SquarePen size={20} />
+                            )}
+                        </button>
+                    </div>
+                )}
+                {bolehHapus && (
+                    <div className="tooltip" data-tip="Hapus">
+                        <button 
+                            disabled={isDeleting}
+                            className={cn(
+                                "p-1.5 rounded cursor-pointer",
+                                "hover:bg-base-300"
+                            )}
+                            onClick={() => handleDelete(p.idTransaksi)}
+                        >
+                            <Trash2 size={20}/>
+                        </button> 
+                    </div>
+                )}
             </div>
         )
     };

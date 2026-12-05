@@ -1,6 +1,5 @@
 "use client";
 
-import logo from '@/public/images/koperasi-logo.jpg';
 import { useSidebarMobile } from "@/src/context/SidebarContext";
 import { logout } from '@/src/features/auth/action';
 import { cn } from "@/src/lib/cn";
@@ -8,7 +7,7 @@ import { bolehBukaMenu } from '@/src/lib/roleAccess';
 import { HakAkses } from '@/src/types/pengaturan';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
-import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, Store, Warehouse, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, UserRound, Store, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
@@ -123,6 +122,8 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
         }
 
         if (!item.path) return null;
+        // menu Pengaturan hanya untuk Admin (role lain membuka Akun Saya dari menu profil)
+        if (item.path === "/settings" && role !== "Admin") return null;
 
         if (bolehBukaMenu(role, item.path, hakAkses)) {
             return item;
@@ -281,12 +282,13 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                     >
                         <span className="relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-base-100 ring-1 ring-base-300">
                             <Image
-                                src={logo}
+                                src="/logo-koperasi"
+                                unoptimized
                                 alt="Logo Kopsa"
                                 width={28}
                                 height={28}
                                 className={cn(
-                                    "shrink-0 rounded-md transition-opacity duration-200",
+                                    "shrink-0 rounded-md object-contain transition-opacity duration-200",
                                     tampilCollapsed && "group-hover/logo:opacity-0"
                                 )}
                                 priority
@@ -415,8 +417,8 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                             </div>
 
                             <div className="p-1.5">
-                                {/* Pengaturan hanya untuk Admin */}
-                                {session?.role === "Admin" && (
+                                {/* Admin: Pengaturan lengkap; role lain: Akun Saya (profil & ganti password) */}
+                                {session && (
                                     <>
                                         <Link
                                             href="/settings"
@@ -426,8 +428,10 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                                             }}
                                             className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors hover:bg-base-200 active:bg-base-200"
                                         >
-                                            <Settings2 size={17} className="shrink-0 text-base-content/50" />
-                                            <span className="min-w-0 flex-1 truncate">Pengaturan</span>
+                                            {session.role === "Admin"
+                                                ? <Settings2 size={17} className="shrink-0 text-base-content/50" />
+                                                : <UserRound size={17} className="shrink-0 text-base-content/50" />}
+                                            <span className="min-w-0 flex-1 truncate">{session.role === "Admin" ? "Pengaturan" : "Akun Saya"}</span>
                                             <ChevronRight size={16} className="shrink-0 text-base-content/30" />
                                         </Link>
                                         <div className="mx-3 my-1 h-px bg-base-200" />

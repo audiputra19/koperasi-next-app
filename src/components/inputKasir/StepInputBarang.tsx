@@ -1,5 +1,6 @@
 "use client";
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import { cn } from "@/src/lib/cn";
 import { useKasirStore } from "@/src/store/useKasirStore";
 import { DaftarItem } from "@/src/types/menu";
@@ -22,6 +23,8 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
     const router = useRouter();
     const { listBarang, listPelanggan, addBarang, updateQtyBarang, removeBarang, nextStep, prevStep } = useKasirStore();
     const [kodeEditStok, setKodeEditStok] = useState<string | null>(null);
+    // tombol Edit stok sesuai izin (Pengaturan → Hak Akses)
+    const bolehEditStok = useBoleh()("kasir.editStok");
     const itemEditStok = kodeEditStok ? dataItem.find((i) => i.kode === kodeEditStok) : undefined;
     const barangEditStok = listBarang.find((b) => b.kodeItem === kodeEditStok);
 
@@ -118,7 +121,7 @@ export function StepInputBarang({ dataItem, isEditMode = false, stokTersedia, na
                                                     <PackageX size={12} />
                                                     {stok <= 0 ? "Stok habis" : `Sisa ${stok.toLocaleString("id-ID")} ${item.satuan}`}
                                                 </span>
-                                                {!isEditMode && (
+                                                {!isEditMode && bolehEditStok && (
                                                     <button
                                                         type="button"
                                                         onClick={() => setKodeEditStok(item.kodeItem)}

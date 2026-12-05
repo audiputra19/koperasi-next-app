@@ -1,5 +1,6 @@
 'use client';
 
+import { useBoleh } from "@/src/context/HakAksesContext";
 import DaftarSupplierTable from '@/src/components/daftarSupplier/DaftarSupplierTable';
 import { Button } from '@/src/components/ui/Button';
 import { Plus, SquarePen, Truck } from 'lucide-react';
@@ -15,6 +16,8 @@ interface DaftarSupplierClientProps {
 }
 
 export default function DaftarSupplierClient({ dataAwal, session }: DaftarSupplierClientProps) {
+    // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
+    const bolehTambah = useBoleh()("supplier.tambah");
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedSupplier, setSelectedSupplier] = useState<DaftarSupplier | null>(null);
 
@@ -37,7 +40,7 @@ export default function DaftarSupplierClient({ dataAwal, session }: DaftarSuppli
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
             {/* tombol Tambah ikut melayang ke toolbar tabel saat di-scroll */}
             <DaftarSupplierTable
-                tombolAtas={
+                tombolAtas={bolehTambah ? (
                     <Button
                         className="flex gap-2 whitespace-nowrap"
                         variant="primary"
@@ -47,7 +50,7 @@ export default function DaftarSupplierClient({ dataAwal, session }: DaftarSuppli
                         <Plus size={18} />
                         Tambah Supplier
                     </Button>
-                }
+                ) : undefined}
                 dataAwal={dataAwal}
                 onEdit={handleOpenEditModal}
                 session={session}

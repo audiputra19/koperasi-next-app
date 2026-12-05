@@ -4,6 +4,9 @@ import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { PembelianService } from "@/src/features/pembelian/pembelian.service";
 import LaporanKasirClient from "./LaporanKasirClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
+import { getSession } from "@/src/lib/session";
+import { bolehAksi } from "@/src/lib/roleAccess";
+import { redirect } from "next/navigation";
 
 interface PageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -13,6 +16,10 @@ export default async function LaporanKasir({ searchParams }: PageProps) {
     // identitas koperasi untuk kop laporan (diambil bersamaan dengan data laporan)
     const pengaturanPromise = PengaturanService.getPengaturan();
     const params = await searchParams;
+
+    // izin laporan (Pengaturan → Hak Akses)
+    const [session, hakAkses] = await Promise.all([getSession(), PengaturanService.getHakAkses()]);
+    if (!bolehAksi(session?.role, "laporan.kasir", hakAkses)) redirect("/laporan");
 
     const startDate =
         (params.startDate as string) ||
