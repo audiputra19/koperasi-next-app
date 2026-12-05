@@ -7,6 +7,7 @@ import { DataLaporan, DataLaporanPembelian } from "@/src/types/laporan";
 import { DaftarPenjualanDetail } from "@/src/types/penjualan";
 import { DaftarPembelianDetail } from "@/src/types/pembelian";
 import Image from "next/image";
+import { ArrowLeft } from "lucide-react";
 import { Pengaturan } from "@/src/types/pengaturan";
 
 interface Props {
@@ -91,6 +92,16 @@ export default function LaporanKasirClient({
 
     return (
         <div className="text-black bg-white w-full">
+            {/* aplikasi terinstal (desktop/HP) tidak punya tombol Back browser */}
+            <div className="mb-3 print:hidden">
+                <button
+                    type="button"
+                    onClick={() => (window.history.length > 1 ? router.back() : router.push("/laporan"))}
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-gray-300 px-3 text-sm font-medium text-gray-700 hover:bg-gray-100 cursor-pointer"
+                >
+                    <ArrowLeft size={16} /> Kembali
+                </button>
+            </div>
             <div className="border border-dashed bg-white text-black min-w-max md:min-w-0 print:min-w-full print:border-none">
                 <div className="flex justify-between p-5 gap-4">
                     <div className="flex gap-3">
