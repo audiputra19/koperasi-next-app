@@ -3,7 +3,6 @@
 import { BASE_URL } from "@/src/lib/apiClient";
 import { MenuState } from "@/src/types/menu";
 import { EditPembelianPayload, PembelianPayload } from "@/src/types/pembelian";
-import { revalidatePath } from "next/cache";
 import { getSession, headerPengguna } from "@/src/lib/session";
 
 const PEMBELIAN_TIMEOUT_MS = 20000;
@@ -36,7 +35,6 @@ export async function addTransaksiPembelian(
             return { error: result.message || "Gagal menyimpan transaksi ke server." };
         }
 
-        revalidatePath("/inputPembelian");
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
         console.error("Add Transaksi Pembelian Error:", error);
@@ -65,7 +63,6 @@ export async function editTransaksiPembelian(
             return { error: result.message || "Gagal menyimpan transaksi ke server." };
         }
 
-        revalidatePath("/inputPembelian");
         return { success: result.message || "Transaksi berhasil disimpan!" };
     } catch (error) {
         console.error("Edit Transaksi Pembelian Error:", error);
@@ -102,8 +99,6 @@ export async function addHargaItem(
             return { error: result.message || "Gagal menambahkan harga item ke server." };
         }
 
-        revalidatePath("/daftarPembelian");
-        
         return { success: result.message || "Harga item berhasil ditambahkan" };
         
     } catch (error) {

@@ -7,21 +7,32 @@ let cachePengaturan: { data: Pengaturan; waktu: number } | null = null;
 let cacheLogo: { data: string; waktu: number } | null = null;
 const UMUR_CACHE_MS = 30_000;
 
-const getPengaturanCepat = async (): Promise<Pengaturan> => {
-    if (cachePengaturan && Date.now() - cachePengaturan.waktu < UMUR_CACHE_MS) return cachePengaturan.data;
-    try {
-        const hasil = await apiFetch<PengaturanResponse>('/get-pengaturan', {
-            method: 'POST',
-            cache: 'no-store',
-            signal: AbortSignal.timeout(5000),
-        });
-        const data = { ...PENGATURAN_BAWAAN, ...hasil.data };
-        cachePengaturan = { data, waktu: Date.now() };
-        return data;
-    } catch {
+let sedangAmbil: Promise<Pengaturan> | null = null;
+
+const ambilPengaturanServer = (): Promise<Pengaturan> => {
+    sedangAmbil ??= apiFetch<PengaturanResponse>('/get-pengaturan', {
+        method: 'POST',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(1500), // API lambat tidak boleh menahan pindah halaman (Input Kasir/Pembelian)
+    })
+        .then((hasil) => {
+            const data = { ...PENGATURAN_BAWAAN, ...hasil.data };
+            cachePengaturan = { data, waktu: Date.now() };
+            return data;
+        })
         // server tidak bisa diakses: pakai data terakhir, atau bawaan
-        return cachePengaturan?.data ?? PENGATURAN_BAWAAN;
+        .catch(() => cachePengaturan?.data ?? PENGATURAN_BAWAAN)
+        .finally(() => { sedangAmbil = null; });
+    return sedangAmbil;
+};
+
+const getPengaturanCepat = async (): Promise<Pengaturan> => {
+    if (cachePengaturan) {
+        // data lama langsung dipakai, diperbarui di belakang (halaman tidak menunggu API)
+        if (Date.now() - cachePengaturan.waktu >= UMUR_CACHE_MS) void ambilPengaturanServer();
+        return cachePengaturan.data;
     }
+    return ambilPengaturanServer();
 };
 
 export const PengaturanService = {

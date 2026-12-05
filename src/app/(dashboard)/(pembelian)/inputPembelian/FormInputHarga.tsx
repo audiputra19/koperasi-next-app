@@ -7,6 +7,7 @@ import { usePembelianStore } from '@/src/store/usePembelianStore';
 import { DaftarItem, MenuState } from '@/src/types/menu';
 import { HargaItem } from '@/src/types/pembelian';
 import { History, Save, Tag } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 
 interface FormInputHargaProps {
@@ -25,6 +26,7 @@ export default function FormInputHarga({ onClose, initialData, hargaItem }: Form
     const [hargaJual, setHargaJual] = useState<number | ''>('');
     const [persenUntung, setPersenUntung] = useState<number | ''>('');
     const { showToast } = useToast();
+    const router = useRouter();
     
     useEffect(() => {
         if (state?.success) {
@@ -33,6 +35,7 @@ export default function FormInputHarga({ onClose, initialData, hargaItem }: Form
             }
             showToast(typeof state.success === "string" ? state.success : "Berhasil disimpan.", "success");
             onClose();
+            router.refresh(); // harga terbaru dimuat di belakang, popup tidak menunggu
         }
         if (state?.error) {
             showToast(state.error, "error");
