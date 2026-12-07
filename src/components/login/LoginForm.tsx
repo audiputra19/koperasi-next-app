@@ -33,13 +33,10 @@ export default function LoginForm() {
                 return;
             }
             router.push(state.redirectTo);
-            // toast baru muncul setelah halaman tujuan selesai dimuat (sudah keluar dari /login,
-            // layout dashboard tampil, dan tidak ada lagi spinner "Memuat data..."), maks. ±15 detik
+            // toast muncul begitu tampilan dashboard (sidebar/navbar) sudah terlihat, walau isinya masih "Memuat data...", maks. ±15 detik
             let coba = 0;
             const cek = () => {
-                const siap = !window.location.pathname.startsWith("/login")
-                    && document.getElementById("konten-utama")
-                    && !document.querySelector("[data-memuat]");
+                const siap = !window.location.pathname.startsWith("/login") && document.getElementById("konten-utama");
                 if (siap || ++coba > 100) showToast(pesan, "success");
                 else setTimeout(cek, 150);
             };
