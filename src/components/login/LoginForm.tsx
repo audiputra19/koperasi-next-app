@@ -22,12 +22,28 @@ export default function LoginForm() {
         setShowPassword((prev) => !prev);
     }
 
+    // tombol tetap loading sampai halaman tujuan terbuka
+    const sedangMasuk = Boolean(state?.success && state?.redirectTo);
+
     useEffect(() => {
         if (state?.success) {
-            showToast(typeof state.success === "string" ? state.success : "Login Berhasil.", "success");
-            if (state.redirectTo) {
-                router.push(state.redirectTo);
+            const pesan = typeof state.success === "string" ? state.success : "Login Berhasil.";
+            if (!state.redirectTo) {
+                showToast(pesan, "success");
+                return;
             }
+            router.push(state.redirectTo);
+            // toast baru muncul setelah halaman tujuan selesai dimuat (sudah keluar dari /login,
+            // layout dashboard tampil, dan tidak ada lagi spinner "Memuat data..."), maks. ±15 detik
+            let coba = 0;
+            const cek = () => {
+                const siap = !window.location.pathname.startsWith("/login")
+                    && document.getElementById("konten-utama")
+                    && !document.querySelector("[data-memuat]");
+                if (siap || ++coba > 100) showToast(pesan, "success");
+                else setTimeout(cek, 150);
+            };
+            setTimeout(cek, 150);
         }
         if (state?.error) {
             showToast(state.error, "error");
@@ -91,7 +107,7 @@ export default function LoginForm() {
                 type="submit"
                 variant="primary"
                 className="mt-7 flex h-12 w-full gap-2 rounded-lg text-base"
-                isLoading={isPending}
+                isLoading={isPending || sedangMasuk}
             >
                 <LogIn size={18} />
                 Masuk
