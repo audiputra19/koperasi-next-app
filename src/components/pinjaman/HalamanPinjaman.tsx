@@ -12,11 +12,14 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
     const kode = String(session?.userId ?? "-");
     const isPetugas = bolehAksi(session?.role, "pinjaman.proses", hakAkses);
 
-    // milik sendiri (semua jenis) untuk mengisi data pemohon dari pengajuan terakhir
-    const [milikSaya, semua] = await Promise.all([
+    // milik sendiri (semua jenis); data karyawan (status, divisi, tahun masuk) dari payroll
+    const kosong = { statusKaryawan: "", divisi: "", tahunMasuk: "" };
+    const [milikSaya, semua, dataPayroll] = await Promise.all([
         PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(() => []),
         isPetugas ? PinjamanService.getDaftarPinjaman({ jenis }).catch(() => []) : Promise.resolve([]),
+        PinjamanService.getDataKaryawan(kode).catch(() => kosong),
     ]);
+    // yang kosong di payroll: isian pengajuan terakhir (pemohon mengisi sendiri)
     const terakhir = milikSaya[0];
 
     return (
@@ -27,7 +30,8 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
                 kode={kode}
                 isPetugas={isPetugas}
                 daftarPinjaman={isPetugas ? semua : milikSaya.filter((p) => p.jenis === jenis)}
-                dataTerakhir={terakhir ? { statusKaryawan: terakhir.statusKaryawan, divisi: terakhir.divisi, tahunMasuk: terakhir.tahunMasuk } : null}
+                dataPayroll={dataPayroll}
+                dataTerakhir={terakhir ? { statusKaryawan: terakhir.statusKaryawan, divisi: terakhir.divisi, tahunMasuk: terakhir.tahunMasuk } : kosong}
             />
         </main>
     );

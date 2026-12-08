@@ -1,31 +1,31 @@
 import { BarisSimulasi, JenisPinjaman } from "@/src/types/pinjaman";
 
 // Rumus yang sama ada di backend (api-koperasi controllers/pinjamanController.ts) — kalau mengubah bunga, ubah keduanya.
-// Bunga flat per bulan = persen × jumlah pinjaman, sama setiap bulan.
+// Bagi hasil flat per bulan = persen × jumlah pinjaman, sama setiap bulan.
 export const MAKS_LAMA_ANGSURAN = 12;
 
 export const INFO_JENIS: Record<JenisPinjaman, { nama: string; path: string; keteranganBunga: string }> = {
     simpan_pinjam: {
         nama: "Simpan Pinjam",
         path: "/simpanPinjam",
-        keteranganBunga: "Bunga flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan).",
+        keteranganBunga: "Bagi hasil flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan).",
     },
     kredit_barang: {
         nama: "Kredit Barang",
         path: "/kreditBarang",
-        keteranganBunga: "Bunga flat 2,5% per bulan.",
+        keteranganBunga: "Bagi hasil flat 2,25% per bulan.",
     },
 };
 
 export function bungaPinjaman(jenis: JenisPinjaman, lamaAngsuran: number) {
-    if (jenis === "kredit_barang") return 2.5;
+    if (jenis === "kredit_barang") return 2.25;
     if (lamaAngsuran <= 4) return 2.5;
     if (lamaAngsuran <= 8) return 2.75;
     return 3;
 }
 
 // angsuran pokok dibulatkan ke rupiah; selisih pembulatan masuk ke angsuran terakhir sehingga sisa tepat 0 (lunas)
-// bungaTersimpan: pengajuan yang sudah disimpan memakai bunga saat diajukan
+// bungaTersimpan: pengajuan yang sudah disimpan memakai persen bagi hasil saat diajukan
 export function hitungSimulasi(jenis: JenisPinjaman, jumlah: number, lamaAngsuran: number, bungaTersimpan?: number) {
     const bungaPersen = bungaTersimpan ?? bungaPinjaman(jenis, lamaAngsuran);
     const angsuranPokok = Math.round(jumlah / lamaAngsuran);

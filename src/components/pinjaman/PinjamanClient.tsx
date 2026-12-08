@@ -3,15 +3,17 @@
 import Modal from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { ajukanPinjaman } from "@/src/features/pinjaman/action";
-import { INFO_JENIS, MAKS_LAMA_ANGSURAN, bungaPinjaman, formatPersen, formatRupiah, hitungSimulasi } from "@/src/features/pinjaman/simulasi";
-import { JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
-import { Calculator, FileText, HandCoins, Send, ShoppingBag } from "lucide-react";
+import { ajukanPinjaman, editPinjaman } from "@/src/features/pinjaman/action";
+import { INFO_JENIS, MAKS_LAMA_ANGSURAN, formatRupiah, hitungSimulasi } from "@/src/features/pinjaman/simulasi";
+import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
+import { Calculator, FileText, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { cn } from "@/src/lib/cn";
 import { useRef, useState } from "react";
 import DaftarPinjamanTable from "./DaftarPinjamanTable";
 import DetailPinjaman from "./DetailPinjaman";
 import TabelSimulasi from "./TabelSimulasi";
+import TandaTangan from "./TandaTangan";
 
 interface PinjamanClientProps {
     jenis: JenisPinjaman;
@@ -19,8 +21,9 @@ interface PinjamanClientProps {
     kode: string;
     isPetugas: boolean;
     daftarPinjaman: Pinjaman[];
-    // isi status karyawan/divisi/tahun masuk dari pengajuan terakhir pemohon
-    dataTerakhir: { statusKaryawan: string; divisi: string; tahunMasuk: string } | null;
+    // status karyawan/divisi/tahun masuk dari payroll (terkunci); yang kosong diisi pemohon (awal: pengajuan terakhir)
+    dataPayroll: DataKaryawan;
+    dataTerakhir: DataKaryawan;
 }
 
 const SYARAT = [
@@ -29,15 +32,15 @@ const SYARAT = [
     "Melalui checking terlebih dahulu agar sesuai dengan kemampuan bayar",
 ];
 
-export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataTerakhir }: PinjamanClientProps) {
+export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataPayroll, dataTerakhir }: PinjamanClientProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const info = INFO_JENIS[jenis];
     const tahunIni = new Date().getFullYear();
 
-    const [statusKaryawan, setStatusKaryawan] = useState(dataTerakhir?.statusKaryawan ?? "");
-    const [divisi, setDivisi] = useState(dataTerakhir?.divisi ?? "");
-    const [tahunMasuk, setTahunMasuk] = useState(dataTerakhir?.tahunMasuk ?? "");
+    const [statusKaryawan, setStatusKaryawan] = useState(dataPayroll.statusKaryawan || dataTerakhir.statusKaryawan);
+    const [divisi, setDivisi] = useState(dataPayroll.divisi || dataTerakhir.divisi);
+    const [tahunMasuk, setTahunMasuk] = useState(dataPayroll.tahunMasuk || dataTerakhir.tahunMasuk);
     const [jumlah, setJumlah] = useState(0);
     const [lamaAngsuran, setLamaAngsuran] = useState(0);
     const [keterangan, setKeterangan] = useState("");
@@ -45,6 +48,39 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const [mengirim, setMengirim] = useState(false);
     const mengirimRef = useRef(false);
     const [dipilih, setDipilih] = useState<Pinjaman | null>(null);
+    const [ttdPengaju, setTtdPengaju] = useState("");
+    // kanvas tanda tangan dikosongkan dengan key baru (setelah kirim / mulai & batal edit)
+    const [kunciTtd, setKunciTtd] = useState(0);
+    const [sedangEdit, setSedangEdit] = useState<Pinjaman | null>(null);
+
+    const kosongkanIsian = () => {
+        setJumlah(0);
+        setLamaAngsuran(0);
+        setKeterangan("");
+        setSetuju(false);
+        setTtdPengaju("");
+        setKunciTtd((k) => k + 1);
+    };
+
+    const mulaiEdit = (p: Pinjaman) => {
+        setDipilih(null);
+        setSedangEdit(p);
+        setJumlah(p.jumlah);
+        setLamaAngsuran(p.lamaAngsuran);
+        setKeterangan(p.keterangan ?? "");
+        if (!dataPayroll.statusKaryawan) setStatusKaryawan(p.statusKaryawan);
+        if (!dataPayroll.divisi) setDivisi(p.divisi);
+        if (!dataPayroll.tahunMasuk) setTahunMasuk(p.tahunMasuk);
+        setSetuju(true);
+        setTtdPengaju("");
+        setKunciTtd((k) => k + 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    const batalEdit = () => {
+        setSedangEdit(null);
+        kosongkanIsian();
+    };
 
     const adaSimulasi = jumlah > 0 && lamaAngsuran > 0;
 
@@ -59,12 +95,16 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             showToast("Centang persetujuan ketentuan terlebih dahulu.", "error");
             return;
         }
+        if (!ttdPengaju) {
+            showToast("Tanda tangan pemohon wajib diisi.", "error");
+            return;
+        }
 
         const sim = hitungSimulasi(jenis, jumlah, lamaAngsuran);
         const ok = await konfirmasi({
-            judul: `Ajukan ${info.nama}`,
+            judul: sedangEdit ? `Simpan Perubahan ${sedangEdit.noPinjaman}` : `Ajukan ${info.nama}`,
             pesan: `Pinjaman ${formatRupiah(jumlah)} selama ${lamaAngsuran} bulan, angsuran ${formatRupiah(sim.angsuranPerBulan)} per bulan (total bayar ${formatRupiah(sim.totalBayar)}).`,
-            teksYa: "Ajukan",
+            teksYa: sedangEdit ? "Simpan" : "Ajukan",
             teksBatal: "Periksa lagi",
         });
         if (!ok) return;
@@ -72,17 +112,16 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         mengirimRef.current = true;
         setMengirim(true);
         try {
-            const result = await ajukanPinjaman({ jenis, statusKaryawan, divisi, tahunMasuk, jumlah, lamaAngsuran, keterangan });
+            const payload = { jenis, statusKaryawan, divisi, tahunMasuk, jumlah, lamaAngsuran, keterangan, ttdPengaju };
+            const result = sedangEdit ? await editPinjaman(sedangEdit.idPinjaman, payload) : await ajukanPinjaman(payload);
             if (result.error) {
                 showToast(result.error, "error");
                 return;
             }
             showToast(result.success || "Pengajuan terkirim.", "success");
             // data pemohon tetap, isi pengajuan dikosongkan
-            setJumlah(0);
-            setLamaAngsuran(0);
-            setKeterangan("");
-            setSetuju(false);
+            setSedangEdit(null);
+            kosongkanIsian();
             router.refresh();
         } catch {
             showToast("Gagal terhubung ke server, pengajuan belum terkirim.", "error");
@@ -93,6 +132,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     };
 
     const inputClass = "input h-11 w-full rounded-xl";
+    // data dari akun / payroll, tidak bisa diubah
+    const kelasTerkunci = "bg-base-200 text-base-content/80 cursor-default focus:outline-none";
     const labelClass = "mb-1.5 block text-sm font-medium text-base-content/80";
     const judulSeksi = "text-[11px] font-semibold uppercase tracking-wider text-base-content/50";
 
@@ -129,18 +170,36 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         </div>
                     </div>
 
+                    {sedangEdit && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+                            <SquarePen size={16} className="shrink-0 text-primary" />
+                            <span className="min-w-0 flex-1">
+                                Mengubah pengajuan <b className="whitespace-nowrap">{sedangEdit.noPinjaman}</b>
+                            </span>
+                            <button
+                                type="button"
+                                onClick={batalEdit}
+                                className="inline-flex items-center gap-1 rounded-lg border border-base-300 bg-base-100 px-2.5 py-1 text-xs font-semibold hover:bg-base-200 cursor-pointer"
+                            >
+                                <X size={14} /> Batal Edit
+                            </button>
+                        </div>
+                    )}
+
                     <div className="flex flex-col gap-3">
                         <p className={judulSeksi}>Yang bertanda tangan di bawah ini</p>
                         <div>
                             <label className={labelClass}>Nama</label>
-                            <input className={`${inputClass} bg-base-200`} value={`${nama} (${kode})`} readOnly tabIndex={-1} />
+                            <input className={cn(inputClass, kelasTerkunci)} value={`${nama} (${kode})`} readOnly tabIndex={-1} />
                         </div>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label className={labelClass}>Status Karyawan</label>
                                 <input
-                                    className={inputClass}
-                                    list="pilihan-status-karyawan"
+                                    className={cn(inputClass, dataPayroll.statusKaryawan && kelasTerkunci)}
+                                    readOnly={!!dataPayroll.statusKaryawan}
+                                    tabIndex={dataPayroll.statusKaryawan ? -1 : undefined}
+                                    list={dataPayroll.statusKaryawan ? undefined : "pilihan-status-karyawan"}
                                     value={statusKaryawan}
                                     onChange={(e) => setStatusKaryawan(e.target.value)}
                                     placeholder="Tetap / Kontrak"
@@ -155,7 +214,9 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                             <div>
                                 <label className={labelClass}>Tahun Masuk Kerja</label>
                                 <input
-                                    className={inputClass}
+                                    className={cn(inputClass, dataPayroll.tahunMasuk && kelasTerkunci)}
+                                    readOnly={!!dataPayroll.tahunMasuk}
+                                    tabIndex={dataPayroll.tahunMasuk ? -1 : undefined}
                                     inputMode="numeric"
                                     pattern="(19|20)[0-9]{2}"
                                     title="Tahun 4 angka, mis. 2018"
@@ -169,7 +230,9 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         <div>
                             <label className={labelClass}>Divisi</label>
                             <input
-                                className={inputClass}
+                                className={cn(inputClass, dataPayroll.divisi && kelasTerkunci)}
+                                readOnly={!!dataPayroll.divisi}
+                                tabIndex={dataPayroll.divisi ? -1 : undefined}
                                 value={divisi}
                                 onChange={(e) => setDivisi(e.target.value)}
                                 placeholder="Nama divisi"
@@ -206,7 +269,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                                 >
                                     <option value="" disabled>Pilih</option>
                                     {Array.from({ length: MAKS_LAMA_ANGSURAN }, (_, i) => i + 1).map((n) => (
-                                        <option key={n} value={n}>{n} bulan · bunga {formatPersen(bungaPinjaman(jenis, n))}</option>
+                                        <option key={n} value={n}>{n} bulan</option>
                                     ))}
                                 </select>
                             </div>
@@ -264,6 +327,10 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         </div>
                     )}
 
+                    {adaSimulasi && (
+                        <TandaTangan key={kunciTtd} label="Tanda Tangan Pemohon" onChange={setTtdPengaju} disabled={mengirim} />
+                    )}
+
                     <Button
                         type="submit"
                         form="form-pinjaman"
@@ -272,7 +339,9 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         isLoading={mengirim}
                         disabled={mengirim || !adaSimulasi}
                     >
-                        <Send size={16} /> Ajukan {info.nama}
+                        {sedangEdit
+                            ? <><Save size={16} /> Simpan Perubahan</>
+                            : <><Send size={16} /> Ajukan {info.nama}</>}
                     </Button>
                 </div>
             </div>
@@ -298,6 +367,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         pinjaman={dipilih}
                         isPetugas={isPetugas}
                         milikSaya={String(dipilih.kdPelanggan) === String(kode)}
+                        onEdit={mulaiEdit}
                         onSuccess={() => {
                             setDipilih(null);
                             router.refresh();

@@ -102,7 +102,7 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
             renderCell: (p) => `${p.lamaAngsuran} bln`
         },
         {
-            header: 'BUNGA',
+            header: 'BAGI HASIL',
             sortKey: 'bungaPersen',
             className: 'text-center whitespace-nowrap',
             renderCell: (p) => formatPersen(p.bungaPersen)
@@ -169,9 +169,9 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                 TahunMasuk: p.tahunMasuk,
                 Sebesar: p.jumlah,
                 LamaAngsuran: p.lamaAngsuran,
-                BungaPersen: p.bungaPersen,
+                BagiHasilPersen: p.bungaPersen,
                 AngsuranPerBulan: p.angsuranPerBulan,
-                TotalBunga: p.totalBunga,
+                TotalBagiHasil: p.totalBunga,
                 TotalBayar: p.totalBayar,
                 Keterangan: p.keterangan,
                 Status: labelStatusPinjaman[p.status] ?? p.status,

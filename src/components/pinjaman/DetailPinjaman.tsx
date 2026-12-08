@@ -6,31 +6,38 @@ import { ubahStatusPinjaman } from "@/src/features/pinjaman/action";
 import { formatRupiah } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
-import { CheckCircle2, Printer } from "lucide-react";
+import { CheckCircle2, Printer, SquarePen } from "lucide-react";
 import moment from "moment-timezone";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { labelStatusPinjaman, warnaStatusPinjaman } from "./DaftarPinjamanTable";
 import TabelSimulasi from "./TabelSimulasi";
+import TandaTangan from "./TandaTangan";
 
 interface DetailPinjamanProps {
     pinjaman: Pinjaman;
     isPetugas: boolean;
     milikSaya: boolean;
     onSuccess: () => void;
+    onEdit: (pinjaman: Pinjaman) => void; // pemohon mengubah pengajuannya selama menunggu
 }
 
 const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
 
-export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSuccess }: DetailPinjamanProps) {
+export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSuccess, onEdit }: DetailPinjamanProps) {
     const { showToast, konfirmasi } = useToast();
     const [catatan, setCatatan] = useState("");
     const [proses, setProses] = useState<"setujui" | "tolak" | "batal" | null>(null);
     const prosesRef = useRef(false);
+    const [ttdPenyetuju, setTtdPenyetuju] = useState("");
     const menunggu = p.status === "menunggu";
 
     const jalankan = async (aksi: "setujui" | "tolak" | "batal") => {
         if (prosesRef.current) return;
+        if (aksi === "setujui" && !ttdPenyetuju) {
+            showToast("Tanda tangan penyetuju wajib diisi.", "error");
+            return;
+        }
 
         const teks = {
             setujui: { judul: "Setujui Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} sebesar ${formatRupiah(p.jumlah)} akan disetujui.`, ya: "Setujui", bahaya: false },
@@ -42,7 +49,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         prosesRef.current = true;
         setProses(aksi);
         try {
-            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan);
+            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan, ttdPenyetuju);
             if (result.error) {
                 showToast(result.error, "error");
                 return;
@@ -87,9 +94,14 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                 {p.keterangan && baris("Keterangan", p.keterangan)}
                 {!menunggu && p.userProses && baris(p.status === "batal" ? "Dibatalkan" : "Diproses", `${p.userProses}${p.tanggalProses ? ` · ${formatWaktu(p.tanggalProses)}` : ""}`)}
                 {p.catatanProses && baris("Catatan", p.catatanProses)}
+                {p.tanggalUbah && baris("Terakhir diubah", formatWaktu(p.tanggalUbah))}
             </div>
 
             <TabelSimulasi jenis={p.jenis} jumlah={p.jumlah} lamaAngsuran={p.lamaAngsuran} bungaPersen={p.bungaPersen} />
+
+            {menunggu && isPetugas && (
+                <TandaTangan label="Tanda Tangan Penyetuju (untuk Setujui)" onChange={setTtdPenyetuju} disabled={!!proses} />
+            )}
 
             {menunggu && isPetugas && (
                 <div>
@@ -109,10 +121,21 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
             <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
                 <Link
                     href={`/cetakPinjaman?id=${p.idPinjaman}`}
-                    className={cn("btn h-11 flex-1 gap-2 rounded-xl border-base-300 bg-transparent font-bold shadow-none", menunggu && (isPetugas || milikSaya) && "max-sm:basis-full")}
+                    className={cn("btn h-11 flex-1 gap-2 rounded-xl border-base-300 bg-transparent font-bold shadow-none", menunggu && (isPetugas || milikSaya) && "max-sm:basis-full", menunggu && isPetugas && milikSaya && "sm:basis-full")}
                 >
                     <Printer size={16} /> Cetak Formulir
                 </Link>
+                {menunggu && milikSaya && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-11 flex-1 gap-2 rounded-xl"
+                        disabled={!!proses}
+                        onClick={() => onEdit(p)}
+                    >
+                        <SquarePen size={16} /> Edit
+                    </Button>
+                )}
                 {menunggu && isPetugas && (
                     <>
                         <Button
@@ -146,7 +169,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                         disabled={!!proses}
                         onClick={() => jalankan("batal")}
                     >
-                        Batalkan Pengajuan
+                        Batalkan
                     </Button>
                 )}
             </div>

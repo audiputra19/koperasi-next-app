@@ -98,7 +98,7 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                     <table className="mt-2"><tbody>
                         {baris("Sebesar", <><b>{formatRupiah(p.jumlah)}</b> <i className="capitalize">({terbilang(p.jumlah)})</i></>)}
                         {baris("Lama Angsuran", `${p.lamaAngsuran} bulan`)}
-                        {baris("Angsuran per Bulan", `${formatRupiah(sim.angsuranPerBulan)} (bunga flat ${formatPersen(sim.bungaPersen)} per bulan)`)}
+                        {baris("Angsuran per Bulan", `${formatRupiah(sim.angsuranPerBulan)} (bagi hasil ${formatPersen(sim.bungaPersen)} per bulan)`)}
                     </tbody></table>
 
                     <p className="mt-5">Dan menyetujui ketentuan/syarat-syarat di bawah ini :</p>
@@ -110,12 +110,26 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                     <p className="mt-5 pl-8">Demikian permohonan ini saya ajukan,</p>
 
                     <p className="mt-6">{KOTA}, {tanggalPanjang(p.tanggal)}</p>
-                    <p className="mt-20">( {p.nama} )</p>
+                    {/* tanda tangan digital pemohon */}
+                    <div className="flex h-24 items-end">
+                        {p.ttdPengaju && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={p.ttdPengaju} alt={`Tanda tangan ${p.nama}`} className="h-24 w-auto max-w-[260px] object-contain object-left-bottom" />
+                        )}
+                    </div>
+                    <p>( {p.nama} )</p>
 
                     <p className="mt-8">{KOTA}, {disetujui && p.tanggalProses ? tanggalPanjang(p.tanggalProses) : "……………………………………………"}</p>
                     <p>Disetujui oleh,</p>
                     <p>Ketua Koperasi</p>
-                    <p className="mt-20">(……………………………………………)</p>
+                    {/* tanda tangan digital penyetuju */}
+                    <div className="flex h-24 items-end">
+                        {disetujui && p.ttdPenyetuju && (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={p.ttdPenyetuju} alt="Tanda tangan penyetuju" className="h-24 w-auto max-w-[260px] object-contain object-left-bottom" />
+                        )}
+                    </div>
+                    <p>{disetujui && p.userProses ? `( ${p.userProses} )` : "(……………………………………………)"}</p>
                     {p.status !== "menunggu" && (
                         <p className="mt-3 text-[11px] italic">
                             Status di aplikasi: {disetujui ? "Disetujui" : p.status === "ditolak" ? "Ditolak" : "Dibatalkan"}
@@ -133,9 +147,9 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                     <table className="mt-5"><tbody>
                         {baris("Jumlah Pinjaman", formatRupiah(p.jumlah))}
                         {baris("Lama Angsuran", `${p.lamaAngsuran} bulan`)}
-                        {baris("Bunga Flat", `${formatPersen(sim.bungaPersen)} per bulan`)}
+                        {baris("Bagi Hasil", `${formatPersen(sim.bungaPersen)} per bulan`)}
                         {baris("Angsuran per Bulan", formatRupiah(sim.angsuranPerBulan))}
-                        {baris("Total Bunga", formatRupiah(sim.totalBunga))}
+                        {baris("Total Bagi Hasil", formatRupiah(sim.totalBunga))}
                         {baris("Total Bayar", formatRupiah(sim.totalBayar))}
                     </tbody></table>
 
@@ -144,7 +158,7 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                             <tr className="bg-gray-100">
                                 <th className="border border-black px-2 py-1.5">Bulan</th>
                                 <th className="border border-black px-2 py-1.5 text-right">Pokok</th>
-                                <th className="border border-black px-2 py-1.5 text-right">Bunga</th>
+                                <th className="border border-black px-2 py-1.5 text-right">Bagi Hasil</th>
                                 <th className="border border-black px-2 py-1.5 text-right">Angsuran</th>
                                 <th className="border border-black px-2 py-1.5 text-right">Sisa Pinjaman</th>
                             </tr>

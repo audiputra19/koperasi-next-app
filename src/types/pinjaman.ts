@@ -26,6 +26,16 @@ export interface Pinjaman {
     userProses: string | null;
     tanggalProses: string | null;
     catatanProses: string | null;
+    tanggalUbah: string | null;
+    // tanda tangan digital (data URL PNG), hanya terisi saat mengambil 1 pengajuan
+    ttdPengaju: string | null;
+    ttdPenyetuju: string | null;
+}
+
+export interface DataKaryawan {
+    statusKaryawan: string;
+    divisi: string;
+    tahunMasuk: string;
 }
 
 export interface PinjamanPayload {
@@ -36,6 +46,7 @@ export interface PinjamanPayload {
     jumlah: number;
     lamaAngsuran: number;
     keterangan: string;
+    ttdPengaju: string;
 }
 
 export interface BarisSimulasi {

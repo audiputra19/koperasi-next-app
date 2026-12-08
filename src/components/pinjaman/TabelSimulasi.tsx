@@ -20,11 +20,11 @@ export default function TabelSimulasi({ jenis, jumlah, lamaAngsuran, bungaPersen
                     <p className="font-bold break-words">{formatRupiah(jumlah)}</p>
                 </div>
                 <div className="rounded-xl border border-base-300 p-3">
-                    <p className="text-xs text-base-content/60">Bunga Flat</p>
+                    <p className="text-xs text-base-content/60">Bagi Hasil</p>
                     <p className="font-bold">{formatPersen(sim.bungaPersen)} / bulan</p>
                 </div>
                 <div className="rounded-xl border border-base-300 p-3">
-                    <p className="text-xs text-base-content/60">Total Bunga</p>
+                    <p className="text-xs text-base-content/60">Total Bagi Hasil</p>
                     <p className="font-bold break-words">{formatRupiah(sim.totalBunga)}</p>
                 </div>
                 <div className="rounded-xl border border-base-300 p-3">
@@ -36,7 +36,7 @@ export default function TabelSimulasi({ jenis, jumlah, lamaAngsuran, bungaPersen
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
                 <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Angsuran per Bulan</p>
-                    <p className="text-xs opacity-80">{lamaAngsuran} bulan · pokok {formatRupiah(sim.angsuranPokok)} + bunga {formatRupiah(sim.bungaPerBulan)}</p>
+                    <p className="text-xs opacity-80">{lamaAngsuran} bulan · pokok {formatRupiah(sim.angsuranPokok)} + bagi hasil {formatRupiah(sim.bungaPerBulan)}</p>
                 </div>
                 <p className="text-2xl font-black tracking-tight whitespace-nowrap">{formatRupiah(sim.angsuranPerBulan)}</p>
             </div>
@@ -47,7 +47,7 @@ export default function TabelSimulasi({ jenis, jumlah, lamaAngsuran, bungaPersen
                         <tr>
                             <th className="px-3 py-2.5 text-center font-semibold whitespace-nowrap">Bulan</th>
                             <th className="hidden px-3 py-2.5 text-right font-semibold whitespace-nowrap sm:table-cell">Pokok</th>
-                            <th className="hidden px-3 py-2.5 text-right font-semibold whitespace-nowrap sm:table-cell">Bunga</th>
+                            <th className="hidden px-3 py-2.5 text-right font-semibold whitespace-nowrap sm:table-cell">Bagi Hasil</th>
                             <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Angsuran</th>
                             <th className="px-3 py-2.5 text-right font-semibold whitespace-nowrap">Sisa Pinjaman</th>
                         </tr>

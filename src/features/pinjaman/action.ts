@@ -39,22 +39,28 @@ async function kirimPinjaman(endpoint: string, body: unknown, pesanGagal: string
     }
 }
 
+function cekPayload(payload: PinjamanPayload): string | null {
+    const jumlah = Math.round(Number(payload.jumlah));
+    const lamaAngsuran = Number(payload.lamaAngsuran);
+    if (!Number.isFinite(jumlah) || jumlah <= 0) return "Jumlah pinjaman wajib diisi.";
+    if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > MAKS_LAMA_ANGSURAN) {
+        return `Lama angsuran 1 - ${MAKS_LAMA_ANGSURAN} bulan.`;
+    }
+    if (!payload.ttdPengaju) return "Tanda tangan pemohon wajib diisi.";
+    return null;
+}
+
 // pengajuan selalu atas nama pengguna yang login
 export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
         return { error: "Sesi habis, silakan login ulang." };
     }
+    const salah = cekPayload(payload);
+    if (salah) return { error: salah };
 
     const jumlah = Math.round(Number(payload.jumlah));
     const lamaAngsuran = Number(payload.lamaAngsuran);
-    if (!Number.isFinite(jumlah) || jumlah <= 0) {
-        return { error: "Jumlah pinjaman wajib diisi." };
-    }
-    if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > MAKS_LAMA_ANGSURAN) {
-        return { error: `Lama angsuran 1 - ${MAKS_LAMA_ANGSURAN} bulan.` };
-    }
-
     return kirimPinjaman("/input-pinjaman", {
         jenis: payload.jenis,
         kdPelanggan: String(session.userId),
@@ -66,11 +72,39 @@ export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuStat
         lamaAngsuran,
         keterangan: payload.keterangan,
         userBuat: session.nama,
+        ttdPengaju: payload.ttdPengaju,
     }, "Gagal mengirim pengajuan.");
 }
 
+// edit pengajuan sendiri selama masih menunggu persetujuan
+export async function editPinjaman(idPinjaman: number, payload: PinjamanPayload): Promise<MenuState> {
+    const session = await getSession();
+    if (!session) {
+        return { error: "Sesi habis, silakan login ulang." };
+    }
+    const salah = cekPayload(payload);
+    if (salah) return { error: salah };
+
+    return kirimPinjaman("/update-pinjaman", {
+        idPinjaman,
+        kdPelanggan: String(session.userId),
+        statusKaryawan: payload.statusKaryawan,
+        divisi: payload.divisi,
+        tahunMasuk: payload.tahunMasuk,
+        jumlah: Math.round(Number(payload.jumlah)),
+        lamaAngsuran: Number(payload.lamaAngsuran),
+        keterangan: payload.keterangan,
+        ttdPengaju: payload.ttdPengaju,
+    }, "Gagal menyimpan perubahan pengajuan.");
+}
+
 // setujui/tolak: Admin (izin pinjaman.proses). batal: pemohon sendiri selama menunggu, atau petugas.
-export async function ubahStatusPinjaman(idPinjaman: number, aksi: "setujui" | "tolak" | "batal", catatan?: string): Promise<MenuState> {
+export async function ubahStatusPinjaman(
+    idPinjaman: number,
+    aksi: "setujui" | "tolak" | "batal",
+    catatan?: string,
+    ttdPenyetuju?: string
+): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
         return { error: "Sesi habis, silakan login ulang." };
@@ -79,6 +113,9 @@ export async function ubahStatusPinjaman(idPinjaman: number, aksi: "setujui" | "
     const isPetugas = bolehAksi(session.role, "pinjaman.proses", await PengaturanService.getHakAkses());
     if (aksi !== "batal" && !isPetugas) {
         return { error: "Hanya Admin yang bisa menyetujui atau menolak pengajuan." };
+    }
+    if (aksi === "setujui" && !ttdPenyetuju) {
+        return { error: "Tanda tangan penyetuju wajib diisi." };
     }
 
     return kirimPinjaman("/status-pinjaman", {
@@ -89,5 +126,6 @@ export async function ubahStatusPinjaman(idPinjaman: number, aksi: "setujui" | "
         role: session.role,
         // pemohon membatalkan pengajuannya sendiri → backend memastikan pemiliknya
         kdPelanggan: isPetugas ? undefined : String(session.userId),
+        ttdPenyetuju: aksi === "setujui" ? ttdPenyetuju : undefined,
     }, "Gagal mengubah status pengajuan.");
 }
