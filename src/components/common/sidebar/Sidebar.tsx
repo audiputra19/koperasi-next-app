@@ -7,7 +7,7 @@ import { bolehBukaMenu } from '@/src/lib/roleAccess';
 import { HakAkses } from '@/src/types/pengaturan';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
-import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, PanelLeftClose, PanelLeftOpen, Settings2, UserRound, Store, Warehouse, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, HandCoins, PanelLeftClose, PanelLeftOpen, Settings2, UserRound, Store, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
@@ -110,6 +110,15 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
             subMenu: [
                 { id: '7-1', name: 'Pre Order', path: '/preOrder' },
                 { id: '7-2', name: 'Belanja', path: '/belanja' }
+            ]
+        },
+        {
+            id: '9',
+            name: 'Pinjaman',
+            icon: <HandCoins size={18} />,
+            subMenu: [
+                { id: '9-1', name: 'Simpan Pinjam', path: '/simpanPinjam' },
+                { id: '9-2', name: 'Kredit Barang', path: '/kreditBarang' }
             ]
         },
         {
@@ -252,6 +261,7 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
         "5": "Transaksi",
         "6": "Lainnya",
         "7": "Lainnya",
+        "9": "Lainnya",
     };
 
     return (

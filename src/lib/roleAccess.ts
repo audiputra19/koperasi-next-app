@@ -18,6 +18,10 @@ export const routeAccess: Record<string, Role[]> = {
     "/inputSon": ["Admin", "Kasir"],
     "/belanja": ["Admin", "Kasir", "Pengawas", "Anggota"],
     "/settings": ["Admin"],
+    // pinjaman: semua role bisa mengajukan. Sengaja tidak ada di DAFTAR_MENU (tidak diatur di Hak Akses),
+    // agar hak akses Kasir/Pengawas yang sudah tersimpan tetap bisa membuka menu baru ini.
+    "/simpanPinjam": ["Admin", "Pengawas", "Kasir", "Anggota"],
+    "/kreditBarang": ["Admin", "Pengawas", "Kasir", "Anggota"],
 };
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.

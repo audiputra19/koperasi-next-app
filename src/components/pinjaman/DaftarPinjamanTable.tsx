@@ -1,0 +1,196 @@
+'use client';
+
+import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
+import { formatPersen } from "@/src/features/pinjaman/simulasi";
+import { cn } from "@/src/lib/cn";
+import { Pinjaman } from "@/src/types/pinjaman";
+import { ClipboardCheck, Eye } from "lucide-react";
+import moment from "moment-timezone";
+import { useMemo, useState } from "react";
+
+type TablePinjaman = Pinjaman & Record<string, unknown>;
+
+export const labelStatusPinjaman: Record<string, string> = {
+    menunggu: "Menunggu",
+    disetujui: "Disetujui",
+    ditolak: "Ditolak",
+    batal: "Dibatalkan",
+};
+
+export const warnaStatusPinjaman: Record<string, string> = {
+    menunggu: "badge-soft badge-warning",
+    disetujui: "badge-soft badge-success",
+    ditolak: "badge-soft badge-error",
+    batal: "badge-soft",
+};
+
+interface DaftarPinjamanTableProps {
+    dataAwal: Pinjaman[];
+    isPetugas: boolean;
+    onPilih: (pinjaman: Pinjaman) => void;
+    namaFile: string;
+}
+
+const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm");
+
+export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile }: DaftarPinjamanTableProps) {
+    const [status, setStatus] = useState("");
+    // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
+    const data = useMemo(
+        () => (status ? dataAwal.filter((p) => p.status === status) : dataAwal) as TablePinjaman[],
+        [dataAwal, status]
+    );
+
+    const columns: TableColumn<TablePinjaman>[] = [
+        {
+            header: 'ACTION',
+            className: 'text-center',
+            renderCell: (p) => (
+                <div className="tooltip" data-tip={isPetugas && p.status === "menunggu" ? "Proses" : "Detail"}>
+                    <button
+                        className="p-1.5 rounded cursor-pointer hover:bg-base-300"
+                        onClick={() => onPilih(p)}
+                        aria-label="Detail pengajuan"
+                    >
+                        {isPetugas && p.status === "menunggu" ? <ClipboardCheck size={20} /> : <Eye size={20} />}
+                    </button>
+                </div>
+            )
+        },
+        {
+            header: 'NO. PENGAJUAN',
+            sortKey: 'noPinjaman',
+            className: 'text-center whitespace-nowrap',
+            renderCell: (p) => p.noPinjaman
+        },
+        {
+            header: 'TANGGAL',
+            sortKey: 'tanggal',
+            className: 'text-center whitespace-nowrap',
+            renderCell: (p) => formatTanggal(p.tanggal)
+        },
+        ...(isPetugas ? [
+            {
+                header: 'ID',
+                sortKey: 'kdPelanggan',
+                className: 'text-center',
+                renderCell: (p: TablePinjaman) => p.kdPelanggan
+            },
+            {
+                header: 'NAMA',
+                sortKey: 'nama',
+                className: 'text-start min-w-[160px]',
+                renderCell: (p: TablePinjaman) => p.nama
+            },
+            {
+                header: 'DIVISI',
+                sortKey: 'divisi',
+                className: 'text-start',
+                renderCell: (p: TablePinjaman) => p.divisi || "-"
+            },
+        ] as TableColumn<TablePinjaman>[] : []),
+        {
+            header: 'SEBESAR',
+            sortKey: 'jumlah',
+            className: 'text-right whitespace-nowrap',
+            renderCell: (p) => p.jumlah.toLocaleString("id-ID")
+        },
+        {
+            header: 'LAMA',
+            sortKey: 'lamaAngsuran',
+            className: 'text-center whitespace-nowrap',
+            renderCell: (p) => `${p.lamaAngsuran} bln`
+        },
+        {
+            header: 'BUNGA',
+            sortKey: 'bungaPersen',
+            className: 'text-center whitespace-nowrap',
+            renderCell: (p) => formatPersen(p.bungaPersen)
+        },
+        {
+            header: 'ANGSURAN/BLN',
+            sortKey: 'angsuranPerBulan',
+            className: 'text-right whitespace-nowrap',
+            renderCell: (p) => p.angsuranPerBulan.toLocaleString("id-ID")
+        },
+        {
+            header: 'TOTAL BAYAR',
+            sortKey: 'totalBayar',
+            className: 'text-right whitespace-nowrap',
+            renderCell: (p) => p.totalBayar.toLocaleString("id-ID")
+        },
+        {
+            header: 'STATUS',
+            sortKey: 'status',
+            className: 'text-center',
+            renderCell: (p) => (
+                <span className={cn("badge badge-sm whitespace-nowrap", warnaStatusPinjaman[p.status])}>
+                    {labelStatusPinjaman[p.status] ?? p.status}
+                </span>
+            )
+        },
+        {
+            header: 'DIPROSES',
+            sortKey: 'userProses',
+            className: 'text-center min-w-[130px]',
+            renderCell: (p) => p.userProses ?? "-"
+        },
+    ];
+
+    return (
+        <DataTable<TablePinjaman>
+            dataAwal={data}
+            columns={columns}
+            searchKeys={['noPinjaman', 'nama', 'kdPelanggan', 'divisi']}
+            filenameExport={`Daftar_${namaFile.replace(/\s+/g, "_")}`}
+            stickyHalaman
+            toolbarExtra={
+                <select
+                    className="select select-sm bg-base-200 border-0 max-sm:w-full"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value)}
+                    aria-label="Filter status"
+                >
+                    <option value="">Semua status</option>
+                    <option value="menunggu">Menunggu</option>
+                    <option value="disetujui">Disetujui</option>
+                    <option value="ditolak">Ditolak</option>
+                    <option value="batal">Dibatalkan</option>
+                </select>
+            }
+            excelMapping={(p, idx) => ({
+                No: idx + 1,
+                NoPengajuan: p.noPinjaman,
+                Tanggal: formatTanggal(p.tanggal),
+                ID: p.kdPelanggan,
+                Nama: p.nama,
+                StatusKaryawan: p.statusKaryawan,
+                Divisi: p.divisi,
+                TahunMasuk: p.tahunMasuk,
+                Sebesar: p.jumlah,
+                LamaAngsuran: p.lamaAngsuran,
+                BungaPersen: p.bungaPersen,
+                AngsuranPerBulan: p.angsuranPerBulan,
+                TotalBunga: p.totalBunga,
+                TotalBayar: p.totalBayar,
+                Keterangan: p.keterangan,
+                Status: labelStatusPinjaman[p.status] ?? p.status,
+                Diproses: p.userProses ?? "-",
+            })}
+            pdfMapping={(p, idx) => [
+                idx + 1,
+                "",
+                p.noPinjaman,
+                formatTanggal(p.tanggal),
+                ...(isPetugas ? [p.kdPelanggan, p.nama, p.divisi || "-"] : []),
+                p.jumlah,
+                `${p.lamaAngsuran} bln`,
+                formatPersen(p.bungaPersen),
+                p.angsuranPerBulan,
+                p.totalBayar,
+                labelStatusPinjaman[p.status] ?? p.status,
+                p.userProses ?? "-",
+            ]}
+        />
+    );
+}

@@ -1,0 +1,310 @@
+'use client';
+
+import Modal from "@/src/components/ui/Modal";
+import { Button } from "@/src/components/ui/Button";
+import { useToast } from "@/src/context/ToastContext";
+import { ajukanPinjaman } from "@/src/features/pinjaman/action";
+import { INFO_JENIS, MAKS_LAMA_ANGSURAN, bungaPinjaman, formatPersen, formatRupiah, hitungSimulasi } from "@/src/features/pinjaman/simulasi";
+import { JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
+import { Calculator, FileText, HandCoins, Send, ShoppingBag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import DaftarPinjamanTable from "./DaftarPinjamanTable";
+import DetailPinjaman from "./DetailPinjaman";
+import TabelSimulasi from "./TabelSimulasi";
+
+interface PinjamanClientProps {
+    jenis: JenisPinjaman;
+    nama: string;
+    kode: string;
+    isPetugas: boolean;
+    daftarPinjaman: Pinjaman[];
+    // isi status karyawan/divisi/tahun masuk dari pengajuan terakhir pemohon
+    dataTerakhir: { statusKaryawan: string; divisi: string; tahunMasuk: string } | null;
+}
+
+const SYARAT = [
+    "Tercatat sebagai anggota koperasi",
+    "Angsuran tidak dapat ditangguhkan",
+    "Melalui checking terlebih dahulu agar sesuai dengan kemampuan bayar",
+];
+
+export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataTerakhir }: PinjamanClientProps) {
+    const router = useRouter();
+    const { showToast, konfirmasi } = useToast();
+    const info = INFO_JENIS[jenis];
+    const tahunIni = new Date().getFullYear();
+
+    const [statusKaryawan, setStatusKaryawan] = useState(dataTerakhir?.statusKaryawan ?? "");
+    const [divisi, setDivisi] = useState(dataTerakhir?.divisi ?? "");
+    const [tahunMasuk, setTahunMasuk] = useState(dataTerakhir?.tahunMasuk ?? "");
+    const [jumlah, setJumlah] = useState(0);
+    const [lamaAngsuran, setLamaAngsuran] = useState(0);
+    const [keterangan, setKeterangan] = useState("");
+    const [setuju, setSetuju] = useState(false);
+    const [mengirim, setMengirim] = useState(false);
+    const mengirimRef = useRef(false);
+    const [dipilih, setDipilih] = useState<Pinjaman | null>(null);
+
+    const adaSimulasi = jumlah > 0 && lamaAngsuran > 0;
+
+    const kirim = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (mengirimRef.current) return;
+        if (!adaSimulasi) {
+            showToast("Isi jumlah pinjaman dan lama angsuran untuk melihat simulasi.", "error");
+            return;
+        }
+        if (!setuju) {
+            showToast("Centang persetujuan ketentuan terlebih dahulu.", "error");
+            return;
+        }
+
+        const sim = hitungSimulasi(jenis, jumlah, lamaAngsuran);
+        const ok = await konfirmasi({
+            judul: `Ajukan ${info.nama}`,
+            pesan: `Pinjaman ${formatRupiah(jumlah)} selama ${lamaAngsuran} bulan, angsuran ${formatRupiah(sim.angsuranPerBulan)} per bulan (total bayar ${formatRupiah(sim.totalBayar)}).`,
+            teksYa: "Ajukan",
+            teksBatal: "Periksa lagi",
+        });
+        if (!ok) return;
+
+        mengirimRef.current = true;
+        setMengirim(true);
+        try {
+            const result = await ajukanPinjaman({ jenis, statusKaryawan, divisi, tahunMasuk, jumlah, lamaAngsuran, keterangan });
+            if (result.error) {
+                showToast(result.error, "error");
+                return;
+            }
+            showToast(result.success || "Pengajuan terkirim.", "success");
+            // data pemohon tetap, isi pengajuan dikosongkan
+            setJumlah(0);
+            setLamaAngsuran(0);
+            setKeterangan("");
+            setSetuju(false);
+            router.refresh();
+        } catch {
+            showToast("Gagal terhubung ke server, pengajuan belum terkirim.", "error");
+        } finally {
+            mengirimRef.current = false;
+            setMengirim(false);
+        }
+    };
+
+    const inputClass = "input h-11 w-full rounded-xl";
+    const labelClass = "mb-1.5 block text-sm font-medium text-base-content/80";
+    const judulSeksi = "text-[11px] font-semibold uppercase tracking-wider text-base-content/50";
+
+    return (
+        <div className="w-full max-w-[1440px] flex flex-col gap-6 pb-24">
+            {/* judul */}
+            <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
+                <div className="flex items-center gap-4 p-4 sm:p-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
+                        {jenis === "kredit_barang" ? <ShoppingBag size={24} /> : <HandCoins size={24} />}
+                    </span>
+                    <div className="min-w-0">
+                        <h1 className="text-xl font-bold">{info.nama}</h1>
+                        <p className="text-sm text-base-content/60">{info.keteranganBunga}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+                {/* formulir (format sama dengan formulir pinjaman dana kertas) */}
+                <form
+                    id="form-pinjaman"
+                    onSubmit={kirim}
+                    className="flex flex-col gap-5 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5"
+                >
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <FileText size={18} />
+                        </span>
+                        <div className="min-w-0">
+                            <h2 className="font-bold">Formulir Pinjaman Dana</h2>
+                            <p className="text-xs text-base-content/60">Isi data lalu periksa simulasi pembayaran sebelum mengajukan.</p>
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-3">
+                        <p className={judulSeksi}>Yang bertanda tangan di bawah ini</p>
+                        <div>
+                            <label className={labelClass}>Nama</label>
+                            <input className={`${inputClass} bg-base-200`} value={`${nama} (${kode})`} readOnly tabIndex={-1} />
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label className={labelClass}>Status Karyawan</label>
+                                <input
+                                    className={inputClass}
+                                    list="pilihan-status-karyawan"
+                                    value={statusKaryawan}
+                                    onChange={(e) => setStatusKaryawan(e.target.value)}
+                                    placeholder="Tetap / Kontrak"
+                                    maxLength={100}
+                                    required
+                                />
+                                <datalist id="pilihan-status-karyawan">
+                                    <option value="Tetap" />
+                                    <option value="Kontrak" />
+                                </datalist>
+                            </div>
+                            <div>
+                                <label className={labelClass}>Tahun Masuk Kerja</label>
+                                <input
+                                    className={inputClass}
+                                    inputMode="numeric"
+                                    pattern="(19|20)[0-9]{2}"
+                                    title="Tahun 4 angka, mis. 2018"
+                                    value={tahunMasuk}
+                                    onChange={(e) => setTahunMasuk(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                                    placeholder={String(tahunIni)}
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label className={labelClass}>Divisi</label>
+                            <input
+                                className={inputClass}
+                                value={divisi}
+                                onChange={(e) => setDivisi(e.target.value)}
+                                placeholder="Nama divisi"
+                                maxLength={100}
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-3">
+                        <p className={judulSeksi}>Dengan ini mengajukan pinjaman dana sbb</p>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label className={labelClass}>Sebesar</label>
+                                <div className="relative">
+                                    <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
+                                    <input
+                                        className={`${inputClass} pl-10 font-semibold`}
+                                        inputMode="numeric"
+                                        value={jumlah ? jumlah.toLocaleString("id-ID") : ""}
+                                        onChange={(e) => setJumlah(Math.min(Number(e.target.value.replace(/\D/g, "")) || 0, 999_999_999_999))}
+                                        placeholder="0"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className={labelClass}>Lama Angsuran</label>
+                                <select
+                                    className="select h-11 w-full rounded-xl"
+                                    value={lamaAngsuran || ""}
+                                    onChange={(e) => setLamaAngsuran(Number(e.target.value))}
+                                    required
+                                >
+                                    <option value="" disabled>Pilih</option>
+                                    {Array.from({ length: MAKS_LAMA_ANGSURAN }, (_, i) => i + 1).map((n) => (
+                                        <option key={n} value={n}>{n} bulan · bunga {formatPersen(bungaPinjaman(jenis, n))}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label className={labelClass}>Keterangan <span className="font-normal text-base-content/50">(opsional)</span></label>
+                            <textarea
+                                className="textarea w-full rounded-xl"
+                                rows={2}
+                                value={keterangan}
+                                onChange={(e) => setKeterangan(e.target.value)}
+                                placeholder={jenis === "kredit_barang" ? "Mis. barang yang dikredit" : "Mis. keperluan pinjaman"}
+                                maxLength={1000}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2 rounded-xl border border-base-300 bg-base-200/40 p-3 text-sm">
+                        <p className={judulSeksi}>Dan menyetujui ketentuan/syarat-syarat di bawah ini</p>
+                        <ol className="list-decimal space-y-1 pl-5 text-base-content/80">
+                            {SYARAT.map((s) => <li key={s}>{s}</li>)}
+                        </ol>
+                        <label className="mt-1 flex cursor-pointer items-start gap-2.5 font-medium">
+                            <input
+                                type="checkbox"
+                                className="checkbox checkbox-primary checkbox-sm mt-0.5"
+                                checked={setuju}
+                                onChange={(e) => setSetuju(e.target.checked)}
+                            />
+                            <span>Saya menyetujui ketentuan di atas</span>
+                        </label>
+                    </div>
+                </form>
+
+                {/* simulasi pembayaran sampai lunas, tombol ajukan ada di bawahnya */}
+                <div className="flex flex-col gap-4 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm sm:p-5 xl:sticky xl:top-[80px]">
+                    <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Calculator size={18} />
+                        </span>
+                        <div className="min-w-0">
+                            <h2 className="font-bold">Simulasi Pembayaran</h2>
+                            <p className="text-xs text-base-content/60">Angsuran setiap bulan sampai lunas.</p>
+                        </div>
+                    </div>
+
+                    {adaSimulasi ? (
+                        <TabelSimulasi jenis={jenis} jumlah={jumlah} lamaAngsuran={lamaAngsuran} />
+                    ) : (
+                        <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/50">
+                            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-base-200">
+                                <Calculator size={26} className="text-primary/70" />
+                            </span>
+                            <p className="px-4">Isi <b>Sebesar</b> dan <b>Lama Angsuran</b> untuk melihat simulasi.</p>
+                        </div>
+                    )}
+
+                    <Button
+                        type="submit"
+                        form="form-pinjaman"
+                        variant="primary"
+                        className="h-11 w-full gap-2 rounded-xl"
+                        isLoading={mengirim}
+                        disabled={mengirim || !adaSimulasi}
+                    >
+                        <Send size={16} /> Ajukan {info.nama}
+                    </Button>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+                <h2 className="text-base font-bold flex items-center gap-2">
+                    <span className="h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
+                    {isPetugas ? `Daftar Pengajuan ${info.nama}` : "Pengajuan Saya"}
+                </h2>
+                <DaftarPinjamanTable dataAwal={daftarPinjaman} isPetugas={isPetugas} onPilih={setDipilih} namaFile={info.nama} />
+            </div>
+
+            <Modal
+                isOpen={!!dipilih}
+                onClose={() => setDipilih(null)}
+                title={dipilih ? `Pengajuan ${dipilih.noPinjaman}` : ""}
+                subtitle={info.nama}
+                icon={<HandCoins size={20} />}
+                className="max-w-[640px]"
+            >
+                {dipilih && (
+                    <DetailPinjaman
+                        pinjaman={dipilih}
+                        isPetugas={isPetugas}
+                        milikSaya={String(dipilih.kdPelanggan) === String(kode)}
+                        onSuccess={() => {
+                            setDipilih(null);
+                            router.refresh();
+                        }}
+                    />
+                )}
+            </Modal>
+        </div>
+    );
+}
