@@ -1,4 +1,4 @@
-export type JenisPinjaman = "simpan_pinjam" | "kredit_barang";
+export type JenisPinjaman = "simpan_pinjam" | "kredit_barang" | "kasbon" | "sukarela";
 
 // lunas = dilunasi lewat top up pinjaman baru (lunas karena angsuran habis tetap "disetujui", dihitung dari tanggal)
 export type StatusPinjaman = "menunggu" | "disetujui" | "ditolak" | "batal" | "lunas";

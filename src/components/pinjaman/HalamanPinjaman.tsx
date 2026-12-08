@@ -31,6 +31,7 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
                 isPetugas={isPetugas}
                 daftarPinjaman={isPetugas ? semua : milikSaya.filter((p) => p.jenis === jenis)}
                 pinjamanSaya={milikSaya.filter((p) => p.jenis === jenis)}
+                role={session?.role ?? ""}
                 dataPayroll={dataPayroll}
                 dataTerakhir={terakhir ? { statusKaryawan: terakhir.statusKaryawan, divisi: terakhir.divisi, tahunMasuk: terakhir.tahunMasuk } : kosong}
             />

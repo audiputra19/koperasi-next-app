@@ -3,7 +3,7 @@
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { ubahStatusPinjaman, ubahTanggalAcc } from "@/src/features/pinjaman/action";
-import { bulanPertamaAngsuran, formatRupiah, namaBulanAngsuran, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
+import { INFO_JENIS, bulanPertamaAngsuran, formatRupiah, namaBulanAngsuran, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
 import { CalendarCheck, CheckCircle2, Printer, SquarePen } from "lucide-react";
@@ -72,7 +72,8 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
 
     const jalankan = async (aksi: "setujui" | "tolak" | "batal") => {
         if (prosesRef.current) return;
-        if (aksi === "setujui" && !ttdPenyetuju) {
+        // kasbon & sukarela: tanda tangan penyetuju opsional
+        if (aksi === "setujui" && !ttdPenyetuju && !INFO_JENIS[p.jenis]?.sederhana) {
             showToast("Tanda tangan penyetuju wajib diisi.", "error");
             return;
         }
@@ -183,7 +184,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
             )}
 
             {menunggu && isPetugas && (
-                <TandaTangan label="Tanda Tangan Penyetuju (untuk Setujui)" onChange={setTtdPenyetuju} disabled={!!proses} />
+                <TandaTangan label={INFO_JENIS[p.jenis]?.sederhana ? "Tanda Tangan Penyetuju (opsional)" : "Tanda Tangan Penyetuju (untuk Setujui)"} onChange={setTtdPenyetuju} disabled={!!proses} />
             )}
 
             {menunggu && isPetugas && (

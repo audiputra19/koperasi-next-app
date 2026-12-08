@@ -5,20 +5,46 @@ import moment from "moment-timezone";
 // Bagi hasil flat per bulan = persen × jumlah pinjaman, sama setiap bulan.
 export const MAKS_LAMA_ANGSURAN = 12;
 
-export const INFO_JENIS: Record<JenisPinjaman, { nama: string; path: string; keteranganBunga: string }> = {
+// Aturan per jenis — sama dengan JENIS_PINJAMAN di backend, kalau mengubah ubah keduanya.
+// maksBerjalan: menunggu + disetujui belum lunas; topup: saat penuh boleh top up pinjaman ≥ 50%;
+// sederhana: formulir hanya jumlah, keterangan (+ lama) tanpa syarat & tanda tangan; mingguan: kasbon 1x per minggu.
+export type InfoJenis = {
+    nama: string; path: string; keteranganBunga: string;
+    maksJumlah: number; maksLama: number; maksBerjalan: number;
+    topup: boolean; sederhana: boolean; mingguan: boolean; tanpaBagiHasil: boolean;
+};
+export const INFO_JENIS: Record<JenisPinjaman, InfoJenis> = {
     simpan_pinjam: {
         nama: "Simpan Pinjam",
         path: "/simpanPinjam",
-        keteranganBunga: "Bagi hasil flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan).",
+        keteranganBunga: "Bagi hasil flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan). Maksimal Rp 10.000.000.",
+        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, mingguan: false, tanpaBagiHasil: false,
     },
     kredit_barang: {
         nama: "Kredit Barang",
         path: "/kreditBarang",
-        keteranganBunga: "Bagi hasil flat 2,25% per bulan.",
+        keteranganBunga: "Bagi hasil flat 2,25% per bulan. Maksimal Rp 10.000.000.",
+        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, mingguan: false, tanpaBagiHasil: false,
+    },
+    kasbon: {
+        nama: "Kasbon Mingguan",
+        path: "/kasbon",
+        keteranganBunga: "Tanpa bagi hasil. Maksimal Rp 200.000, sekali per minggu, diajukan Senin – Kamis.",
+        maksJumlah: 200_000, maksLama: 1, maksBerjalan: Infinity, topup: false, sederhana: true, mingguan: true, tanpaBagiHasil: true,
+    },
+    sukarela: {
+        nama: "Sukarela",
+        path: "/sukarela",
+        keteranganBunga: "Tanpa bagi hasil. Maksimal Rp 3.000.000, angsuran 1–5 bulan, 1 pinjaman sampai lunas.",
+        maksJumlah: 3_000_000, maksLama: 5, maksBerjalan: 1, topup: false, sederhana: true, mingguan: false, tanpaBagiHasil: true,
     },
 };
 
+// kasbon: hari terakhir pengajuan dalam seminggu (1 = Senin). Admin s/d Jumat, lainnya s/d Kamis.
+export const hariKasbonTerakhir = (role?: string) => (role === "Admin" ? 5 : 4);
+
 export function bungaPinjaman(jenis: JenisPinjaman, lamaAngsuran: number) {
+    if (INFO_JENIS[jenis].tanpaBagiHasil) return 0;
     if (jenis === "kredit_barang") return 2.25;
     if (lamaAngsuran <= 4) return 2.5;
     if (lamaAngsuran <= 8) return 2.75;

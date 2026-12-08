@@ -22,6 +22,8 @@ export const routeAccess: Record<string, Role[]> = {
     // agar hak akses Kasir/Pengawas yang sudah tersimpan tetap bisa membuka menu baru ini.
     "/simpanPinjam": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kreditBarang": ["Admin", "Pengawas", "Kasir", "Anggota"],
+    "/kasbon": ["Admin", "Pengawas", "Kasir", "Anggota"],
+    "/sukarela": ["Admin", "Pengawas", "Kasir", "Anggota"],
 };
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.

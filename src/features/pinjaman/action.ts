@@ -6,7 +6,7 @@ import { bolehAksi } from "@/src/lib/roleAccess";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { MenuState } from "@/src/types/menu";
 import { PinjamanPayload } from "@/src/types/pinjaman";
-import { MAKS_LAMA_ANGSURAN } from "./simulasi";
+import { INFO_JENIS } from "./simulasi";
 
 const PINJAMAN_TIMEOUT_MS = 20000;
 
@@ -40,13 +40,16 @@ async function kirimPinjaman(endpoint: string, body: unknown, pesanGagal: string
 }
 
 function cekPayload(payload: PinjamanPayload): string | null {
+    const info = INFO_JENIS[payload.jenis];
+    if (!info) return "Jenis pinjaman tidak valid.";
     const jumlah = Math.round(Number(payload.jumlah));
     const lamaAngsuran = Number(payload.lamaAngsuran);
     if (!Number.isFinite(jumlah) || jumlah <= 0) return "Jumlah pinjaman wajib diisi.";
-    if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > MAKS_LAMA_ANGSURAN) {
-        return `Lama angsuran 1 - ${MAKS_LAMA_ANGSURAN} bulan.`;
+    if (jumlah > info.maksJumlah) return `Maksimal ${info.nama} Rp ${info.maksJumlah.toLocaleString("id-ID")}.`;
+    if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > info.maksLama) {
+        return `Lama angsuran 1 - ${info.maksLama} bulan.`;
     }
-    if (!payload.ttdPengaju) return "Tanda tangan pemohon wajib diisi.";
+    if (!payload.ttdPengaju && !info.sederhana) return "Tanda tangan pemohon wajib diisi.";
     return null;
 }
 
@@ -72,6 +75,7 @@ export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuStat
         lamaAngsuran,
         keterangan: payload.keterangan,
         userBuat: session.nama,
+        role: session.role, // kasbon: Admin boleh mengajukan s/d Jumat
         ttdPengaju: payload.ttdPengaju,
         idTopup: payload.idTopup,
     }, "Gagal mengirim pengajuan.");
@@ -116,9 +120,6 @@ export async function ubahStatusPinjaman(
     const isPetugas = bolehAksi(session.role, "pinjaman.proses", await PengaturanService.getHakAkses());
     if (aksi !== "batal" && !isPetugas) {
         return { error: "Hanya Admin yang bisa menyetujui atau menolak pengajuan." };
-    }
-    if (aksi === "setujui" && !ttdPenyetuju) {
-        return { error: "Tanda tangan penyetuju wajib diisi." };
     }
 
     return kirimPinjaman("/status-pinjaman", {

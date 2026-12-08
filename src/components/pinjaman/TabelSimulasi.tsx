@@ -29,7 +29,7 @@ export default function TabelSimulasi({ jenis, jumlah, lamaAngsuran, bungaPersen
                 </div>
                 <div className="rounded-xl border border-base-300 p-3">
                     <p className="text-xs text-base-content/60">Bagi Hasil</p>
-                    <p className="font-bold">{formatPersen(sim.bungaPersen)} / bulan</p>
+                    <p className="font-bold">{sim.bungaPersen ? `${formatPersen(sim.bungaPersen)} / bulan` : "Tanpa bagi hasil"}</p>
                 </div>
                 <div className="rounded-xl border border-base-300 p-3">
                     <p className="text-xs text-base-content/60">Total Bagi Hasil</p>

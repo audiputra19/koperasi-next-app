@@ -117,7 +117,7 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                     <table className="mt-2"><tbody>
                         {baris("Sebesar", <><b>{formatRupiah(p.jumlah)}</b> <i className="capitalize">({terbilang(p.jumlah)})</i></>)}
                         {baris("Lama Angsuran", `${p.lamaAngsuran} bulan`)}
-                        {baris("Angsuran per Bulan", `${formatRupiah(sim.angsuranPerBulan)} (bagi hasil ${formatPersen(sim.bungaPersen)} per bulan)`)}
+                        {baris("Angsuran per Bulan", `${formatRupiah(sim.angsuranPerBulan)} (${sim.bungaPersen ? `bagi hasil ${formatPersen(sim.bungaPersen)} per bulan` : "tanpa bagi hasil"})`)}
                         {bulanPertama && baris("Mulai Angsuran", `${namaBulanAngsuran(bulanPertama, 1)} s/d ${namaBulanAngsuran(bulanPertama, p.lamaAngsuran)}${disetujui ? "" : " (perkiraan)"}`)}
                         {p.noTopup && baris("Top Up Pinjaman", `${p.noTopup} · sisa pokok ${formatRupiah(p.sisaPokokTopup)} dipotong`)}
                         {p.noTopup && baris("Dana Diterima", formatRupiah(p.diterima))}
@@ -170,7 +170,7 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                     <table className="mt-5"><tbody>
                         {baris("Jumlah Pinjaman", formatRupiah(p.jumlah))}
                         {baris("Lama Angsuran", `${p.lamaAngsuran} bulan`)}
-                        {baris("Bagi Hasil", `${formatPersen(sim.bungaPersen)} per bulan`)}
+                        {baris("Bagi Hasil", sim.bungaPersen ? `${formatPersen(sim.bungaPersen)} per bulan` : "Tanpa bagi hasil")}
                         {baris("Angsuran per Bulan", formatRupiah(sim.angsuranPerBulan))}
                         {baris("Total Bagi Hasil", formatRupiah(sim.totalBunga))}
                         {baris("Total Bayar", formatRupiah(sim.totalBayar))}
