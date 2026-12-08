@@ -1,7 +1,7 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
-import { formatPersen } from "@/src/features/pinjaman/simulasi";
+import { formatPersen, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
 import { ClipboardCheck, Eye } from "lucide-react";
@@ -15,6 +15,7 @@ export const labelStatusPinjaman: Record<string, string> = {
     disetujui: "Disetujui",
     ditolak: "Ditolak",
     batal: "Dibatalkan",
+    lunas: "Lunas",
 };
 
 export const warnaStatusPinjaman: Record<string, string> = {
@@ -22,6 +23,7 @@ export const warnaStatusPinjaman: Record<string, string> = {
     disetujui: "badge-soft badge-success",
     ditolak: "badge-soft badge-error",
     batal: "badge-soft",
+    lunas: "badge-soft badge-primary",
 };
 
 interface DaftarPinjamanTableProps {
@@ -36,10 +38,14 @@ const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-M
 export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile }: DaftarPinjamanTableProps) {
     const [status, setStatus] = useState("");
     // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
+    // statusTampil: disetujui yang angsurannya habis / dilunasi top up = "lunas"
     const data = useMemo(
-        () => (status ? dataAwal.filter((p) => p.status === status) : dataAwal) as TablePinjaman[],
+        () => (status ? dataAwal.filter((p) => statusTampil(p).kunci === status) : dataAwal) as TablePinjaman[],
         [dataAwal, status]
     );
+    const progres = (p: Pinjaman) => p.status === "disetujui" || p.status === "lunas"
+        ? `${progresPinjaman(p).terbayar}/${p.lamaAngsuran}`
+        : "-";
 
     const columns: TableColumn<TablePinjaman>[] = [
         {
@@ -120,14 +126,22 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
             renderCell: (p) => p.totalBayar.toLocaleString("id-ID")
         },
         {
+            header: 'TERBAYAR',
+            className: 'text-center whitespace-nowrap',
+            renderCell: (p) => progres(p)
+        },
+        {
             header: 'STATUS',
             sortKey: 'status',
             className: 'text-center',
-            renderCell: (p) => (
-                <span className={cn("badge badge-sm whitespace-nowrap", warnaStatusPinjaman[p.status])}>
-                    {labelStatusPinjaman[p.status] ?? p.status}
-                </span>
-            )
+            renderCell: (p) => {
+                const st = statusTampil(p);
+                return (
+                    <span className={cn("badge badge-sm whitespace-nowrap", warnaStatusPinjaman[st.kunci])}>
+                        {st.label}
+                    </span>
+                );
+            }
         },
         {
             header: 'DIPROSES',
@@ -156,6 +170,7 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                     <option value="disetujui">Disetujui</option>
                     <option value="ditolak">Ditolak</option>
                     <option value="batal">Dibatalkan</option>
+                    <option value="lunas">Lunas</option>
                 </select>
             }
             excelMapping={(p, idx) => ({
@@ -172,9 +187,13 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                 BagiHasilPersen: p.bungaPersen,
                 AngsuranPerBulan: p.angsuranPerBulan,
                 TotalBagiHasil: p.totalBunga,
+                TopUp: p.noTopup ?? "-",
+                SisaPokokTopUp: p.sisaPokokTopup,
+                DanaDiterima: p.diterima,
                 TotalBayar: p.totalBayar,
                 Keterangan: p.keterangan,
-                Status: labelStatusPinjaman[p.status] ?? p.status,
+                Terbayar: progres(p),
+                Status: statusTampil(p).label,
                 Diproses: p.userProses ?? "-",
             })}
             pdfMapping={(p, idx) => [
@@ -188,7 +207,8 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                 formatPersen(p.bungaPersen),
                 p.angsuranPerBulan,
                 p.totalBayar,
-                labelStatusPinjaman[p.status] ?? p.status,
+                progres(p),
+                statusTampil(p).label,
                 p.userProses ?? "-",
             ]}
         />

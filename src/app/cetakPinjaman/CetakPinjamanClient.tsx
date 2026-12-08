@@ -1,6 +1,6 @@
 "use client";
 
-import { INFO_JENIS, formatPersen, formatRupiah, hitungSimulasi, terbilang } from "@/src/features/pinjaman/simulasi";
+import { INFO_JENIS, bulanPertamaAngsuran, formatPersen, formatRupiah, hitungSimulasi, namaBulanAngsuran, statusTampil, terbilang } from "@/src/features/pinjaman/simulasi";
 import { Pengaturan } from "@/src/types/pengaturan";
 import { Pinjaman } from "@/src/types/pinjaman";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -32,7 +32,25 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
     const router = useRouter();
     const info = INFO_JENIS[p.jenis];
     const sim = hitungSimulasi(p.jenis, p.jumlah, p.lamaAngsuran, p.bungaPersen);
-    const disetujui = p.status === "disetujui";
+    // lunas lewat top up tetap pinjaman yang pernah disetujui (tanda tangan & tanggal acc tetap tampil)
+    const disetujui = p.status === "disetujui" || p.status === "lunas";
+    const st = statusTampil(p);
+    // bulan angsuran: dari tanggal acc; menunggu = perkiraan dari hari ini; ditolak/batal tanpa bulan
+    const bulanPertama = disetujui && p.tanggalProses
+        ? bulanPertamaAngsuran(p.tanggalProses)
+        : p.status === "menunggu" ? bulanPertamaAngsuran(new Date()) : null;
+
+    // watermark status di latar (opacity rendah): setuju/lunas biru, tolak merah, lainnya abu
+    const watermark = (
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 flex items-center justify-center overflow-hidden select-none">
+            <span
+                className="-rotate-[30deg] text-[110px] font-black tracking-[0.15em] whitespace-nowrap opacity-[0.09] [print-color-adjust:exact]"
+                style={{ color: st.kunci === "ditolak" ? "#dc2626" : st.kunci === "disetujui" || st.kunci === "lunas" ? "#2563eb" : "#6b7280" }}
+            >
+                {st.label.replace(/\s*\(.*\)/, "").toUpperCase()}
+            </span>
+        </div>
+    );
 
     useEffect(() => {
         const judulLama = document.title;
@@ -71,7 +89,8 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
             </div>
 
             <div className="overflow-x-auto print:overflow-visible">
-                <div className="min-w-[640px] border-2 border-black bg-white px-10 py-8 text-[13px] leading-relaxed print:min-w-0 print:border-2">
+                <div className="relative isolate min-w-[640px] border-2 border-black bg-white px-10 py-8 text-[13px] leading-relaxed print:min-w-0 print:border-2">
+                    {watermark}
                     {/* kop */}
                     <div className="flex items-center gap-5 border-b-2 border-black pb-3">
                         <Image src="/logo-koperasi" unoptimized alt="Logo Koperasi" width={90} height={90} className="h-[90px] w-[90px] shrink-0 object-contain" priority />
@@ -99,6 +118,9 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                         {baris("Sebesar", <><b>{formatRupiah(p.jumlah)}</b> <i className="capitalize">({terbilang(p.jumlah)})</i></>)}
                         {baris("Lama Angsuran", `${p.lamaAngsuran} bulan`)}
                         {baris("Angsuran per Bulan", `${formatRupiah(sim.angsuranPerBulan)} (bagi hasil ${formatPersen(sim.bungaPersen)} per bulan)`)}
+                        {bulanPertama && baris("Mulai Angsuran", `${namaBulanAngsuran(bulanPertama, 1)} s/d ${namaBulanAngsuran(bulanPertama, p.lamaAngsuran)}${disetujui ? "" : " (perkiraan)"}`)}
+                        {p.noTopup && baris("Top Up Pinjaman", `${p.noTopup} · sisa pokok ${formatRupiah(p.sisaPokokTopup)} dipotong`)}
+                        {p.noTopup && baris("Dana Diterima", formatRupiah(p.diterima))}
                     </tbody></table>
 
                     <p className="mt-5">Dan menyetujui ketentuan/syarat-syarat di bawah ini :</p>
@@ -140,7 +162,8 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                 </div>
 
                 {/* lampiran: jadwal angsuran sampai lunas */}
-                <div className="mt-6 min-w-[640px] border-2 border-black bg-white px-10 py-8 text-[13px] break-before-page print:mt-0 print:min-w-0">
+                <div className="relative isolate mt-6 min-w-[640px] border-2 border-black bg-white px-10 py-8 text-[13px] break-before-page print:mt-0 print:min-w-0">
+                    {watermark}
                     <h2 className="text-center text-base font-bold">LAMPIRAN · RINCIAN ANGSURAN</h2>
                     <p className="text-center text-xs">{info.nama} · No. {p.noPinjaman} · {p.nama}</p>
 
@@ -151,6 +174,9 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                         {baris("Angsuran per Bulan", formatRupiah(sim.angsuranPerBulan))}
                         {baris("Total Bagi Hasil", formatRupiah(sim.totalBunga))}
                         {baris("Total Bayar", formatRupiah(sim.totalBayar))}
+                        {p.noTopup && baris("Sisa Pokok Top Up", `${formatRupiah(p.sisaPokokTopup)} (${p.noTopup})`)}
+                        {p.noTopup && baris("Dana Diterima", formatRupiah(p.diterima))}
+                        {p.lunasOleh && baris("Dilunasi", `Top up ${p.lunasOleh}`)}
                     </tbody></table>
 
                     <table className="mt-5 w-full border-collapse border border-black">
@@ -166,7 +192,7 @@ export default function CetakPinjamanClient({ pinjaman: p, pengaturan }: Props) 
                         <tbody>
                             {sim.jadwal.map((b) => (
                                 <tr key={b.bulanKe}>
-                                    <td className="border border-black px-2 py-1 text-center whitespace-nowrap">Ke-{b.bulanKe}</td>
+                                    <td className="border border-black px-2 py-1 whitespace-nowrap">{bulanPertama ? namaBulanAngsuran(bulanPertama, b.bulanKe) : `Ke-${b.bulanKe}`}</td>
                                     <td className="border border-black px-2 py-1 text-right whitespace-nowrap">{b.pokok.toLocaleString("id-ID")}</td>
                                     <td className="border border-black px-2 py-1 text-right whitespace-nowrap">{b.bunga.toLocaleString("id-ID")}</td>
                                     <td className="border border-black px-2 py-1 text-right whitespace-nowrap">{b.angsuran.toLocaleString("id-ID")}</td>

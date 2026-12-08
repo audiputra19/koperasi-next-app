@@ -2,15 +2,15 @@
 
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { ubahStatusPinjaman } from "@/src/features/pinjaman/action";
-import { formatRupiah } from "@/src/features/pinjaman/simulasi";
+import { ubahStatusPinjaman, ubahTanggalAcc } from "@/src/features/pinjaman/action";
+import { bulanPertamaAngsuran, formatRupiah, namaBulanAngsuran, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
-import { CheckCircle2, Printer, SquarePen } from "lucide-react";
+import { CalendarCheck, CheckCircle2, Printer, SquarePen } from "lucide-react";
 import moment from "moment-timezone";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { labelStatusPinjaman, warnaStatusPinjaman } from "./DaftarPinjamanTable";
+import { warnaStatusPinjaman } from "./DaftarPinjamanTable";
 import TabelSimulasi from "./TabelSimulasi";
 import TandaTangan from "./TandaTangan";
 
@@ -23,6 +23,9 @@ interface DetailPinjamanProps {
 }
 
 const formatWaktu = (t: string) => moment(t).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm");
+const hariIni = () => moment().tz("Asia/Jakarta").format("YYYY-MM-DD");
+// "YYYY-MM-DD" → tengah hari WIB (agar bulan angsuran tidak bergeser karena zona waktu)
+const tanggalWib = (t: string) => moment.tz(`${t} 12:00`, "YYYY-MM-DD HH:mm", "Asia/Jakarta").toDate();
 
 export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSuccess, onEdit }: DetailPinjamanProps) {
     const { showToast, konfirmasi } = useToast();
@@ -31,6 +34,41 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
     const prosesRef = useRef(false);
     const [ttdPenyetuju, setTtdPenyetuju] = useState("");
     const menunggu = p.status === "menunggu";
+    const disetujui = p.status === "disetujui";
+    const st = statusTampil(p);
+    const progres = progresPinjaman(p);
+    // tanggal acc: dipilih saat menyetujui, atau diubah Admin setelah disetujui
+    const [tanggalAcc, setTanggalAcc] = useState(() =>
+        disetujui && p.tanggalProses ? moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") : hariIni()
+    );
+    const [simpanTanggal, setSimpanTanggal] = useState(false);
+    const bulanMulaiAcc = tanggalAcc ? namaBulanAngsuran(bulanPertamaAngsuran(tanggalWib(tanggalAcc)), 1) : "-";
+    const tanggalAccTersimpan = disetujui && p.tanggalProses ? moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") : "";
+
+    const simpanTanggalAcc = async () => {
+        if (!tanggalAcc || simpanTanggal) return;
+        const ok = await konfirmasi({
+            judul: "Ubah Tanggal Acc",
+            pesan: `Tanggal acc ${p.noPinjaman} diubah ke ${moment(tanggalAcc).format("DD/MM/YYYY")}. Angsuran pertama menjadi ${bulanMulaiAcc}.`,
+            teksYa: "Simpan",
+            teksBatal: "Kembali",
+        });
+        if (!ok) return;
+        setSimpanTanggal(true);
+        try {
+            const result = await ubahTanggalAcc(p.idPinjaman, tanggalAcc);
+            if (result.error) {
+                showToast(result.error, "error");
+                return;
+            }
+            showToast(result.success || "Tanggal acc diubah.", "success");
+            onSuccess();
+        } catch {
+            showToast("Gagal terhubung ke server, tanggal acc belum berubah.", "error");
+        } finally {
+            setSimpanTanggal(false);
+        }
+    };
 
     const jalankan = async (aksi: "setujui" | "tolak" | "batal") => {
         if (prosesRef.current) return;
@@ -40,7 +78,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         }
 
         const teks = {
-            setujui: { judul: "Setujui Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} sebesar ${formatRupiah(p.jumlah)} akan disetujui.`, ya: "Setujui", bahaya: false },
+            setujui: { judul: "Setujui Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} sebesar ${formatRupiah(p.jumlah)} disetujui tanggal ${moment(tanggalAcc).format("DD/MM/YYYY")}, angsuran pertama ${bulanMulaiAcc}.${p.noTopup ? ` Pinjaman ${p.noTopup} akan dilunasi dengan top up.` : ""}`, ya: "Setujui", bahaya: false },
             tolak: { judul: "Tolak Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} akan ditolak.`, ya: "Tolak", bahaya: true },
             batal: { judul: "Batalkan Pengajuan", pesan: `Pengajuan ${p.noPinjaman} akan dibatalkan.`, ya: "Batalkan", bahaya: true },
         }[aksi];
@@ -49,7 +87,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         prosesRef.current = true;
         setProses(aksi);
         try {
-            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan, ttdPenyetuju);
+            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan, ttdPenyetuju, tanggalAcc);
             if (result.error) {
                 showToast(result.error, "error");
                 return;
@@ -82,8 +120,8 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                     <p className="truncate font-semibold">{p.nama}</p>
                     <p className="truncate text-xs text-base-content/50">ID {p.kdPelanggan} · {formatWaktu(p.tanggal)}</p>
                 </div>
-                <span className={cn("badge badge-sm shrink-0 whitespace-nowrap", warnaStatusPinjaman[p.status])}>
-                    {labelStatusPinjaman[p.status] ?? p.status}
+                <span className={cn("badge badge-sm shrink-0 whitespace-nowrap", warnaStatusPinjaman[st.kunci])}>
+                    {st.label}
                 </span>
             </div>
 
@@ -92,12 +130,57 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                 {baris("Divisi", p.divisi || "-")}
                 {baris("Tahun Masuk Kerja", p.tahunMasuk || "-")}
                 {p.keterangan && baris("Keterangan", p.keterangan)}
-                {!menunggu && p.userProses && baris(p.status === "batal" ? "Dibatalkan" : "Diproses", `${p.userProses}${p.tanggalProses ? ` · ${formatWaktu(p.tanggalProses)}` : ""}`)}
+                {!menunggu && p.userProses && baris(
+                    p.status === "batal" ? "Dibatalkan" : p.status === "ditolak" ? "Ditolak" : "Disetujui (tanggal acc)",
+                    `${p.userProses}${p.tanggalProses ? ` · ${formatWaktu(p.tanggalProses)}` : ""}`
+                )}
+                {(disetujui || p.status === "lunas") && baris("Angsuran terbayar", `${progres.terbayar} dari ${p.lamaAngsuran} bulan · sisa pokok ${formatRupiah(progres.sisaPokok)}`)}
+                {p.lunasOleh && baris("Dilunasi top up", `${p.lunasOleh}${p.tanggalLunas ? ` · ${formatWaktu(p.tanggalLunas)}` : ""}`)}
+                {p.noTopup && baris("Top up pinjaman", `${p.noTopup} · sisa pokok ${formatRupiah(p.sisaPokokTopup)}`)}
+                {p.noTopup && baris("Dana diterima", formatRupiah(p.diterima))}
                 {p.catatanProses && baris("Catatan", p.catatanProses)}
                 {p.tanggalUbah && baris("Terakhir diubah", formatWaktu(p.tanggalUbah))}
             </div>
 
-            <TabelSimulasi jenis={p.jenis} jumlah={p.jumlah} lamaAngsuran={p.lamaAngsuran} bungaPersen={p.bungaPersen} />
+            <TabelSimulasi
+                jenis={p.jenis}
+                jumlah={p.jumlah}
+                lamaAngsuran={p.lamaAngsuran}
+                bungaPersen={p.bungaPersen}
+                // disetujui/lunas: dari tanggal acc; menunggu: perkiraan dari tanggal acc yang dipilih / hari ini
+                tanggalAcuan={p.tanggalProses && (disetujui || p.status === "lunas") ? p.tanggalProses : menunggu ? tanggalWib(tanggalAcc || hariIni()) : undefined}
+                perkiraan={menunggu}
+                terbayar={progres.terbayar}
+            />
+
+            {/* Admin: tanggal acc (saat menyetujui) / ubah tanggal acc pinjaman yang disetujui */}
+            {isPetugas && (menunggu || disetujui) && (
+                <div>
+                    <label className="mb-1.5 block text-sm font-medium text-base-content/80">Tanggal Acc</label>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <input
+                            type="date"
+                            className="input h-11 min-w-0 flex-1 rounded-xl"
+                            value={tanggalAcc}
+                            onChange={(e) => setTanggalAcc(e.target.value)}
+                            disabled={!!proses || simpanTanggal}
+                        />
+                        {disetujui && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="h-11 gap-2 rounded-xl"
+                                isLoading={simpanTanggal}
+                                disabled={simpanTanggal || !tanggalAcc || tanggalAcc === tanggalAccTersimpan}
+                                onClick={simpanTanggalAcc}
+                            >
+                                <CalendarCheck size={16} /> Simpan Tanggal
+                            </Button>
+                        )}
+                    </div>
+                    <p className="mt-1 text-xs text-base-content/60">Angsuran pertama: <b>{bulanMulaiAcc}</b></p>
+                </div>
+            )}
 
             {menunggu && isPetugas && (
                 <TandaTangan label="Tanda Tangan Penyetuju (untuk Setujui)" onChange={setTtdPenyetuju} disabled={!!proses} />

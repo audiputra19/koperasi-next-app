@@ -1,4 +1,5 @@
-import { BarisSimulasi, JenisPinjaman } from "@/src/types/pinjaman";
+import { BarisSimulasi, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
+import moment from "moment-timezone";
 
 // Rumus yang sama ada di backend (api-koperasi controllers/pinjamanController.ts) — kalau mengubah bunga, ubah keduanya.
 // Bagi hasil flat per bulan = persen × jumlah pinjaman, sama setiap bulan.
@@ -71,4 +72,49 @@ export function terbilang(n: number): string {
     };
     const hasil = ubah(Math.round(n)).replace(/\s+/g, " ").trim();
     return hasil ? `${hasil} rupiah` : "nol rupiah";
+}
+
+// ===== jadwal & aturan pinjaman berjalan (sama dengan backend pinjamanController) =====
+// Tanggal acc tgl 1-20 → angsuran pertama bulan itu, tgl 21+ → bulan berikutnya.
+// Angsuran bulan X dianggap terbayar mulai tanggal 21 bulan X (potong gaji periode 21-20).
+export const MAKS_PINJAMAN_BERJALAN = 2;
+const TANGGAL_POTONG = 21;
+
+const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+// awal bulan angsuran pertama (zona Asia/Jakarta)
+export function bulanPertamaAngsuran(tanggalAcc: string | Date) {
+    const m = moment(tanggalAcc).tz("Asia/Jakarta");
+    const awal = m.clone().startOf("month");
+    return m.date() < TANGGAL_POTONG ? awal : awal.add(1, "month");
+}
+
+// "Desember 2026" untuk angsuran ke-n (1 = pertama)
+export function namaBulanAngsuran(bulanPertama: moment.Moment, ke: number) {
+    const m = bulanPertama.clone().add(ke - 1, "month");
+    return `${NAMA_BULAN[m.month()]} ${m.year()}`;
+}
+
+export function progresPinjaman(p: Pinjaman, pada: moment.Moment = moment().tz("Asia/Jakarta")) {
+    if (p.status === "lunas") return { terbayar: p.lamaAngsuran, sisaPokok: 0, lunas: true };
+    if (p.status !== "disetujui" || !p.tanggalProses) return { terbayar: 0, sisaPokok: p.jumlah, lunas: false };
+    const awal = bulanPertamaAngsuran(p.tanggalProses);
+    let terbayar = 0;
+    for (let k = 0; k < p.lamaAngsuran; k++) {
+        const jatuh = awal.clone().add(k, "month").date(TANGGAL_POTONG).startOf("day");
+        if (!pada.isBefore(jatuh)) terbayar++;
+    }
+    const sisaPokok = terbayar >= p.lamaAngsuran ? 0 : p.jumlah - Math.round(p.jumlah / p.lamaAngsuran) * terbayar;
+    return { terbayar, sisaPokok, lunas: terbayar >= p.lamaAngsuran };
+}
+
+// pinjaman yang masih dihitung berjalan: menunggu, atau disetujui & angsuran belum habis
+export const pinjamanBerjalan = (p: Pinjaman) => p.status === "menunggu" || (p.status === "disetujui" && !progresPinjaman(p).lunas);
+
+// status yang ditampilkan (disetujui yang angsurannya habis = Lunas)
+export function statusTampil(p: Pinjaman): { kunci: string; label: string } {
+    if (p.status === "lunas") return { kunci: "lunas", label: "Lunas (Top Up)" };
+    if (p.status === "disetujui" && progresPinjaman(p).lunas) return { kunci: "lunas", label: "Lunas" };
+    const label: Record<string, string> = { menunggu: "Menunggu", disetujui: "Disetujui", ditolak: "Ditolak", batal: "Dibatalkan" };
+    return { kunci: p.status, label: label[p.status] ?? p.status };
 }

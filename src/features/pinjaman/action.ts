@@ -73,6 +73,7 @@ export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuStat
         keterangan: payload.keterangan,
         userBuat: session.nama,
         ttdPengaju: payload.ttdPengaju,
+        idTopup: payload.idTopup,
     }, "Gagal mengirim pengajuan.");
 }
 
@@ -95,6 +96,7 @@ export async function editPinjaman(idPinjaman: number, payload: PinjamanPayload)
         lamaAngsuran: Number(payload.lamaAngsuran),
         keterangan: payload.keterangan,
         ttdPengaju: payload.ttdPengaju,
+        idTopup: payload.idTopup,
     }, "Gagal menyimpan perubahan pengajuan.");
 }
 
@@ -103,7 +105,8 @@ export async function ubahStatusPinjaman(
     idPinjaman: number,
     aksi: "setujui" | "tolak" | "batal",
     catatan?: string,
-    ttdPenyetuju?: string
+    ttdPenyetuju?: string,
+    tanggalAcc?: string // "YYYY-MM-DD", untuk setujui (kosong = hari ini)
 ): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
@@ -127,5 +130,27 @@ export async function ubahStatusPinjaman(
         // pemohon membatalkan pengajuannya sendiri → backend memastikan pemiliknya
         kdPelanggan: isPetugas ? undefined : String(session.userId),
         ttdPenyetuju: aksi === "setujui" ? ttdPenyetuju : undefined,
+        tanggalAcc: aksi === "setujui" ? tanggalAcc : undefined,
     }, "Gagal mengubah status pengajuan.");
+}
+
+// Admin mengubah tanggal acc pinjaman yang sudah disetujui (bulan angsuran ikut bergeser)
+export async function ubahTanggalAcc(idPinjaman: number, tanggalAcc: string): Promise<MenuState> {
+    const session = await getSession();
+    if (!session) {
+        return { error: "Sesi habis, silakan login ulang." };
+    }
+    if (!bolehAksi(session.role, "pinjaman.proses", await PengaturanService.getHakAkses())) {
+        return { error: "Hanya Admin yang bisa mengubah tanggal acc." };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalAcc)) {
+        return { error: "Tanggal acc tidak valid." };
+    }
+
+    return kirimPinjaman("/tanggal-acc-pinjaman", {
+        idPinjaman,
+        tanggalAcc,
+        role: session.role,
+        userProses: session.nama,
+    }, "Gagal mengubah tanggal acc.");
 }

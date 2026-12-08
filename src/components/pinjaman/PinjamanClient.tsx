@@ -4,12 +4,12 @@ import Modal from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { ajukanPinjaman, editPinjaman } from "@/src/features/pinjaman/action";
-import { INFO_JENIS, MAKS_LAMA_ANGSURAN, formatRupiah, hitungSimulasi } from "@/src/features/pinjaman/simulasi";
+import { INFO_JENIS, MAKS_LAMA_ANGSURAN, MAKS_PINJAMAN_BERJALAN, formatRupiah, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
-import { Calculator, FileText, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
+import { Calculator, CircleAlert, FileText, Layers, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/src/lib/cn";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import DaftarPinjamanTable from "./DaftarPinjamanTable";
 import DetailPinjaman from "./DetailPinjaman";
 import TabelSimulasi from "./TabelSimulasi";
@@ -24,6 +24,7 @@ interface PinjamanClientProps {
     // status karyawan/divisi/tahun masuk dari payroll (terkunci); yang kosong diisi pemohon (awal: pengajuan terakhir)
     dataPayroll: DataKaryawan;
     dataTerakhir: DataKaryawan;
+    pinjamanSaya: Pinjaman[]; // pinjaman milik pengguna untuk jenis ini (aturan maks. berjalan & top up)
 }
 
 const SYARAT = [
@@ -32,7 +33,7 @@ const SYARAT = [
     "Melalui checking terlebih dahulu agar sesuai dengan kemampuan bayar",
 ];
 
-export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataPayroll, dataTerakhir }: PinjamanClientProps) {
+export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataPayroll, dataTerakhir, pinjamanSaya }: PinjamanClientProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const info = INFO_JENIS[jenis];
@@ -52,10 +53,27 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     // kanvas tanda tangan dikosongkan dengan key baru (setelah kirim / mulai & batal edit)
     const [kunciTtd, setKunciTtd] = useState(0);
     const [sedangEdit, setSedangEdit] = useState<Pinjaman | null>(null);
+    const [idTopup, setIdTopup] = useState(0);
+
+    // maks. 2 pinjaman berjalan per jenis; kalau sudah penuh wajib top up pinjaman yang angsurannya ≥ 50%
+    const { berjalan, bisaTopup } = useMemo(() => {
+        const lain = pinjamanSaya.filter((p) => p.idPinjaman !== sedangEdit?.idPinjaman);
+        const berjalan = lain.filter(pinjamanBerjalan);
+        const bisaTopup = lain
+            .filter((p) => p.status === "disetujui")
+            .map((p) => ({ p, progres: progresPinjaman(p) }))
+            .filter(({ p, progres }) => !progres.lunas && progres.terbayar * 2 >= p.lamaAngsuran
+                && !lain.some((x) => x.status === "menunggu" && x.idTopup === p.idPinjaman));
+        return { berjalan, bisaTopup };
+    }, [pinjamanSaya, sedangEdit]);
+    const wajibTopup = berjalan.length >= MAKS_PINJAMAN_BERJALAN;
+    const tidakBisaAjukan = wajibTopup && bisaTopup.length === 0;
+    const topupDipilih = wajibTopup ? bisaTopup.find((t) => t.p.idPinjaman === idTopup) ?? null : null;
 
     const kosongkanIsian = () => {
         setJumlah(0);
         setLamaAngsuran(0);
+        setIdTopup(0);
         setKeterangan("");
         setSetuju(false);
         setTtdPengaju("");
@@ -67,6 +85,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         setSedangEdit(p);
         setJumlah(p.jumlah);
         setLamaAngsuran(p.lamaAngsuran);
+        setIdTopup(p.idTopup ?? 0);
         setKeterangan(p.keterangan ?? "");
         if (!dataPayroll.statusKaryawan) setStatusKaryawan(p.statusKaryawan);
         if (!dataPayroll.divisi) setDivisi(p.divisi);
@@ -95,6 +114,18 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             showToast("Centang persetujuan ketentuan terlebih dahulu.", "error");
             return;
         }
+        if (tidakBisaAjukan) {
+            showToast(`Sudah ada ${berjalan.length} ${info.nama} berjalan dan belum ada yang angsurannya mencapai 50%.`, "error");
+            return;
+        }
+        if (wajibTopup && !topupDipilih) {
+            showToast("Pilih pinjaman lama yang akan di-top up.", "error");
+            return;
+        }
+        if (topupDipilih && jumlah <= topupDipilih.progres.sisaPokok) {
+            showToast(`Jumlah pinjaman harus lebih besar dari sisa pokok ${topupDipilih.p.noPinjaman} (${formatRupiah(topupDipilih.progres.sisaPokok)}).`, "error");
+            return;
+        }
         if (!ttdPengaju) {
             showToast("Tanda tangan pemohon wajib diisi.", "error");
             return;
@@ -103,7 +134,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         const sim = hitungSimulasi(jenis, jumlah, lamaAngsuran);
         const ok = await konfirmasi({
             judul: sedangEdit ? `Simpan Perubahan ${sedangEdit.noPinjaman}` : `Ajukan ${info.nama}`,
-            pesan: `Pinjaman ${formatRupiah(jumlah)} selama ${lamaAngsuran} bulan, angsuran ${formatRupiah(sim.angsuranPerBulan)} per bulan (total bayar ${formatRupiah(sim.totalBayar)}).`,
+            pesan: `Pinjaman ${formatRupiah(jumlah)} selama ${lamaAngsuran} bulan, angsuran ${formatRupiah(sim.angsuranPerBulan)} per bulan (total bayar ${formatRupiah(sim.totalBayar)}).${topupDipilih ? ` Top up ${topupDipilih.p.noPinjaman}: sisa pokok ${formatRupiah(topupDipilih.progres.sisaPokok)} dipotong, dana diterima ${formatRupiah(jumlah - topupDipilih.progres.sisaPokok)}.` : ""}`,
             teksYa: sedangEdit ? "Simpan" : "Ajukan",
             teksBatal: "Periksa lagi",
         });
@@ -112,7 +143,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         mengirimRef.current = true;
         setMengirim(true);
         try {
-            const payload = { jenis, statusKaryawan, divisi, tahunMasuk, jumlah, lamaAngsuran, keterangan, ttdPengaju };
+            const payload = { jenis, statusKaryawan, divisi, tahunMasuk, jumlah, lamaAngsuran, keterangan, ttdPengaju, idTopup: topupDipilih?.p.idPinjaman ?? null };
             const result = sedangEdit ? await editPinjaman(sedangEdit.idPinjaman, payload) : await ajukanPinjaman(payload);
             if (result.error) {
                 showToast(result.error, "error");
@@ -244,6 +275,46 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
 
                     <div className="flex flex-col gap-3">
                         <p className={judulSeksi}>Dengan ini mengajukan pinjaman dana sbb</p>
+                        {berjalan.length > 0 && (
+                            <div className={cn(
+                                "flex items-start gap-2.5 rounded-xl border p-3 text-sm",
+                                tidakBisaAjukan ? "border-error/30 bg-error/5" : "border-primary/30 bg-primary/5"
+                            )}>
+                                {tidakBisaAjukan
+                                    ? <CircleAlert size={18} className="mt-0.5 shrink-0 text-error" />
+                                    : <Layers size={18} className="mt-0.5 shrink-0 text-primary" />}
+                                <div className="min-w-0">
+                                    <p className="font-semibold">
+                                        {info.nama} berjalan: {berjalan.length} dari {MAKS_PINJAMAN_BERJALAN}
+                                    </p>
+                                    <p className="text-xs text-base-content/70">
+                                        {tidakBisaAjukan
+                                            ? "Belum bisa mengajukan lagi. Pengajuan baru harus top up pinjaman lama yang angsurannya sudah minimal 50%."
+                                            : wajibTopup
+                                                ? "Sudah mencapai batas. Pengajuan baru harus top up salah satu pinjaman lama: sisa pokoknya dipotong dari dana yang diterima."
+                                                : `Masih bisa mengajukan ${MAKS_PINJAMAN_BERJALAN - berjalan.length} pinjaman lagi.`}
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+                        {wajibTopup && bisaTopup.length > 0 && (
+                            <div>
+                                <label className={labelClass}>Top Up Pinjaman</label>
+                                <select
+                                    className="select h-11 w-full rounded-xl"
+                                    value={topupDipilih ? idTopup : ""}
+                                    onChange={(e) => setIdTopup(Number(e.target.value))}
+                                    required
+                                >
+                                    <option value="" disabled>Pilih pinjaman lama</option>
+                                    {bisaTopup.map(({ p, progres }) => (
+                                        <option key={p.idPinjaman} value={p.idPinjaman}>
+                                            {p.noPinjaman} · terbayar {progres.terbayar}/{p.lamaAngsuran} · sisa pokok {formatRupiah(progres.sisaPokok)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                                 <label className={labelClass}>Sebesar</label>
@@ -317,7 +388,14 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                     </div>
 
                     {adaSimulasi ? (
-                        <TabelSimulasi jenis={jenis} jumlah={jumlah} lamaAngsuran={lamaAngsuran} />
+                        <TabelSimulasi
+                            jenis={jenis}
+                            jumlah={jumlah}
+                            lamaAngsuran={lamaAngsuran}
+                            tanggalAcuan={new Date()}
+                            perkiraan
+                            potongan={topupDipilih ? { noPinjaman: topupDipilih.p.noPinjaman, sisaPokok: topupDipilih.progres.sisaPokok } : null}
+                        />
                     ) : (
                         <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-base-300 py-12 text-center text-sm text-base-content/50">
                             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-base-200">
@@ -337,7 +415,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         variant="primary"
                         className="h-11 w-full gap-2 rounded-xl"
                         isLoading={mengirim}
-                        disabled={mengirim || !adaSimulasi}
+                        disabled={mengirim || !adaSimulasi || tidakBisaAjukan}
                     >
                         {sedangEdit
                             ? <><Save size={16} /> Simpan Perubahan</>
