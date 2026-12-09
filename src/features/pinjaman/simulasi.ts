@@ -7,36 +7,36 @@ export const MAKS_LAMA_ANGSURAN = 12;
 
 // Aturan per jenis — sama dengan JENIS_PINJAMAN di backend, kalau mengubah ubah keduanya.
 // maksBerjalan: menunggu + disetujui belum lunas; topup: saat penuh boleh top up pinjaman ≥ 50%;
-// sederhana: formulir hanya jumlah, keterangan (+ lama) tanpa syarat & tanda tangan; mingguan: kasbon 1x per minggu.
+// sederhana: formulir hanya jumlah, keterangan (+ lama) tanpa data karyawan & syarat; ttdPemohon: tanda tangan pemohon wajib; mingguan: kasbon 1x per minggu.
 export type InfoJenis = {
     nama: string; path: string; keteranganBunga: string;
     maksJumlah: number; maksLama: number; maksBerjalan: number;
-    topup: boolean; sederhana: boolean; mingguan: boolean; tanpaBagiHasil: boolean;
+    topup: boolean; sederhana: boolean; ttdPemohon: boolean; mingguan: boolean; tanpaBagiHasil: boolean;
 };
 export const INFO_JENIS: Record<JenisPinjaman, InfoJenis> = {
     simpan_pinjam: {
         nama: "Simpan Pinjam",
         path: "/simpanPinjam",
         keteranganBunga: "Bagi hasil flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan). Maksimal Rp 10.000.000.",
-        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, mingguan: false, tanpaBagiHasil: false,
+        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, ttdPemohon: true, mingguan: false, tanpaBagiHasil: false,
     },
     kredit_barang: {
         nama: "Kredit Barang",
         path: "/kreditBarang",
         keteranganBunga: "Bagi hasil flat 2,25% per bulan. Maksimal Rp 10.000.000.",
-        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, mingguan: false, tanpaBagiHasil: false,
+        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, ttdPemohon: true, mingguan: false, tanpaBagiHasil: false,
     },
     kasbon: {
         nama: "Kasbon Mingguan",
         path: "/kasbon",
         keteranganBunga: "Tanpa bagi hasil. Maksimal Rp 200.000, sekali per minggu, diajukan Senin – Kamis.",
-        maksJumlah: 200_000, maksLama: 1, maksBerjalan: Infinity, topup: false, sederhana: true, mingguan: true, tanpaBagiHasil: true,
+        maksJumlah: 200_000, maksLama: 1, maksBerjalan: Infinity, topup: false, sederhana: true, ttdPemohon: false, mingguan: true, tanpaBagiHasil: true,
     },
     sukarela: {
         nama: "Sukarela",
         path: "/sukarela",
         keteranganBunga: "Tanpa bagi hasil. Maksimal Rp 3.000.000, angsuran 1–5 bulan, 1 pinjaman sampai lunas.",
-        maksJumlah: 3_000_000, maksLama: 5, maksBerjalan: 1, topup: false, sederhana: true, mingguan: false, tanpaBagiHasil: true,
+        maksJumlah: 3_000_000, maksLama: 5, maksBerjalan: 1, topup: false, sederhana: true, ttdPemohon: true, mingguan: false, tanpaBagiHasil: true,
     },
 };
 

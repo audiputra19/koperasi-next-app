@@ -152,7 +152,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             showToast(`Jumlah pinjaman harus lebih besar dari sisa pokok ${topupDipilih.p.noPinjaman} (${formatRupiah(topupDipilih.progres.sisaPokok)}).`, "error");
             return;
         }
-        if (!ttdPengaju && !info.sederhana) {
+        if (!ttdPengaju && info.ttdPemohon) {
             showToast("Tanda tangan pemohon wajib diisi.", "error");
             return;
         }
@@ -448,7 +448,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         </div>
                     )}
 
-                    {adaSimulasi && !info.sederhana && (
+                    {adaSimulasi && info.ttdPemohon && (
                         <TandaTangan key={kunciTtd} label="Tanda Tangan Pemohon" onChange={setTtdPengaju} disabled={mengirim} />
                     )}
 

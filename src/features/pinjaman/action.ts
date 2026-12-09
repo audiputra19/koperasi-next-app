@@ -49,7 +49,7 @@ function cekPayload(payload: PinjamanPayload): string | null {
     if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > info.maksLama) {
         return `Lama angsuran 1 - ${info.maksLama} bulan.`;
     }
-    if (!payload.ttdPengaju && !info.sederhana) return "Tanda tangan pemohon wajib diisi.";
+    if (!payload.ttdPengaju && info.ttdPemohon) return "Tanda tangan pemohon wajib diisi.";
     return null;
 }
 
