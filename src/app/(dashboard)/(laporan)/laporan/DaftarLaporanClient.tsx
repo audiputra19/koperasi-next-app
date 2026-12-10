@@ -30,11 +30,16 @@ interface KartuLaporan {
 
 const formatTgl = (tgl: string) => tgl ? moment(tgl).format("DD MMM YYYY") : "-";
 
+const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const formatBulan = (tgl: string) => tgl ? `${NAMA_BULAN[moment(tgl).month()]} ${moment(tgl).year()}` : "-";
+
 export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLaporanClientProps) {
     const router = useRouter();
     const { showToast } = useToast();
     // const [exportingRugiLaba, setExportingRugiLaba] = useState(false);
     const [exportingRekap, setExportingRekap] = useState(false);
+    // cara memilih periode: rentang tanggal bebas, atau 1 bulan penuh (tgl 1 s/d akhir bulan)
+    const [modeFilter, setModeFilter] = useState<"periode" | "bulan">("periode");
     const { 
         startDate, 
         endDate, 
@@ -133,6 +138,19 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
         { label: "Bulan Lalu", awal: hariIni.clone().subtract(1, "month").startOf("month").format("YYYY-MM-DD"), akhir: hariIni.clone().subtract(1, "month").endOf("month").format("YYYY-MM-DD") },
     ];
 
+    const pilihBulan = (bulan: string) => {
+        if (!bulan) return;
+        const awal = moment(`${bulan}-01`, "YYYY-MM-DD");
+        setStartDate(awal.format("YYYY-MM-DD"));
+        setEndDate(awal.clone().endOf("month").format("YYYY-MM-DD"));
+    };
+
+    const gantiMode = (mode: "periode" | "bulan") => {
+        setModeFilter(mode);
+        // per bulan: langsung 1 bulan penuh dari bulan periode awal
+        if (mode === "bulan") pilihBulan((startDate || hariIni.format("YYYY-MM-DD")).slice(0, 7));
+    };
+
     const daftarLaporan: KartuLaporan[] = [
         {
             path: "/laporanPenjualanDetail",
@@ -166,7 +184,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
         {
             path: "/laporanPinjaman",
             judul: "Laporan Pinjaman",
-            keterangan: "Semua jenis pinjaman: jumlah, angsuran, terbayar & sisa pokok.",
+            keterangan: "Pinjaman disetujui semua jenis: angsuran, terbayar & sisa pokok.",
             icon: HandCoins,
             tampil: true,
         },
@@ -195,16 +213,17 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                         </span>
                         <p className="font-semibold">Filter Laporan</p>
                     </div>
-                    <div className="flex flex-wrap gap-1.5">
-                        {pilihanPeriode.map((p) => {
+                    <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                        {modeFilter === "periode" && pilihanPeriode.map((p, i) => {
                             const aktif = startDate === p.awal && endDate === p.akhir;
                             return (
                                 <button
                                     key={p.label}
+                                    style={{ animationDelay: `${i * 30}ms` }}
                                     type="button"
                                     onClick={() => { setStartDate(p.awal); setEndDate(p.akhir); }}
                                     className={cn(
-                                        "whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                                        "muncul-halus whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
                                         aktif
                                             ? "border-transparent bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-sm shadow-primary/25"
                                             : "border-base-300 text-base-content/60 hover:border-primary/40 hover:text-primary"
@@ -214,10 +233,50 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                                 </button>
                             );
                         })}
+                        {/* toggle paling kanan (HP: paling depan) agar tidak melompat saat chip tanggal hilang/muncul */}
+                        {/* pil biru meluncur di belakang tombol (hanya transform, ringan) */}
+                        <div className="relative order-first grid grid-cols-2 rounded-full border border-base-300 p-0.5 sm:order-none">
+                            <span
+                                aria-hidden
+                                className={cn(
+                                    "absolute inset-y-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-linear-to-r from-primary to-blue-400 shadow-sm shadow-primary/25 transition-transform duration-300 ease-out",
+                                    modeFilter === "bulan" && "translate-x-full"
+                                )}
+                            />
+                            {([["periode", "Periode"], ["bulan", "Per Bulan"]] as const).map(([mode, label]) => (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    onClick={() => gantiMode(mode)}
+                                    className={cn(
+                                        "relative whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300",
+                                        modeFilter === mode
+                                            ? "text-primary-content"
+                                            : "text-base-content/60 hover:text-primary"
+                                    )}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", semuaPelanggan && "lg:grid-cols-[1fr_1fr_1.4fr]")}>
+                {/* key: isian dibuat ulang saat ganti mode sehingga muncul dengan fade halus */}
+                <div key={modeFilter} className={cn("muncul-halus grid grid-cols-1 gap-3 sm:grid-cols-2", semuaPelanggan && modeFilter === "periode" && "lg:grid-cols-[1fr_1fr_1.4fr]")}>
+                    {modeFilter === "bulan" ? (
+                        <div className="flex min-w-0 flex-col gap-1.5">
+                            <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
+                                Bulan
+                            </label>
+                            <input
+                                type="month"
+                                className="input h-11 w-full border border-base-300 focus:input-primary"
+                                value={(startDate || "").slice(0, 7)}
+                                onChange={(e) => pilihBulan(e.target.value)}
+                            />
+                        </div>
+                    ) : (<>
                     <div className="flex min-w-0 flex-col gap-1.5">
                         <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
                             Periode Awal
@@ -237,11 +296,12 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                             type="date" 
                             className="input h-11 w-full border border-base-300 focus:input-primary" 
                             value={endDate || ""} 
-                            onChange={(e) => setEndDate(e.target.value)} 
+                            onChange={(e) => setEndDate(e.target.value)}
                         />
                     </div>
+                    </>)}
                     {semuaPelanggan && (
-                        <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-1">
+                        <div className={cn("flex min-w-0 flex-col gap-1.5", modeFilter === "periode" && "sm:col-span-2 lg:col-span-1")}>
                             <label className="text-xs font-semibold uppercase tracking-wider text-base-content/50">
                                 Filter Pelanggan
                             </label>
@@ -265,8 +325,10 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                 </div>
 
                 <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-base-200/60 px-3 py-2 text-xs text-base-content/60">
-                    <span className="whitespace-nowrap">Periode:</span>
-                    <span className="whitespace-nowrap font-semibold text-base-content">{formatTgl(startDate)} – {formatTgl(endDate)}</span>
+                    <span className="whitespace-nowrap">{modeFilter === "bulan" ? "Bulan:" : "Periode:"}</span>
+                    <span className="whitespace-nowrap font-semibold text-base-content">
+                        {modeFilter === "bulan" ? formatBulan(startDate) : `${formatTgl(startDate)} – ${formatTgl(endDate)}`}
+                    </span>
                     {listPelanggan?.namaPelanggan && (
                         <>
                             <span className="text-base-content/30">•</span>

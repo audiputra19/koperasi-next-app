@@ -19,9 +19,6 @@ interface Props {
 
 const angka = (n: number) => Math.round(n).toLocaleString("id-ID");
 
-// disetujui / lunas = pinjaman yang benar-benar dicairkan (masuk total)
-const dicairkan = (p: Pinjaman) => p.status === "disetujui" || p.status === "lunas";
-
 const URUTAN_JENIS: JenisPinjaman[] = ["simpan_pinjam", "kredit_barang", "kasbon", "sukarela"];
 
 export default function LaporanPinjamanClient({
@@ -35,6 +32,10 @@ export default function LaporanPinjamanClient({
 
     const date1 = moment(startDate).tz("Asia/Jakarta").format("DD/MM/YYYY");
     const date2 = moment(endDate).tz("Asia/Jakarta").format("DD/MM/YYYY");
+    // filter per bulan (tgl 1 s/d akhir bulan yang sama) → kop menulis nama bulan
+    const awalBulan = moment(startDate, "YYYY-MM-DD");
+    const satuBulan = awalBulan.date() === 1 && endDate === awalBulan.clone().endOf("month").format("YYYY-MM-DD");
+    const NAMA_BULAN = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
 
     useEffect(() => {
         const fileName = `laporan_pinjaman_${moment(date1, "DD/MM/YYYY").format("YYYYMMDD")}_${moment(date2, "DD/MM/YYYY").format("YYYYMMDD")}`;
@@ -67,23 +68,19 @@ export default function LaporanPinjamanClient({
     // terbayar & sisa pokok dihitung per hari ini (aturan sama dengan halaman pinjaman)
     const baris = dataLaporan.map((p) => ({ p, progres: progresPinjaman(p), status: statusTampil(p) }));
 
+    // data dari page sudah hanya yang disetujui / lunas
     const total = baris.reduce((acc, { p, progres }) => {
-        if (!dicairkan(p)) return acc;
         acc.jumlah += p.jumlah;
         acc.bagiHasil += p.totalBunga;
-        acc.totalBayar += p.totalBayar;
         acc.sisaPokok += progres.sisaPokok;
         return acc;
-    }, { jumlah: 0, bagiHasil: 0, totalBayar: 0, sisaPokok: 0 });
+    }, { jumlah: 0, bagiHasil: 0, sisaPokok: 0 });
 
     const rekapJenis = URUTAN_JENIS.map((jenis) => {
-        const milikJenis = baris.filter(({ p }) => p.jenis === jenis);
-        const cair = milikJenis.filter(({ p }) => dicairkan(p));
+        const cair = baris.filter(({ p }) => p.jenis === jenis);
         return {
             jenis,
-            pengajuan: milikJenis.length,
-            disetujui: cair.length,
-            menunggu: milikJenis.filter(({ p }) => p.status === "menunggu").length,
+            berjalan: cair.filter(({ progres }) => !progres.lunas).length,
             jumlah: cair.reduce((s, { p }) => s + p.jumlah, 0),
             bagiHasil: cair.reduce((s, { p }) => s + p.totalBunga, 0),
             sisaPokok: cair.reduce((s, { progres }) => s + progres.sisaPokok, 0),
@@ -117,7 +114,7 @@ export default function LaporanPinjamanClient({
                             priority
                         />
                         <div className="w-[250px]">
-                            <p className="font-bold">LAPORAN PINJAMAN</p>
+                            <p className="font-bold whitespace-nowrap">LAPORAN PINJAMAN DISETUJUI</p>
                             {/* identitas koperasi dari menu Pengaturan */}
                             <p className="text-sm font-semibold">{pengaturan.namaKoperasi}</p>
                             {pengaturan.alamat && <p className="text-xs">{pengaturan.alamat}</p>}
@@ -126,7 +123,9 @@ export default function LaporanPinjamanClient({
                         </div>
                     </div>
                     <div className="text-right">
-                        <p className="text-xs whitespace-nowrap">PERIODE: {date1} - {date2}</p>
+                        <p className="text-xs whitespace-nowrap">
+                            {satuBulan ? `BULAN: ${NAMA_BULAN[awalBulan.month()]} ${awalBulan.year()}` : `PERIODE: ${date1} - ${date2}`}
+                        </p>
                         <p className="text-[10px] whitespace-nowrap">Terbayar & sisa per {moment().tz("Asia/Jakarta").format("DD/MM/YYYY")}</p>
                     </div>
                 </div>
@@ -163,11 +162,10 @@ export default function LaporanPinjamanClient({
                             </tr>
                             {baris.length === 0 && (
                                 <tr>
-                                    <td colSpan={12} className="py-4 text-center text-xs">Tidak ada pinjaman pada periode ini.</td>
+                                    <td colSpan={12} className="py-4 text-center text-xs">Tidak ada pinjaman disetujui pada periode ini.</td>
                                 </tr>
                             )}
                             {baris.map(({ p, progres, status }) => {
-                                const cair = dicairkan(p);
                                 return (
                                     <tr
                                         className="text-xs text-black print:break-inside-avoid"
@@ -182,8 +180,8 @@ export default function LaporanPinjamanClient({
                                         <td className="text-center px-1 py-1 whitespace-nowrap">{p.lamaAngsuran} bln</td>
                                         <td className="text-right px-1 py-1">{angka(p.angsuranPerBulan)}</td>
                                         <td className="text-right px-1 py-1">{angka(p.totalBunga)}</td>
-                                        <td className="text-center px-1 py-1 whitespace-nowrap">{cair ? `${progres.terbayar}/${p.lamaAngsuran}` : "-"}</td>
-                                        <td className="text-right px-1 py-1">{cair ? angka(progres.sisaPokok) : "-"}</td>
+                                        <td className="text-center px-1 py-1 whitespace-nowrap">{progres.terbayar}/{p.lamaAngsuran}</td>
+                                        <td className="text-right px-1 py-1">{angka(progres.sisaPokok)}</td>
                                         <td className="text-center px-1 py-1 whitespace-nowrap">{status.label}</td>
                                     </tr>
                                 );
@@ -191,7 +189,7 @@ export default function LaporanPinjamanClient({
                         </tbody>
                         <tfoot>
                             <tr className="text-xs">
-                                <th colSpan={5} className="text-right">Total Disetujui</th>
+                                <th colSpan={5} className="text-right">Total</th>
                                 <th className="text-right px-1 py-1">{angka(total.jumlah)}</th>
                                 <th></th>
                                 <th></th>
@@ -209,9 +207,7 @@ export default function LaporanPinjamanClient({
                         <thead className="border-y">
                             <tr className="text-xs text-black">
                                 <th className="px-1 py-1 text-start">Jenis</th>
-                                <th className="px-1 py-1 text-center">Pengajuan</th>
-                                <th className="px-1 py-1 text-center">Menunggu</th>
-                                <th className="px-1 py-1 text-center">Disetujui</th>
+                                <th className="px-1 py-1 text-center">Berjalan</th>
                                 <th className="px-1 py-1 text-right">Total Pinjaman</th>
                                 <th className="px-1 py-1 text-right">Bagi Hasil</th>
                                 <th className="px-1 py-1 text-right">Sisa Pokok</th>
@@ -221,9 +217,7 @@ export default function LaporanPinjamanClient({
                             {rekapJenis.map((r) => (
                                 <tr key={r.jenis} className="text-xs text-black">
                                     <td className="px-1 py-1">{INFO_JENIS[r.jenis].nama}</td>
-                                    <td className="px-1 py-1 text-center">{r.pengajuan}</td>
-                                    <td className="px-1 py-1 text-center">{r.menunggu}</td>
-                                    <td className="px-1 py-1 text-center">{r.disetujui}</td>
+                                    <td className="px-1 py-1 text-center">{r.berjalan}</td>
                                     <td className="px-1 py-1 text-right">{angka(r.jumlah)}</td>
                                     <td className="px-1 py-1 text-right">{angka(r.bagiHasil)}</td>
                                     <td className="px-1 py-1 text-right">{angka(r.sisaPokok)}</td>
@@ -233,9 +227,7 @@ export default function LaporanPinjamanClient({
                         <tfoot className="border-t">
                             <tr className="text-xs">
                                 <th className="px-1 py-1 text-start">Total</th>
-                                <th className="px-1 py-1 text-center">{baris.length}</th>
-                                <th className="px-1 py-1 text-center">{rekapJenis.reduce((s, r) => s + r.menunggu, 0)}</th>
-                                <th className="px-1 py-1 text-center">{rekapJenis.reduce((s, r) => s + r.disetujui, 0)}</th>
+                                <th className="px-1 py-1 text-center">{rekapJenis.reduce((s, r) => s + r.berjalan, 0)}</th>
                                 <th className="px-1 py-1 text-right">{angka(total.jumlah)}</th>
                                 <th className="px-1 py-1 text-right">{angka(total.bagiHasil)}</th>
                                 <th className="px-1 py-1 text-right">{angka(total.sisaPokok)}</th>

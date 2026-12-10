@@ -9,7 +9,7 @@ interface PageProps {
     searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
 
-// laporan semua jenis pinjaman (Simpan Pinjam, Kredit Barang, Kasbon, Sukarela) digabung, per tanggal pengajuan
+// laporan pinjaman yang sudah disetujui (termasuk yang sudah lunas), semua jenis digabung, per tanggal pengajuan
 export default async function LaporanPinjaman({ searchParams }: PageProps) {
     // identitas koperasi untuk kop laporan (diambil bersamaan dengan data laporan)
     const pengaturanPromise = PengaturanService.getPengaturan();
@@ -33,6 +33,7 @@ export default async function LaporanPinjaman({ searchParams }: PageProps) {
     const daftar = await PinjamanService.getDaftarPinjaman(kdPelanggan ? { kdPelanggan } : {}).catch(() => []);
     const dataLaporan = daftar
         .filter((p) => {
+            if (p.status !== "disetujui" && p.status !== "lunas") return false;
             const tgl = moment(p.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD");
             return tgl >= startDate && tgl <= endDate;
         })
