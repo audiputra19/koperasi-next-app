@@ -4,7 +4,7 @@ import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { formatPersen, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
-import { ClipboardCheck, Eye } from "lucide-react";
+import { ClipboardCheck, Eye, RotateCcw } from "lucide-react";
 import moment from "moment-timezone";
 import { useMemo, useState } from "react";
 
@@ -180,48 +180,55 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
             filenameExport={`Daftar_${namaFile.replace(/\s+/g, "_")}`}
             stickyHalaman
             toolbarExtra={
-                <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
-                <span className="max-sm:w-full">Periode</span>
-                <input
-                    type="date"
-                    className="input input-sm bg-base-200 border-0 sm:flex-1 md:min-w-[130px]"
-                    value={periode.dari}
-                    max={periode.sampai || undefined}
-                    onChange={(e) => onPeriode({ ...periode, dari: e.target.value })}
-                    aria-label="Periode dari"
-                />
-                <span>s/d</span>
-                <input
-                    type="date"
-                    className="input input-sm bg-base-200 border-0 sm:flex-1 md:min-w-[130px]"
-                    value={periode.sampai}
-                    min={periode.dari || undefined}
-                    onChange={(e) => onPeriode({ ...periode, sampai: e.target.value })}
-                    aria-label="Periode sampai"
-                />
-                <select
-                    className="select select-sm bg-base-200 border-0 max-sm:w-full"
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                    aria-label="Filter status"
-                >
-                    <option value="">Semua status</option>
-                    <option value="menunggu">Menunggu</option>
-                    <option value="disetujui">Disetujui</option>
-                    <option value="ditolak">Ditolak</option>
-                    <option value="batal">Dibatalkan</option>
-                    <option value="lunas">Lunas</option>
-                </select>
-                <button
-                    type="button"
-                    className="btn btn-sm btn-ghost max-sm:w-full"
-                    onClick={() => {
-                        onPeriode({ dari: "", sampai: "" });
-                        setStatus("");
-                    }}
-                >
-                    Reset
-                </button>
+                // lg (sebaris dengan search, ruang sempit): 2 baris sama lebar; xl: 1 baris; HP/tablet: baris sendiri
+                <div className="flex flex-wrap items-center gap-2 max-lg:w-full lg:w-[300px] lg:justify-end xl:w-auto xl:flex-nowrap">
+                    <div className="flex h-8 min-w-0 items-center gap-1.5 rounded-lg bg-base-200 px-2.5 text-xs max-sm:w-full sm:flex-1 lg:basis-full xl:basis-auto xl:flex-none">
+                        <input
+                            type="date"
+                            className="min-w-[104px] flex-1 bg-transparent outline-none xl:w-[112px] xl:flex-none"
+                            value={periode.dari}
+                            max={periode.sampai || undefined}
+                            onChange={(e) => onPeriode({ ...periode, dari: e.target.value })}
+                            aria-label="Periode dari"
+                            title="Tanggal pengajuan dari"
+                        />
+                        <span className="shrink-0 text-base-content/40">–</span>
+                        <input
+                            type="date"
+                            className="min-w-[104px] flex-1 bg-transparent outline-none xl:w-[112px] xl:flex-none"
+                            value={periode.sampai}
+                            min={periode.dari || undefined}
+                            onChange={(e) => onPeriode({ ...periode, sampai: e.target.value })}
+                            aria-label="Periode sampai"
+                            title="Tanggal pengajuan sampai"
+                        />
+                    </div>
+                    <select
+                        className="select select-sm h-8 min-w-0 flex-1 border-0 bg-base-200 text-xs sm:w-[150px] sm:flex-none lg:w-auto lg:flex-1 xl:w-[140px] xl:flex-none"
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
+                        aria-label="Filter status"
+                    >
+                        <option value="">Semua status</option>
+                        <option value="menunggu">Menunggu</option>
+                        <option value="disetujui">Disetujui</option>
+                        <option value="ditolak">Ditolak</option>
+                        <option value="batal">Dibatalkan</option>
+                        <option value="lunas">Lunas</option>
+                    </select>
+                    <button
+                        type="button"
+                        className="btn btn-sm btn-ghost btn-square h-8 shrink-0"
+                        disabled={!periode.dari && !periode.sampai && !status}
+                        onClick={() => {
+                            onPeriode({ dari: "", sampai: "" });
+                            setStatus("");
+                        }}
+                        aria-label="Reset filter"
+                        title="Reset filter"
+                    >
+                        <RotateCcw size={15} />
+                    </button>
                 </div>
             }
             excelMapping={(p, idx) => ({
