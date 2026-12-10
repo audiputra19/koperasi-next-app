@@ -6,7 +6,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { ajukanPinjaman, editPinjaman } from "@/src/features/pinjaman/action";
 import { INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
-import { Calculator, CalendarClock, CircleAlert, FileText, HeartHandshake, Layers, Wallet, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
+import { Calculator, CalendarClock, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { cn } from "@/src/lib/cn";
@@ -27,6 +27,7 @@ interface PinjamanClientProps {
     dataTerakhir: DataKaryawan;
     pinjamanSaya: Pinjaman[]; // pinjaman milik pengguna untuk jenis ini (aturan maks. berjalan & top up)
     role: string;
+    pesanTutup: string | null; // diisi = pengajuan jenis ini ditutup sementara (edit pengajuan menunggu tetap boleh)
 }
 
 const SYARAT = [
@@ -35,7 +36,7 @@ const SYARAT = [
     "Melalui checking terlebih dahulu agar sesuai dengan kemampuan bayar",
 ];
 
-export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataPayroll, dataTerakhir, pinjamanSaya, role }: PinjamanClientProps) {
+export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPinjaman, dataPayroll, dataTerakhir, pinjamanSaya, role, pesanTutup }: PinjamanClientProps) {
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     const info = INFO_JENIS[jenis];
@@ -80,7 +81,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const wajibTopup = penuh && info.topup;
     const hariTerakhir = hariKasbonTerakhir(role);
     const lewatHariKasbon = info.mingguan && !sedangEdit && moment().tz("Asia/Jakarta").isoWeekday() > hariTerakhir;
-    const alasanBlokir = penuh && !info.topup
+    const ditutup = !!pesanTutup && !sedangEdit;
+    const alasanBlokir = ditutup ? pesanTutup : penuh && !info.topup
         ? `Masih ada ${info.nama} yang berjalan (${berjalan[0].noPinjaman}). Pengajuan baru bisa setelah lunas.`
         : wajibTopup && bisaTopup.length === 0
             ? `Sudah ada ${berjalan.length} ${info.nama} berjalan dan belum ada yang angsurannya mencapai 50%.`
@@ -309,19 +311,23 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         {(alasanBlokir || (berjalan.length > 0 && info.topup)) && (
                             <div className={cn(
                                 "flex items-start gap-2.5 rounded-xl border p-3 text-sm",
-                                tidakBisaAjukan ? "border-error/30 bg-error/5" : "border-primary/30 bg-primary/5"
+                                tidakBisaAjukan && !ditutup ? "border-error/30 bg-error/5" : "border-primary/30 bg-primary/5"
                             )}>
-                                {tidakBisaAjukan
+                                {ditutup
+                                    ? <Lock size={18} className="mt-0.5 shrink-0 text-primary" />
+                                    : tidakBisaAjukan
                                     ? <CircleAlert size={18} className="mt-0.5 shrink-0 text-error" />
                                     : <Layers size={18} className="mt-0.5 shrink-0 text-primary" />}
                                 <div className="min-w-0">
                                     <p className="font-semibold">
-                                        {info.topup
+                                        {ditutup
+                                            ? "Pengajuan ditutup sementara"
+                                            : info.topup
                                             ? `${info.nama} berjalan: ${berjalan.length} dari ${info.maksBerjalan}`
                                             : "Belum bisa mengajukan"}
                                     </p>
                                     <p className="text-xs text-base-content/70">
-                                        {alasanBlokir && !info.topup
+                                        {alasanBlokir && (ditutup || !info.topup)
                                             ? alasanBlokir
                                             : tidakBisaAjukan
                                                 ? "Belum bisa mengajukan lagi. Pengajuan baru harus top up pinjaman lama yang angsurannya sudah minimal 50%."

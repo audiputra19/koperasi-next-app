@@ -3,9 +3,11 @@
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { simpanPengaturan } from "@/src/features/pengaturan/action";
+import { INFO_JENIS } from "@/src/features/pinjaman/simulasi";
+import { JenisPinjaman } from "@/src/types/pinjaman";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, Info, Lock, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
+import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, HandCoins, Info, Lock, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -16,8 +18,8 @@ interface AturanTransaksiProps {
 }
 
 type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup"
-    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan";
-const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan"];
+    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman";
+const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman"];
 
 const METODE = [
     { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
@@ -102,6 +104,12 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
     const metodeAktif = pisah(isi.metodeAktif);
     const metodePembelianAktif = pisah(isi.metodePembelianAktif);
     const daftarSatuan = pisah(isi.daftarSatuan);
+    const pinjamanTutup = pisah(isi.pinjamanTutup);
+    const JENIS_PINJAMAN = Object.keys(INFO_JENIS) as JenisPinjaman[];
+    const ubahPinjamanBuka = (j: JenisPinjaman, buka: boolean) => {
+        const baru = buka ? pinjamanTutup.filter((x) => x !== j) : [...pinjamanTutup, j];
+        ubah("pinjamanTutup", JENIS_PINJAMAN.filter((x) => baru.includes(x)).join(","));
+    };
     const [satuanBaru, setSatuanBaru] = useState("");
 
     const ubahMetodeAktif = (v: string) => {
@@ -217,6 +225,30 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                             </button>
                         </div>
                         <Catatan>Menghapus satuan tidak mengubah item yang sudah memakainya.</Catatan>
+                    </Kartu>
+
+                    <Kartu icon={<HandCoins size={18} />} judul="Pengajuan Pinjaman" ket="Tutup sementara pengajuan baru per jenis pinjaman.">
+                        <div className="divide-y divide-base-200 rounded-xl border border-base-300">
+                            {JENIS_PINJAMAN.map((j) => {
+                                const buka = !pinjamanTutup.includes(j);
+                                return (
+                                    <label key={j} className="flex cursor-pointer items-center justify-between gap-3 p-3">
+                                        <span className="min-w-0">
+                                            <span className="block text-sm font-semibold">{INFO_JENIS[j].nama}</span>
+                                            <span className="block text-xs text-base-content/60">{buka ? "Buka" : "Ditutup sementara"}</span>
+                                        </span>
+                                        <input type="checkbox" className="toggle toggle-primary" checked={buka} onChange={(e) => ubahPinjamanBuka(j, e.target.checked)} />
+                                    </label>
+                                );
+                            })}
+                        </div>
+                        {pinjamanTutup.length > 0 && (
+                            <div>
+                                <label className="mb-1.5 block text-sm font-medium text-base-content/80">Pesan untuk pemohon</label>
+                                <input maxLength={255} value={isi.pesanTutupPinjaman} onChange={(e) => ubah("pesanTutupPinjaman", e.target.value)} className="input h-11 w-full rounded-xl" placeholder="Pengajuan pinjaman sedang ditutup sementara." />
+                            </div>
+                        )}
+                        <Catatan>Pengajuan yang masih menunggu tetap bisa diedit, disetujui, atau ditolak. Pinjaman berjalan tidak terpengaruh.</Catatan>
                     </Kartu>
                 </div>
 
