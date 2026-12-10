@@ -3,11 +3,12 @@
 import Modal from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { ajukanPinjaman, editPinjaman } from "@/src/features/pinjaman/action";
+import { ajukanPinjaman, editPinjaman, setujuiKasbonMassal } from "@/src/features/pinjaman/action";
 import { INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
-import { Calculator, CalendarClock, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
+import { Calculator, CalendarCheck, CalendarClock, CheckCircle2, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Printer, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import moment from "moment-timezone";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/src/lib/cn";
 import { useMemo, useRef, useState } from "react";
@@ -59,6 +60,65 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const [kunciTtd, setKunciTtd] = useState(0);
     const [sedangEdit, setSedangEdit] = useState<Pinjaman | null>(null);
     const [idTopup, setIdTopup] = useState(0);
+    // kasbon (Admin): pilih banyak pengajuan → setujui sekaligus dengan satu tanggal acc, cetak daftar per tanggal acc
+    const accMassal = info.mingguan && isPetugas;
+    const [terpilih, setTerpilih] = useState<Set<number>>(() => new Set());
+    const [tanggalAccMassal, setTanggalAccMassal] = useState(() => moment().tz("Asia/Jakarta").format("YYYY-MM-DD"));
+    const [menyetujui, setMenyetujui] = useState(false);
+    const menyetujuiRef = useRef(false);
+    const idMenunggu = useMemo(
+        () => (accMassal ? daftarPinjaman.filter((p) => p.status === "menunggu").map((p) => p.idPinjaman) : []),
+        [accMassal, daftarPinjaman]
+    );
+    // yang sudah tidak menunggu (diproses / dihapus) tidak ikut terpilih
+    const pilihanAktif = idMenunggu.filter((id) => terpilih.has(id));
+    const semuaTerpilih = idMenunggu.length > 0 && pilihanAktif.length === idMenunggu.length;
+    const togglePilih = (id: number) => setTerpilih((lama) => {
+        const baru = new Set(lama);
+        if (baru.has(id)) baru.delete(id); else baru.add(id);
+        return baru;
+    });
+    const jumlahKasbonAcc = daftarPinjaman.filter((p) =>
+        (p.status === "disetujui" || p.status === "lunas") && p.tanggalProses
+        && moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") === tanggalAccMassal
+    ).length;
+
+    const setujuiTerpilih = async () => {
+        if (menyetujuiRef.current) return;
+        if (!tanggalAccMassal) {
+            showToast("Pilih tanggal acc terlebih dahulu.", "error");
+            return;
+        }
+        if (pilihanAktif.length === 0) {
+            showToast("Centang pengajuan kasbon yang akan disetujui.", "error");
+            return;
+        }
+        const total = daftarPinjaman.filter((p) => pilihanAktif.includes(p.idPinjaman)).reduce((a, p) => a + p.jumlah, 0);
+        const ok = await konfirmasi({
+            judul: "Setujui Kasbon",
+            pesan: `${pilihanAktif.length} pengajuan kasbon (total ${formatRupiah(total)}) disetujui dengan tanggal acc ${moment(tanggalAccMassal).format("DD/MM/YYYY")}.`,
+            teksYa: "Setujui",
+            teksBatal: "Kembali",
+        });
+        if (!ok) return;
+
+        menyetujuiRef.current = true;
+        setMenyetujui(true);
+        try {
+            const result = await setujuiKasbonMassal(pilihanAktif, tanggalAccMassal);
+            if (result.success) showToast(result.error ? `${result.success} ${result.error}` : result.success, result.error ? "warning" : "success");
+            else showToast(result.error || "Gagal menyetujui pengajuan.", "error");
+            if (result.berhasil?.length) {
+                setTerpilih((lama) => new Set([...lama].filter((id) => !result.berhasil!.includes(id))));
+                router.refresh();
+            }
+        } catch {
+            showToast("Gagal terhubung ke server, cek lagi daftar pengajuan.", "error");
+        } finally {
+            menyetujuiRef.current = false;
+            setMenyetujui(false);
+        }
+    };
 
     // batas pinjaman berjalan per jenis (Simpan Pinjam/Kredit Barang 2, Sukarela 1); kalau penuh:
     // Simpan Pinjam/Kredit Barang wajib top up pinjaman yang angsurannya ≥ 50%, Sukarela tunggu lunas.
@@ -478,7 +538,71 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                     <span className="h-5 w-1 rounded-full bg-linear-to-b from-primary to-blue-400" />
                     {isPetugas ? `Daftar Pengajuan ${info.nama}` : "Pengajuan Saya"}
                 </h2>
-                <DaftarPinjamanTable dataAwal={daftarPinjaman} isPetugas={isPetugas} onPilih={setDipilih} namaFile={info.nama} />
+                {accMassal && (
+                    <div className="flex flex-col gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm lg:flex-row lg:items-end">
+                        <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                <CalendarCheck size={18} />
+                            </span>
+                            <div className="min-w-0">
+                                <h3 className="font-bold">Acc Kasbon</h3>
+                                <p className="text-xs text-base-content/60">Pilih tanggal acc, centang pengajuan di tabel, lalu setujui sekaligus.</p>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+                            <div className="min-w-0">
+                                <label className="mb-1.5 block text-sm font-medium text-base-content/80">Tanggal Acc</label>
+                                <input
+                                    type="date"
+                                    className="input h-11 w-full rounded-xl sm:w-[170px]"
+                                    value={tanggalAccMassal}
+                                    onChange={(e) => setTanggalAccMassal(e.target.value)}
+                                    disabled={menyetujui}
+                                />
+                            </div>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                className="h-11 gap-2 rounded-xl whitespace-nowrap"
+                                isLoading={menyetujui}
+                                disabled={menyetujui || pilihanAktif.length === 0 || !tanggalAccMassal}
+                                onClick={setujuiTerpilih}
+                            >
+                                <CheckCircle2 size={16} /> Setujui ({pilihanAktif.length})
+                            </Button>
+                            <Link
+                                href={`/cetakKasbon?tanggal=${tanggalAccMassal}`}
+                                aria-disabled={!tanggalAccMassal || jumlahKasbonAcc === 0}
+                                className={cn(
+                                    "btn h-11 gap-2 rounded-xl border-base-300 bg-transparent font-bold whitespace-nowrap shadow-none",
+                                    (!tanggalAccMassal || jumlahKasbonAcc === 0) && "pointer-events-none opacity-50"
+                                )}
+                            >
+                                <Printer size={16} /> Cetak Daftar ({jumlahKasbonAcc})
+                            </Link>
+                        </div>
+                    </div>
+                )}
+                {accMassal && idMenunggu.length > 0 && (
+                    <label className="flex cursor-pointer items-center gap-2 self-start rounded-xl px-1 text-sm font-medium">
+                        <input
+                            type="checkbox"
+                            className="checkbox checkbox-primary checkbox-sm"
+                            checked={semuaTerpilih}
+                            onChange={() => setTerpilih(semuaTerpilih ? new Set() : new Set(idMenunggu))}
+                            disabled={menyetujui}
+                        />
+                        Pilih semua yang menunggu ({idMenunggu.length})
+                    </label>
+                )}
+                <DaftarPinjamanTable
+                    dataAwal={daftarPinjaman}
+                    isPetugas={isPetugas}
+                    onPilih={setDipilih}
+                    namaFile={info.nama}
+                    terpilih={accMassal ? terpilih : undefined}
+                    onTogglePilih={accMassal ? togglePilih : undefined}
+                />
             </div>
 
             <Modal

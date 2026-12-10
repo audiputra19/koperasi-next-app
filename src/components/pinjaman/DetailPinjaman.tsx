@@ -35,6 +35,8 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
     const [ttdPenyetuju, setTtdPenyetuju] = useState("");
     const menunggu = p.status === "menunggu";
     const disetujui = p.status === "disetujui";
+    // kasbon: disetujui sekaligus dari kartu Acc Kasbon (tanpa tanda tangan), dicetak sebagai daftar per tanggal acc
+    const kasbon = !!INFO_JENIS[p.jenis]?.mingguan;
     const st = statusTampil(p);
     const progres = progresPinjaman(p);
     // tanggal acc: dipilih saat menyetujui, atau diubah Admin setelah disetujui
@@ -155,7 +157,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
             />
 
             {/* Admin: tanggal acc (saat menyetujui) / ubah tanggal acc pinjaman yang disetujui */}
-            {isPetugas && (menunggu || disetujui) && (
+            {isPetugas && ((menunggu && !kasbon) || disetujui) && (
                 <div>
                     <label className="mb-1.5 block text-sm font-medium text-base-content/80">Tanggal Acc</label>
                     <div className="flex flex-wrap items-center gap-2">
@@ -183,7 +185,14 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                 </div>
             )}
 
-            {menunggu && isPetugas && (
+            {menunggu && isPetugas && kasbon && (
+                <p className="flex items-start gap-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs text-base-content/70">
+                    <CalendarCheck size={16} className="mt-0.5 shrink-0 text-primary" />
+                    <span>Kasbon disetujui sekaligus: tutup popup ini, pilih tanggal acc di kartu <b>Acc Kasbon</b>, centang pengajuan, lalu Setujui.</span>
+                </p>
+            )}
+
+            {menunggu && isPetugas && !kasbon && (
                 <TandaTangan label={INFO_JENIS[p.jenis]?.sederhana ? "Tanda Tangan Penyetuju (opsional)" : "Tanda Tangan Penyetuju (untuk Setujui)"} onChange={setTtdPenyetuju} disabled={!!proses} />
             )}
 
@@ -202,13 +211,13 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
             )}
 
             {/* tombol menempel di bawah popup */}
-            <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
-                <Link
+            {(!kasbon || (menunggu && (isPetugas || milikSaya))) && <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
+                {!kasbon && <Link
                     href={`/cetakPinjaman?id=${p.idPinjaman}`}
                     className={cn("btn h-11 flex-1 gap-2 rounded-xl border-base-300 bg-transparent font-bold shadow-none", menunggu && (isPetugas || milikSaya) && "max-sm:basis-full", menunggu && isPetugas && milikSaya && "sm:basis-full")}
                 >
                     <Printer size={16} /> Cetak Formulir
-                </Link>
+                </Link>}
                 {menunggu && milikSaya && (
                     <Button
                         type="button"
@@ -232,7 +241,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                         >
                             Tolak
                         </Button>
-                        <Button
+                        {!kasbon && <Button
                             type="button"
                             variant="primary"
                             className="h-11 flex-1 gap-2 rounded-xl"
@@ -241,7 +250,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                             onClick={() => jalankan("setujui")}
                         >
                             <CheckCircle2 size={16} /> Setujui
-                        </Button>
+                        </Button>}
                     </>
                 )}
                 {menunggu && !isPetugas && milikSaya && (
@@ -256,7 +265,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                         Batalkan
                     </Button>
                 )}
-            </div>
+            </div>}
         </div>
     );
 }

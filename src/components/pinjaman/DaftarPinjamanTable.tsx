@@ -31,11 +31,14 @@ interface DaftarPinjamanTableProps {
     isPetugas: boolean;
     onPilih: (pinjaman: Pinjaman) => void;
     namaFile: string;
+    // kasbon (petugas): centang pengajuan menunggu untuk disetujui sekaligus
+    terpilih?: Set<number>;
+    onTogglePilih?: (idPinjaman: number) => void;
 }
 
 const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm");
 
-export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile }: DaftarPinjamanTableProps) {
+export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih }: DaftarPinjamanTableProps) {
     const [status, setStatus] = useState("");
     // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
     // statusTampil: disetujui yang angsurannya habis / dilunasi top up = "lunas"
@@ -52,6 +55,20 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
             header: 'ACTION',
             className: 'text-center',
             renderCell: (p) => (
+                <div className="flex items-center justify-center gap-1">
+                {terpilih && onTogglePilih && (
+                    <span className="flex w-7 justify-center">
+                        {p.status === "menunggu" && (
+                            <input
+                                type="checkbox"
+                                className="checkbox checkbox-primary checkbox-sm"
+                                checked={terpilih.has(p.idPinjaman)}
+                                onChange={() => onTogglePilih(p.idPinjaman)}
+                                aria-label={`Pilih ${p.noPinjaman}`}
+                            />
+                        )}
+                    </span>
+                )}
                 <div className="tooltip" data-tip={isPetugas && p.status === "menunggu" ? "Proses" : "Detail"}>
                     <button
                         className="p-1.5 rounded cursor-pointer hover:bg-base-300"
@@ -60,6 +77,7 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                     >
                         {isPetugas && p.status === "menunggu" ? <ClipboardCheck size={20} /> : <Eye size={20} />}
                     </button>
+                </div>
                 </div>
             )
         },

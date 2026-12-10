@@ -135,6 +135,44 @@ export async function ubahStatusPinjaman(
     }, "Gagal mengubah status pengajuan.");
 }
 
+// kasbon: Admin menyetujui banyak pengajuan sekaligus dengan satu tanggal acc (tanpa tanda tangan).
+// Tiap pengajuan tetap lewat /status-pinjaman (cek status menunggu di backend), dikirim 4 sekaligus.
+export async function setujuiKasbonMassal(idPinjaman: number[], tanggalAcc: string): Promise<MenuState & { berhasil?: number[] }> {
+    const session = await getSession();
+    if (!session) {
+        return { error: "Sesi habis, silakan login ulang." };
+    }
+    if (!bolehAksi(session.role, "pinjaman.proses", await PengaturanService.getHakAkses())) {
+        return { error: "Hanya Admin yang bisa menyetujui pengajuan." };
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalAcc)) {
+        return { error: "Tanggal acc tidak valid." };
+    }
+    const daftar = [...new Set(idPinjaman.filter((id) => Number.isInteger(id) && id > 0))];
+    if (daftar.length === 0) return { error: "Pilih pengajuan kasbon yang akan disetujui." };
+
+    const berhasil: number[] = [];
+    const gagal: string[] = [];
+    for (let i = 0; i < daftar.length; i += 4) {
+        const hasil = await Promise.all(daftar.slice(i, i + 4).map((id) => kirimPinjaman("/status-pinjaman", {
+            idPinjaman: id,
+            aksi: "setujui",
+            catatan: "",
+            userProses: session.nama,
+            role: session.role,
+            tanggalAcc,
+        }, "Gagal menyetujui pengajuan.")));
+        hasil.forEach((h, j) => (h.error ? gagal.push(h.error) : berhasil.push(daftar[i + j])));
+    }
+
+    if (berhasil.length === 0) return { error: gagal[0] ?? "Gagal menyetujui pengajuan.", berhasil };
+    return {
+        success: `${berhasil.length} kasbon disetujui.`,
+        error: gagal.length ? `${gagal.length} gagal: ${gagal[0]}` : undefined,
+        berhasil,
+    };
+}
+
 // Admin mengubah tanggal acc pinjaman yang sudah disetujui (bulan angsuran ikut bergeser)
 export async function ubahTanggalAcc(idPinjaman: number, tanggalAcc: string): Promise<MenuState> {
     const session = await getSession();
