@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import moment from "moment-timezone";
 import { useLaporanStore } from "@/src/store/useLaporanStore";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { CalendarRange, ChevronRight, ClipboardList, FileBarChart, FileText, Loader2, LucideIcon, Printer, Receipt, SheetIcon, TrendingUp } from "lucide-react";
+import { CalendarRange, ChevronRight, ClipboardList, FileBarChart, FileText, HandCoins, Loader2, LucideIcon, Printer, Receipt, SheetIcon, TrendingUp } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 // import { exportRugiLabaExcel } from "@/src/features/laporan/excel/rugiLabaExcel";
 import { exportRekapExcel } from "@/src/features/laporan/excel/rekapExcel";
@@ -78,7 +78,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
         query.set("startDate", startDate);
         query.set("endDate", endDate);
         
-        const pathButuhPelanggan = ["/laporanPenjualanDetail", "/laporanPenjualanRekap"];
+        const pathButuhPelanggan = ["/laporanPenjualanDetail", "/laporanPenjualanRekap", "/laporanPinjaman"];
         if (pathButuhPelanggan.includes(path) && listPelanggan?.kodePelanggan) {
             query.set("kdPelanggan", listPelanggan.kodePelanggan);
         }
@@ -162,6 +162,13 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
             keterangan: "Penerimaan kasir per transaksi & metode bayar.",
             icon: Receipt,
             tampil: boleh("laporan.kasir"),
+        },
+        {
+            path: "/laporanPinjaman",
+            judul: "Laporan Pinjaman",
+            keterangan: "Semua jenis pinjaman: jumlah, angsuran, terbayar & sisa pokok.",
+            icon: HandCoins,
+            tampil: true,
         },
     ];
      
