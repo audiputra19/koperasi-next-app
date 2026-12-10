@@ -4,6 +4,8 @@ import { HakAkses, HakAksesRole, RoleDiatur } from "@/src/types/pengaturan";
 // hak akses bawaan (sebelum diatur di menu Pengaturan → Hak Akses). Admin selalu boleh semua menu.
 export const routeAccess: Record<string, Role[]> = {
     "/dashboard": ["Admin", "Pengawas", "Kasir"],
+    // ringkasan simpanan, pinjaman & belanja milik sendiri
+    "/ringkasan": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/laporan": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/daftarItem": ["Admin", "Kasir", "Pengawas"],
     "/daftarPelanggan": ["Admin", "Kasir", "Anggota"],
@@ -23,16 +25,19 @@ export const routeAccess: Record<string, Role[]> = {
     "/kreditBarang": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kasbon": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/sukarela": ["Admin", "Pengawas", "Kasir", "Anggota"],
+    // simpanan semua anggota (anggota melihat simpanannya sendiri di Ringkasan)
+    "/simpanan": ["Admin", "Pengawas"],
 };
 
 // versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
 // hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
 // (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
-export const VERSI_HAK_AKSES = 2;
+export const VERSI_HAK_AKSES = 3;
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
 export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
     { path: "/dashboard", nama: "Dashboard", grup: "Umum" },
+    { path: "/ringkasan", nama: "Ringkasan", grup: "Umum", sejak: 3 },
     { path: "/laporan", nama: "Laporan", grup: "Umum" },
     { path: "/daftarPelanggan", nama: "Daftar Pelanggan", grup: "Menu Utama" },
     { path: "/daftarSupplier", nama: "Daftar Supplier", grup: "Menu Utama" },
@@ -46,6 +51,7 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: nu
     { path: "/orderBelanja", nama: "Order Belanja", grup: "Penjualan" },
     { path: "/preOrder", nama: "Pre Order", grup: "Marketplace" },
     { path: "/belanja", nama: "Belanja", grup: "Marketplace" },
+    { path: "/simpanan", nama: "Simpanan Anggota", grup: "Simpanan", sejak: 3 },
     { path: "/simpanPinjam", nama: "Simpan Pinjam", grup: "Pinjaman", sejak: 2 },
     { path: "/kreditBarang", nama: "Kredit Barang", grup: "Pinjaman", sejak: 2 },
     { path: "/kasbon", nama: "Kasbon Mingguan", grup: "Pinjaman", sejak: 2 },
@@ -81,6 +87,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "laporan.pinjaman", nama: "Laporan Pinjaman", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas", "Anggota"], sejak: 2 },
     { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
     { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/simpanPinjam", "/kreditBarang", "/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
+    { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },
 ];
 
 // role punya salah satu menu yang dibutuhkan aksi
@@ -89,7 +96,7 @@ export const punyaMenuAksi = (menu: string[], aksi: { menu: string | string[] })
 const HALAMAN_AWAL_BAWAAN: Record<RoleDiatur, string> = {
     Kasir: "/inputKasir",
     Pengawas: "/laporan",
-    Anggota: "/laporan",
+    Anggota: "/ringkasan",
 };
 
 export const HAK_AKSES_BAWAAN: HakAkses = Object.fromEntries(

@@ -4,7 +4,7 @@ import { bolehBukaMenu } from "@/src/lib/roleAccess";
 import { HakAkses } from "@/src/types/pengaturan";
 import { Role, SessionPayload } from "@/src/types/auth";
 import clsx from "clsx";
-import { ClipboardList, FileText, LayoutDashboard, Package, PackageOpen, ShoppingCart, UserRound } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Package, PackageOpen, ShoppingCart, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -17,6 +17,13 @@ export default function TabBarMobile({ session, hakAkses }: TabBarMobileProps) {
     const pathname =  usePathname();
     const role = (session?.role as Role) ?? "Anggota";
     const menuData = [
+        {
+            id: '0',
+            name: 'Ringkasan',
+            icon: <Wallet size={22} />,
+            path: '/ringkasan',
+            onlyRoles: ["Anggota"],
+        },
         {
             id: '1',
             name: 'Dashboard',

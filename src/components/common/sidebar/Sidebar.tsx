@@ -7,7 +7,7 @@ import { bolehBukaMenu } from '@/src/lib/roleAccess';
 import { HakAkses } from '@/src/types/pengaturan';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
-import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, HandCoins, PanelLeftClose, PanelLeftOpen, Settings2, UserRound, Store, Warehouse, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, HandCoins, PanelLeftClose, PanelLeftOpen, PiggyBank, Settings2, UserRound, Store, Wallet, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
@@ -58,6 +58,12 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
             name: 'Dashboard',
             icon: <LayoutDashboard size={18} />,
             path: '/dashboard',
+        },
+        {
+            id: '0',
+            name: 'Ringkasan',
+            icon: <Wallet size={18} />,
+            path: '/ringkasan',
         },
         {
             id: '2',
@@ -111,6 +117,12 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
                 { id: '7-1', name: 'Pre Order', path: '/preOrder' },
                 { id: '7-2', name: 'Belanja', path: '/belanja' }
             ]
+        },
+        {
+            id: '10',
+            name: 'Simpanan',
+            icon: <PiggyBank size={18} />,
+            path: '/simpanan',
         },
         {
             id: '9',
@@ -257,6 +269,7 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
     // pengelompokan menu (label di atas tiap grup), mengikuti id menuData
     const grupMenu: Record<string, string> = {
         "1": "Utama",
+        "0": "Utama",
         "2": "Data Master",
         "3": "Data Master",
         "4": "Transaksi",
@@ -264,6 +277,7 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
         "6": "Lainnya",
         "7": "Lainnya",
         "9": "Lainnya",
+        "10": "Lainnya",
     };
 
     return (

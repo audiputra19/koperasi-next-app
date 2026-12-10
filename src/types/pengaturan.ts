@@ -20,6 +20,7 @@ export interface Pengaturan {
     metodePembelianAktif: string; // metode pembelian yang bisa dipilih ("1,2")
     pinjamanTutup: string; // jenis pinjaman yang ditutup sementara, dipisah koma ("" = semua buka)
     pesanTutupPinjaman: string;
+    simpananWajibBulanan: string; // simpanan wajib dipotong dari gaji tiap bulan (rupiah), "" = belum diatur
 }
 
 export type RoleDiatur = "Kasir" | "Pengawas" | "Anggota";
@@ -62,6 +63,7 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     metodePembelianAktif: "1,2",
     pinjamanTutup: "",
     pesanTutupPinjaman: "",
+    simpananWajibBulanan: "",
 };
 
 export interface LogAktivitas {

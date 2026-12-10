@@ -7,7 +7,7 @@ import { INFO_JENIS } from "@/src/features/pinjaman/simulasi";
 import { JenisPinjaman } from "@/src/types/pinjaman";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, HandCoins, Info, Lock, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
+import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, HandCoins, Info, Lock, PiggyBank, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -18,8 +18,8 @@ interface AturanTransaksiProps {
 }
 
 type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup"
-    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman";
-const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman"];
+    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman" | "simpananWajibBulanan";
+const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman", "simpananWajibBulanan"];
 
 const METODE = [
     { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
@@ -249,6 +249,23 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                             </div>
                         )}
                         <Catatan>Pengajuan yang masih menunggu tetap bisa diedit, disetujui, atau ditolak. Pinjaman berjalan tidak terpengaruh.</Catatan>
+                    </Kartu>
+
+                    <Kartu icon={<PiggyBank size={18} />} judul="Simpanan Wajib" ket="Nominal yang dipotong dari gaji anggota tiap bulan.">
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Simpanan wajib per bulan</label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
+                                <input
+                                    inputMode="numeric"
+                                    value={isi.simpananWajibBulanan ? Number(isi.simpananWajibBulanan).toLocaleString("id-ID") : ""}
+                                    onChange={(e) => ubah("simpananWajibBulanan", e.target.value.replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 9))}
+                                    className="input h-11 w-full rounded-xl pl-10"
+                                    placeholder="Belum diatur"
+                                />
+                            </div>
+                        </div>
+                        <Catatan>Dipakai sebagai jumlah bawaan saat input setoran wajib semua anggota, dan tampil di Total Potongan Gaji pada Ringkasan anggota.</Catatan>
                     </Kartu>
                 </div>
 

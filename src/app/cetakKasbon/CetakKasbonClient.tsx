@@ -35,7 +35,8 @@ export default function CetakKasbonClient({ daftar, tanggal, pengaturan }: Props
 
     return (
         <div className="w-full max-w-[794px] text-black">
-            <style>{`@page { size: A4 portrait; }`}</style>
+            {/* margin kertas (globals.css memakai margin 0 untuk cetakan lain) */}
+            <style>{`@page { size: A4 portrait; margin: 15mm; }`}</style>
             {/* aplikasi terinstal (desktop/HP) tidak punya tombol Back browser */}
             <div className="mb-3 flex flex-wrap gap-2 print:hidden">
                 <button
