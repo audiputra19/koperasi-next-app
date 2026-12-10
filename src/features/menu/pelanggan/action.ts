@@ -5,6 +5,7 @@ import { decrypt, headerPengguna } from "@/src/lib/session";
 import { bolehAksi } from "@/src/lib/roleAccess";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { MenuState } from "@/src/types/menu";
+import { MenuService } from "@/src/features/menu/menu.service";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -83,6 +84,48 @@ export async function editPelanggan (
         return {success: result.message || "Pelanggan berhasil diperbarui" };
     } catch (error) {
         console.error("Edit Pelanggan Error:", error);
+        return { error: "Gagal terhubung ke server." };
+    }
+}
+// Anggota mengatur pembayaran kredit & limit belanjanya sendiri dari halaman Akun.
+// Kategori anggota tetap (diambil dari data tersimpan). Limit wajib > 0 (0 = tanpa limit, hanya bisa diatur petugas).
+export async function ubahKreditSaya(kredit: boolean, limitBelanja: number): Promise<MenuState> {
+    const cookieStore = await cookies();
+    const session = await decrypt(cookieStore.get("session")?.value);
+    if (!session?.userId) return { error: "Sesi tidak valid, silakan login ulang." };
+
+    const kode = String(session.userId);
+    const data = (await MenuService.getDaftarPelanggan(kode).catch(() => [])).find((p) => String(p.kode) === kode);
+    if (!data) return { error: "Data akun tidak ditemukan." };
+    // pelanggan umum disimpan di tabel lain, backend /input-pelanggan hanya mengubah tabel pelanggan karyawan
+    if (data.sumber && data.sumber !== "karyawan") return { error: "Pengaturan kredit hanya untuk anggota karyawan. Hubungi petugas." };
+
+    const limit = Math.round(Number(limitBelanja));
+    if (kredit && (!Number.isFinite(limit) || limit <= 0)) return { error: "Limit kredit wajib diisi." };
+
+    try {
+        const response = await fetch(`${BASE_URL}/input-pelanggan`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                ...(await headerPengguna()), // untuk log aktivitas
+            },
+            body: JSON.stringify({
+                kode,
+                idKategori: data.idKategori,
+                // kredit dimatikan: limit lama tidak diubah
+                limitBelanja: kredit ? limit : Number(data.limitBelanja ?? 0),
+                kredit: kredit ? 1 : 0,
+            }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) return { error: result.message || "Gagal menyimpan pengaturan kredit." };
+
+        revalidatePath("/daftarPelanggan");
+        return { success: kredit ? `Kredit aktif, limit Rp ${limit.toLocaleString("id-ID")}.` : "Pembayaran kredit dimatikan." };
+    } catch (error) {
+        console.error("Ubah Kredit Saya Error:", error);
         return { error: "Gagal terhubung ke server." };
     }
 }

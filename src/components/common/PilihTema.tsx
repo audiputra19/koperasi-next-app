@@ -39,13 +39,14 @@ function terapkanTema(tema: Tema) {
     });
 }
 
-export default function PilihTema() {
+// tanpaBayangan: dipakai di halaman Akun anggota (kartu lain di sana tanpa shadow)
+export default function PilihTema({ tanpaBayangan = false }: { tanpaBayangan?: boolean }) {
     const awal = useSyncExternalStore(() => () => {}, temaSekarang, () => "system" as Tema);
     const [dipilih, setDipilih] = useState<Tema | null>(null);
     const aktif = dipilih ?? awal;
 
     return (
-        <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+        <div className={cn("overflow-hidden rounded-2xl border border-base-300 bg-base-100", !tanpaBayangan && "shadow-sm")}>
             <div className="flex items-center gap-3 border-b border-base-200 px-5 py-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <Palette size={18} />
