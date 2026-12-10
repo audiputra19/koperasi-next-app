@@ -3,6 +3,7 @@ import LaporanPinjamanClient from "./LaporanPinjamanClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { PinjamanService } from "@/src/features/pinjaman/pinjaman.service";
 import { getSession } from "@/src/lib/session";
+import { redirect } from "next/navigation";
 import { bolehAksi } from "@/src/lib/roleAccess";
 
 interface PageProps {
@@ -16,6 +17,7 @@ export default async function LaporanPinjaman({ searchParams }: PageProps) {
     const params = await searchParams;
 
     const [session, hakAkses] = await Promise.all([getSession(), PengaturanService.getHakAkses()]);
+    if (!bolehAksi(session?.role, "laporan.pinjaman", hakAkses)) redirect("/laporan");
 
     const startDate =
         (params.startDate as string) ||

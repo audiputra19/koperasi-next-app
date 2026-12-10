@@ -3,7 +3,7 @@
 import Modal from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
-import { ajukanPinjaman, editPinjaman, setujuiKasbonMassal } from "@/src/features/pinjaman/action";
+import { ajukanPinjaman, editPinjaman, prosesKasbonMassal } from "@/src/features/pinjaman/action";
 import { INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
 import { Calculator, CalendarCheck, CalendarClock, CheckCircle2, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Printer, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
@@ -62,13 +62,19 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const [idTopup, setIdTopup] = useState(0);
     // kasbon (Admin): pilih banyak pengajuan → setujui sekaligus dengan satu tanggal acc, cetak daftar per tanggal acc
     const accMassal = info.mingguan && isPetugas;
+    // filter periode tanggal pengajuan untuk tabel daftar ("" = tanpa batas). Aturan berjalan/top up tetap memakai semua data.
+    const [periode, setPeriode] = useState({ dari: "", sampai: "" });
+    const daftarTampil = useMemo(() => (!periode.dari && !periode.sampai) ? daftarPinjaman : daftarPinjaman.filter((p) => {
+        const tgl = moment(p.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD");
+        return (!periode.dari || tgl >= periode.dari) && (!periode.sampai || tgl <= periode.sampai);
+    }), [daftarPinjaman, periode]);
     const [terpilih, setTerpilih] = useState<Set<number>>(() => new Set());
     const [tanggalAccMassal, setTanggalAccMassal] = useState(() => moment().tz("Asia/Jakarta").format("YYYY-MM-DD"));
-    const [menyetujui, setMenyetujui] = useState(false);
+    const [menyetujui, setMenyetujui] = useState<"setujui" | "tolak" | null>(null);
     const menyetujuiRef = useRef(false);
     const idMenunggu = useMemo(
-        () => (accMassal ? daftarPinjaman.filter((p) => p.status === "menunggu").map((p) => p.idPinjaman) : []),
-        [accMassal, daftarPinjaman]
+        () => (accMassal ? daftarTampil.filter((p) => p.status === "menunggu").map((p) => p.idPinjaman) : []),
+        [accMassal, daftarTampil]
     );
     // yang sudah tidak menunggu (diproses / dihapus) tidak ikut terpilih
     const pilihanAktif = idMenunggu.filter((id) => terpilih.has(id));
@@ -83,31 +89,37 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         && moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") === tanggalAccMassal
     ).length;
 
-    const setujuiTerpilih = async () => {
+    const prosesTerpilih = async (aksi: "setujui" | "tolak") => {
         if (menyetujuiRef.current) return;
-        if (!tanggalAccMassal) {
+        if (aksi === "setujui" && !tanggalAccMassal) {
             showToast("Pilih tanggal acc terlebih dahulu.", "error");
             return;
         }
         if (pilihanAktif.length === 0) {
-            showToast("Centang pengajuan kasbon yang akan disetujui.", "error");
+            showToast(`Centang pengajuan kasbon yang akan ${aksi === "setujui" ? "disetujui" : "ditolak"}.`, "error");
             return;
         }
         const total = daftarPinjaman.filter((p) => pilihanAktif.includes(p.idPinjaman)).reduce((a, p) => a + p.jumlah, 0);
-        const ok = await konfirmasi({
+        const ok = await konfirmasi(aksi === "setujui" ? {
             judul: "Setujui Kasbon",
             pesan: `${pilihanAktif.length} pengajuan kasbon (total ${formatRupiah(total)}) disetujui dengan tanggal acc ${moment(tanggalAccMassal).format("DD/MM/YYYY")}.`,
             teksYa: "Setujui",
             teksBatal: "Kembali",
+        } : {
+            judul: "Tolak Kasbon",
+            pesan: `${pilihanAktif.length} pengajuan kasbon (total ${formatRupiah(total)}) akan ditolak.`,
+            teksYa: "Tolak",
+            teksBatal: "Kembali",
+            bahaya: true,
         });
         if (!ok) return;
 
         menyetujuiRef.current = true;
-        setMenyetujui(true);
+        setMenyetujui(aksi);
         try {
-            const result = await setujuiKasbonMassal(pilihanAktif, tanggalAccMassal);
+            const result = await prosesKasbonMassal(pilihanAktif, aksi, tanggalAccMassal);
             if (result.success) showToast(result.error ? `${result.success} ${result.error}` : result.success, result.error ? "warning" : "success");
-            else showToast(result.error || "Gagal menyetujui pengajuan.", "error");
+            else showToast(result.error || "Gagal memproses pengajuan.", "error");
             if (result.berhasil?.length) {
                 setTerpilih((lama) => new Set([...lama].filter((id) => !result.berhasil!.includes(id))));
                 router.refresh();
@@ -116,7 +128,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             showToast("Gagal terhubung ke server, cek lagi daftar pengajuan.", "error");
         } finally {
             menyetujuiRef.current = false;
-            setMenyetujui(false);
+            setMenyetujui(null);
         }
     };
 
@@ -546,10 +558,10 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                             </span>
                             <div className="min-w-0">
                                 <h3 className="font-bold">Acc Kasbon</h3>
-                                <p className="text-xs text-base-content/60">Pilih tanggal acc, centang pengajuan di tabel, lalu setujui sekaligus.</p>
+                                <p className="text-xs text-base-content/60">Pilih tanggal acc, centang pengajuan di tabel, lalu setujui atau tolak sekaligus.</p>
                             </div>
                         </div>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
                             <div className="min-w-0">
                                 <label className="mb-1.5 block text-sm font-medium text-base-content/80">Tanggal Acc</label>
                                 <input
@@ -557,16 +569,26 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                                     className="input h-11 w-full rounded-xl sm:w-[170px]"
                                     value={tanggalAccMassal}
                                     onChange={(e) => setTanggalAccMassal(e.target.value)}
-                                    disabled={menyetujui}
+                                        disabled={!!menyetujui}
                                 />
                             </div>
                             <Button
                                 type="button"
+                                variant="outline"
+                                className="h-11 rounded-xl whitespace-nowrap text-error hover:bg-error/10"
+                                isLoading={menyetujui === "tolak"}
+                                disabled={!!menyetujui || pilihanAktif.length === 0}
+                                onClick={() => prosesTerpilih("tolak")}
+                            >
+                                Tolak ({pilihanAktif.length})
+                            </Button>
+                            <Button
+                                type="button"
                                 variant="primary"
                                 className="h-11 gap-2 rounded-xl whitespace-nowrap"
-                                isLoading={menyetujui}
-                                disabled={menyetujui || pilihanAktif.length === 0 || !tanggalAccMassal}
-                                onClick={setujuiTerpilih}
+                                isLoading={menyetujui === "setujui"}
+                                disabled={!!menyetujui || pilihanAktif.length === 0 || !tanggalAccMassal}
+                                onClick={() => prosesTerpilih("setujui")}
                             >
                                 <CheckCircle2 size={16} /> Setujui ({pilihanAktif.length})
                             </Button>
@@ -590,18 +612,20 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                             className="checkbox checkbox-primary checkbox-sm"
                             checked={semuaTerpilih}
                             onChange={() => setTerpilih(semuaTerpilih ? new Set() : new Set(idMenunggu))}
-                            disabled={menyetujui}
+                            disabled={!!menyetujui}
                         />
                         Pilih semua yang menunggu ({idMenunggu.length})
                     </label>
                 )}
                 <DaftarPinjamanTable
-                    dataAwal={daftarPinjaman}
+                    dataAwal={daftarTampil}
                     isPetugas={isPetugas}
                     onPilih={setDipilih}
                     namaFile={info.nama}
                     terpilih={accMassal ? terpilih : undefined}
                     onTogglePilih={accMassal ? togglePilih : undefined}
+                    periode={periode}
+                    onPeriode={setPeriode}
                 />
             </div>
 

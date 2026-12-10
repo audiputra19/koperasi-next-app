@@ -81,8 +81,9 @@ export default function CetakKasbonClient({ daftar, tanggal, pengaturan }: Props
                             <tr>
                                 <th className={`${sel} w-[52px] font-normal`}>NO.</th>
                                 <th className={`${sel} font-normal`}>NAMA</th>
-                                <th className={`${sel} w-[190px] font-normal`}>DIVISI/JABATAN</th>
-                                <th className={`${sel} w-[150px] font-normal`}>JUMLAH</th>
+                                <th className={`${sel} w-[170px] font-normal`}>DIVISI/JABATAN</th>
+                                <th className={`${sel} w-[130px] font-normal`}>JUMLAH</th>
+                                <th className={`${sel} w-[140px] font-normal`}>TANDA TANGAN</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -92,11 +93,13 @@ export default function CetakKasbonClient({ daftar, tanggal, pengaturan }: Props
                                     <td className={sel}>{p.nama}</td>
                                     <td className={sel}>{p.divisi || "-"}</td>
                                     <td className={`${sel} text-right whitespace-nowrap`}>{p.jumlah.toLocaleString("id-ID")}</td>
+                                    {/* kosong, diisi tangan di kertas */}
+                                    <td className={`${sel} h-9`} />
                                 </tr>
                             ))}
                             {daftar.length === 0 && (
                                 <tr>
-                                    <td colSpan={4} className={`${sel} py-6 text-center italic`}>Tidak ada kasbon yang disetujui pada tanggal ini.</td>
+                                    <td colSpan={5} className={`${sel} py-6 text-center italic`}>Tidak ada kasbon yang disetujui pada tanggal ini.</td>
                                 </tr>
                             )}
                             {/* baris biasa (bukan tfoot) agar tidak terulang di tiap halaman cetak */}
@@ -104,6 +107,7 @@ export default function CetakKasbonClient({ daftar, tanggal, pengaturan }: Props
                                 <tr className="break-inside-avoid font-bold">
                                     <td colSpan={3} className={`${sel} text-center`}>TOTAL</td>
                                     <td className={`${sel} text-right whitespace-nowrap`}>{total.toLocaleString("id-ID")}</td>
+                                    <td className={sel} />
                                 </tr>
                             )}
                         </tbody>

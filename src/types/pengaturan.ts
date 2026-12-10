@@ -29,6 +29,7 @@ export interface HakAksesRole {
     halamanAwal: string;  // tujuan setelah login
     satuTab: boolean;     // aplikasi hanya boleh terbuka di 1 tab
     aksi: string[];       // izin aksi (lihat DAFTAR_AKSI di lib/roleAccess)
+    versi?: number;       // VERSI_HAK_AKSES saat disimpan (menu/aksi yang lebih baru memakai bawaan)
 }
 
 export type HakAkses = Record<RoleDiatur, HakAksesRole>;

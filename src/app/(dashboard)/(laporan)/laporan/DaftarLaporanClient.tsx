@@ -186,7 +186,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
             judul: "Laporan Pinjaman",
             keterangan: "Pinjaman disetujui semua jenis: angsuran, terbayar & sisa pokok.",
             icon: HandCoins,
-            tampil: true,
+            tampil: boleh("laporan.pinjaman"),
         },
     ];
      

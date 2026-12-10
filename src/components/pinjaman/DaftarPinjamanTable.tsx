@@ -34,11 +34,14 @@ interface DaftarPinjamanTableProps {
     // kasbon (petugas): centang pengajuan menunggu untuk disetujui sekaligus
     terpilih?: Set<number>;
     onTogglePilih?: (idPinjaman: number) => void;
+    // periode tanggal pengajuan ("" = tanpa batas); data sudah difilter oleh pemanggil
+    periode: { dari: string; sampai: string };
+    onPeriode: (periode: { dari: string; sampai: string }) => void;
 }
 
 const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm");
 
-export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih }: DaftarPinjamanTableProps) {
+export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih, periode, onPeriode }: DaftarPinjamanTableProps) {
     const [status, setStatus] = useState("");
     // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
     // statusTampil: disetujui yang angsurannya habis / dilunasi top up = "lunas"
@@ -177,6 +180,25 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
             filenameExport={`Daftar_${namaFile.replace(/\s+/g, "_")}`}
             stickyHalaman
             toolbarExtra={
+                <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
+                <span className="max-sm:w-full">Periode</span>
+                <input
+                    type="date"
+                    className="input input-sm bg-base-200 border-0 sm:flex-1 md:min-w-[130px]"
+                    value={periode.dari}
+                    max={periode.sampai || undefined}
+                    onChange={(e) => onPeriode({ ...periode, dari: e.target.value })}
+                    aria-label="Periode dari"
+                />
+                <span>s/d</span>
+                <input
+                    type="date"
+                    className="input input-sm bg-base-200 border-0 sm:flex-1 md:min-w-[130px]"
+                    value={periode.sampai}
+                    min={periode.dari || undefined}
+                    onChange={(e) => onPeriode({ ...periode, sampai: e.target.value })}
+                    aria-label="Periode sampai"
+                />
                 <select
                     className="select select-sm bg-base-200 border-0 max-sm:w-full"
                     value={status}
@@ -190,6 +212,17 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                     <option value="batal">Dibatalkan</option>
                     <option value="lunas">Lunas</option>
                 </select>
+                <button
+                    type="button"
+                    className="btn btn-sm btn-ghost max-sm:w-full"
+                    onClick={() => {
+                        onPeriode({ dari: "", sampai: "" });
+                        setStatus("");
+                    }}
+                >
+                    Reset
+                </button>
+                </div>
             }
             excelMapping={(p, idx) => ({
                 No: idx + 1,

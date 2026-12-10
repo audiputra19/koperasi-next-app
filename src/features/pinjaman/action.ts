@@ -135,39 +135,39 @@ export async function ubahStatusPinjaman(
     }, "Gagal mengubah status pengajuan.");
 }
 
-// kasbon: Admin menyetujui banyak pengajuan sekaligus dengan satu tanggal acc (tanpa tanda tangan).
+// kasbon: Admin menyetujui (dengan satu tanggal acc, tanpa tanda tangan) atau menolak banyak pengajuan sekaligus.
 // Tiap pengajuan tetap lewat /status-pinjaman (cek status menunggu di backend), dikirim 4 sekaligus.
-export async function setujuiKasbonMassal(idPinjaman: number[], tanggalAcc: string): Promise<MenuState & { berhasil?: number[] }> {
+export async function prosesKasbonMassal(idPinjaman: number[], aksi: "setujui" | "tolak", tanggalAcc: string): Promise<MenuState & { berhasil?: number[] }> {
     const session = await getSession();
     if (!session) {
         return { error: "Sesi habis, silakan login ulang." };
     }
     if (!bolehAksi(session.role, "pinjaman.proses", await PengaturanService.getHakAkses())) {
-        return { error: "Hanya Admin yang bisa menyetujui pengajuan." };
+        return { error: "Hanya Admin yang bisa menyetujui atau menolak pengajuan." };
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggalAcc)) {
+    if (aksi === "setujui" && !/^\d{4}-\d{2}-\d{2}$/.test(tanggalAcc)) {
         return { error: "Tanggal acc tidak valid." };
     }
     const daftar = [...new Set(idPinjaman.filter((id) => Number.isInteger(id) && id > 0))];
-    if (daftar.length === 0) return { error: "Pilih pengajuan kasbon yang akan disetujui." };
+    if (daftar.length === 0) return { error: "Pilih pengajuan kasbon terlebih dahulu." };
 
     const berhasil: number[] = [];
     const gagal: string[] = [];
     for (let i = 0; i < daftar.length; i += 4) {
         const hasil = await Promise.all(daftar.slice(i, i + 4).map((id) => kirimPinjaman("/status-pinjaman", {
             idPinjaman: id,
-            aksi: "setujui",
+            aksi,
             catatan: "",
             userProses: session.nama,
             role: session.role,
-            tanggalAcc,
-        }, "Gagal menyetujui pengajuan.")));
+            tanggalAcc: aksi === "setujui" ? tanggalAcc : undefined,
+        }, aksi === "setujui" ? "Gagal menyetujui pengajuan." : "Gagal menolak pengajuan.")));
         hasil.forEach((h, j) => (h.error ? gagal.push(h.error) : berhasil.push(daftar[i + j])));
     }
 
-    if (berhasil.length === 0) return { error: gagal[0] ?? "Gagal menyetujui pengajuan.", berhasil };
+    if (berhasil.length === 0) return { error: gagal[0] ?? "Gagal memproses pengajuan.", berhasil };
     return {
-        success: `${berhasil.length} kasbon disetujui.`,
+        success: `${berhasil.length} kasbon ${aksi === "setujui" ? "disetujui" : "ditolak"}.`,
         error: gagal.length ? `${gagal.length} gagal: ${gagal[0]}` : undefined,
         berhasil,
     };

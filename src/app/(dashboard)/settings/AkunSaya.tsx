@@ -5,7 +5,7 @@ import { useHakAkses } from "@/src/context/HakAksesContext";
 import { useToast } from "@/src/context/ToastContext";
 import { gantiPassword } from "@/src/features/auth/action";
 import { cn } from "@/src/lib/cn";
-import { DAFTAR_AKSI, DAFTAR_MENU, ROLE_DIATUR } from "@/src/lib/roleAccess";
+import { DAFTAR_AKSI, DAFTAR_MENU, ROLE_DIATUR, punyaMenuAksi } from "@/src/lib/roleAccess";
 import { AuthState, SessionPayload } from "@/src/types/auth";
 import { RoleDiatur } from "@/src/types/pengaturan";
 import { DaftarPelanggan } from "@/src/types/menu";
@@ -25,7 +25,7 @@ export function useKeteranganPeran() {
         if (!ROLE_DIATUR.includes(peran as RoleDiatur)) return { menu: "-", aksi: "-" };
         const akses = hakAkses[peran as RoleDiatur];
         const menu = DAFTAR_MENU.filter((m) => akses.menu.includes(m.path)).map((m) => m.nama);
-        const aksi = DAFTAR_AKSI.filter((a) => akses.aksi.includes(a.id) && akses.menu.includes(a.menu)).map((a) => a.nama);
+        const aksi = DAFTAR_AKSI.filter((a) => akses.aksi.includes(a.id) && punyaMenuAksi(akses.menu, a)).map((a) => a.nama);
         return {
             menu: menu.length ? menu.join(", ") + "." : "Tidak ada menu.",
             aksi: aksi.length ? aksi.join(", ") + "." : "Hanya melihat data.",

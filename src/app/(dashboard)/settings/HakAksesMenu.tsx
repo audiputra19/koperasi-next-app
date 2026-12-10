@@ -4,7 +4,7 @@ import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { simpanPengaturan } from "@/src/features/pengaturan/action";
 import { cn } from "@/src/lib/cn";
-import { bacaHakAkses, DAFTAR_AKSI, DAFTAR_MENU, HAK_AKSES_BAWAAN, ROLE_DIATUR } from "@/src/lib/roleAccess";
+import { bacaHakAkses, DAFTAR_AKSI, DAFTAR_MENU, HAK_AKSES_BAWAAN, punyaMenuAksi, ROLE_DIATUR } from "@/src/lib/roleAccess";
 import { HakAkses, PengaturanResponse, RoleDiatur } from "@/src/types/pengaturan";
 import { Check, Info, LogIn, MousePointerClick, RotateCcw, Save, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -18,7 +18,10 @@ interface HakAksesMenuProps {
 const salin = (h: HakAkses): HakAkses => JSON.parse(JSON.stringify(h));
 const GRUP = [...new Set(DAFTAR_MENU.map((m) => m.grup))];
 const GRUP_AKSI = [...new Set(DAFTAR_AKSI.map((a) => a.grup))];
-const namaMenu = (path: string) => DAFTAR_MENU.find((m) => m.path === path)?.nama ?? path;
+// aksi untuk beberapa menu (mis. 4 menu pinjaman) → nama grupnya
+const namaMenu = (path: string | string[]) => Array.isArray(path)
+    ? DAFTAR_MENU.find((m) => m.path === path[0])?.grup ?? path.join(", ")
+    : DAFTAR_MENU.find((m) => m.path === path)?.nama ?? path;
 // Anggota tidak bisa diatur menu & izin aksinya (selalu bawaan), agar tidak salah centang
 const ROLE_TABEL = ROLE_DIATUR.filter((r) => r !== "Anggota");
 
@@ -186,7 +189,7 @@ export default function HakAksesMenu({ pengaturan }: HakAksesMenuProps) {
                                         <tr key={a.id} className="border-b border-base-200 last:border-0 hover:bg-base-200/30">
                                             <td className="px-4 py-2.5 font-medium @md:px-5">{a.nama}</td>
                                             {ROLE_TABEL.map((r) => {
-                                                const punyaMenu = hak[r].menu.includes(a.menu);
+                                                const punyaMenu = punyaMenuAksi(hak[r].menu, a);
                                                 return (
                                                     <td key={r} className="px-1 py-2.5 text-center @md:px-2">
                                                         <Centang

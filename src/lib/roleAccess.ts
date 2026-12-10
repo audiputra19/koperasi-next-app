@@ -18,16 +18,20 @@ export const routeAccess: Record<string, Role[]> = {
     "/inputSon": ["Admin", "Kasir"],
     "/belanja": ["Admin", "Kasir", "Pengawas", "Anggota"],
     "/settings": ["Admin"],
-    // pinjaman: semua role bisa mengajukan. Sengaja tidak ada di DAFTAR_MENU (tidak diatur di Hak Akses),
-    // agar hak akses Kasir/Pengawas yang sudah tersimpan tetap bisa membuka menu baru ini.
+    // pinjaman: bawaan semua role bisa mengajukan
     "/simpanPinjam": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kreditBarang": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kasbon": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/sukarela": ["Admin", "Pengawas", "Kasir", "Anggota"],
 };
 
+// versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
+// hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
+// (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
+export const VERSI_HAK_AKSES = 2;
+
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
-export const DAFTAR_MENU: { path: string; nama: string; grup: string }[] = [
+export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
     { path: "/dashboard", nama: "Dashboard", grup: "Umum" },
     { path: "/laporan", nama: "Laporan", grup: "Umum" },
     { path: "/daftarPelanggan", nama: "Daftar Pelanggan", grup: "Menu Utama" },
@@ -42,13 +46,18 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string }[] = [
     { path: "/orderBelanja", nama: "Order Belanja", grup: "Penjualan" },
     { path: "/preOrder", nama: "Pre Order", grup: "Marketplace" },
     { path: "/belanja", nama: "Belanja", grup: "Marketplace" },
+    { path: "/simpanPinjam", nama: "Simpan Pinjam", grup: "Pinjaman", sejak: 2 },
+    { path: "/kreditBarang", nama: "Kredit Barang", grup: "Pinjaman", sejak: 2 },
+    { path: "/kasbon", nama: "Kasbon Mingguan", grup: "Pinjaman", sejak: 2 },
+    { path: "/sukarela", nama: "Sukarela", grup: "Pinjaman", sejak: 2 },
 ];
 
 export const ROLE_DIATUR: RoleDiatur[] = ["Kasir", "Pengawas", "Anggota"];
 
 // izin aksi di dalam halaman (tombol tambah/edit/hapus dll). bawaan = perilaku lama yang dulu tertulis di kode.
 // Admin selalu boleh. Backend juga menyimpan daftar bawaan yang sama (api-koperasi pengaturanController AKSI_BAWAAN).
-export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string; bawaan: RoleDiatur[] }[] = [
+// menu: menu yang harus boleh dibuka agar aksi berlaku (beberapa menu = cukup salah satu)
+export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string | string[]; bawaan: RoleDiatur[]; sejak?: number }[] = [
     { id: "item.tambah", nama: "Tambah item", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
     { id: "item.edit", nama: "Edit item & harga", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
     { id: "item.hapus", nama: "Hapus item", grup: "Daftar Item", menu: "/daftarItem", bawaan: ["Kasir"] },
@@ -69,8 +78,13 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "preOrder.atasNama", nama: "Input pesanan atas nama anggota", grup: "Pre Order", menu: "/preOrder", bawaan: ["Kasir"] },
     { id: "laporan.kasir", nama: "Laporan Kasir", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas"] },
     { id: "laporan.rugiLaba", nama: "Laporan Rugi Laba", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
+    { id: "laporan.pinjaman", nama: "Laporan Pinjaman", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas", "Anggota"], sejak: 2 },
     { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
+    { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/simpanPinjam", "/kreditBarang", "/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
 ];
+
+// role punya salah satu menu yang dibutuhkan aksi
+export const punyaMenuAksi = (menu: string[], aksi: { menu: string | string[] }) => [aksi.menu].flat().some((m) => menu.includes(m));
 
 const HALAMAN_AWAL_BAWAAN: Record<RoleDiatur, string> = {
     Kasir: "/inputKasir",
@@ -84,6 +98,7 @@ export const HAK_AKSES_BAWAAN: HakAkses = Object.fromEntries(
         halamanAwal: HALAMAN_AWAL_BAWAAN[role],
         satuTab: true,
         aksi: DAFTAR_AKSI.filter((a) => a.bawaan.includes(role)).map((a) => a.id),
+        versi: VERSI_HAK_AKSES,
     }])
 ) as HakAkses;
 
@@ -103,13 +118,17 @@ export function bacaHakAkses(json?: string | null): HakAkses {
         const isi: Partial<HakAksesRole> = role === "Anggota"
             ? { halamanAwal: data?.[role]?.halamanAwal, satuTab: data?.[role]?.satuTab }
             : data?.[role] ?? {};
-        const menu = Array.isArray(isi.menu) ? isi.menu.filter((p) => pathValid.has(p)) : bawaan.menu;
+        // menu/aksi yang lebih baru dari versi tersimpan belum pernah diatur → ikut bawaan
+        const versi = typeof isi.versi === "number" ? isi.versi : 1;
+        const menuBaru = DAFTAR_MENU.filter((m) => (m.sejak ?? 1) > versi && bawaan.menu.includes(m.path)).map((m) => m.path);
+        const aksiBaru = DAFTAR_AKSI.filter((a) => (a.sejak ?? 1) > versi && bawaan.aksi.includes(a.id)).map((a) => a.id);
+        const menu = Array.isArray(isi.menu) ? [...isi.menu.filter((p) => pathValid.has(p)), ...menuBaru] : bawaan.menu;
         const halamanAwal = typeof isi.halamanAwal === "string" && menu.includes(isi.halamanAwal)
             ? isi.halamanAwal
             : (menu.includes(bawaan.halamanAwal) ? bawaan.halamanAwal : menu[0] ?? "/belanja");
         // data lama (sebelum ada izin aksi) memakai aksi bawaan
-        const aksi = Array.isArray(isi.aksi) ? isi.aksi.filter((a) => aksiValid.has(a)) : bawaan.aksi;
-        return [role, { menu, halamanAwal, satuTab: typeof isi.satuTab === "boolean" ? isi.satuTab : bawaan.satuTab, aksi }];
+        const aksi = Array.isArray(isi.aksi) ? [...isi.aksi.filter((a) => aksiValid.has(a)), ...aksiBaru] : bawaan.aksi;
+        return [role, { menu: [...new Set(menu)], halamanAwal, satuTab: typeof isi.satuTab === "boolean" ? isi.satuTab : bawaan.satuTab, aksi: [...new Set(aksi)], versi: VERSI_HAK_AKSES }];
     })) as HakAkses;
 }
 
