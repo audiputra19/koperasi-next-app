@@ -13,7 +13,6 @@ import type { ReactNode } from "react";
 
 const TZ = "Asia/Jakarta";
 const NAMA_HARI = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-const METODE_LABEL: Record<string, string> = { "1": "Tunai", "2": "Kredit", "3": "QRIS" };
 
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
@@ -262,32 +261,24 @@ export default async function RingkasanPage() {
                         {judulKartu(<Receipt size={18} />, "Belanja Periode Ini",
                             <span className="whitespace-nowrap">Periode {awalPeriode.format("DD/MM/YYYY")} – {akhirPeriode.format("DD/MM/YYYY")}</span>
                         )}
-                        {limit > 0 && (
-                            <div className="mb-4 rounded-xl bg-base-200/60 p-3.5">
-                                <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-                                    <span className="text-xs text-base-content/60">Terpakai dari limit {rupiah(limit)}</span>
-                                    <span className="whitespace-nowrap text-sm font-bold">Sisa {rupiah(sisaLimit)}</span>
+                        {/* daftar transaksi sengaja tidak ditampilkan (permintaan user), cukup pemakaian limit */}
+                        <div className="rounded-xl bg-base-200/60 p-3.5">
+                            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+                                <div className="min-w-0">
+                                    <p className="text-xs text-base-content/60">Terpakai · {belanja.length} transaksi</p>
+                                    <p className="whitespace-nowrap text-base font-bold">{rupiah(totalBelanja)}</p>
                                 </div>
-                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-base-300">
+                                <div className="sm:text-right">
+                                    <p className="text-xs text-base-content/60">{limit > 0 ? `Limit ${rupiah(limit)}` : "Limit belanja"}</p>
+                                    <p className="whitespace-nowrap text-base font-bold text-primary">{limit > 0 ? `Sisa ${rupiah(sisaLimit)}` : "Tanpa limit"}</p>
+                                </div>
+                            </div>
+                            {limit > 0 && (
+                                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-base-300">
                                     <div className="h-full rounded-full bg-linear-to-r from-primary to-blue-400" style={{ width: `${persenLimit}%` }} />
                                 </div>
-                            </div>
-                        )}
-                        {belanja.length === 0 ? kosong("Belum ada belanja di periode ini.") : (
-                            <div className="flex flex-col divide-y divide-base-300">
-                                {belanja.map((b) => (
-                                    <div key={b.idTransaksi} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
-                                        <div className="min-w-0">
-                                            <p className="break-all text-sm font-medium">{b.idTransaksi}</p>
-                                            <p className="whitespace-nowrap text-xs text-base-content/60">
-                                                {moment(b.tanggal).tz(TZ).format("DD/MM/YYYY HH:mm")} · {METODE_LABEL[String(b.metode)] ?? "-"}
-                                            </p>
-                                        </div>
-                                        <span className="shrink-0 whitespace-nowrap text-sm font-bold">{rupiah(b.total)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
+                            )}
+                        </div>
                     </div>
 
                     {/* SIMPANAN */}
