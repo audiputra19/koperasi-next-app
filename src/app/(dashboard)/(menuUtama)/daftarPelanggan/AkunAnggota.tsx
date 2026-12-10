@@ -7,6 +7,7 @@ import { AuthState } from "@/src/types/auth";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { ChevronRight, CreditCard, KeyRound, LogOut, Wallet } from "lucide-react";
 import { useActionState } from "react";
+import PilihTema from "@/src/components/common/PilihTema";
 
 interface AkunAnggotaProps {
     pelanggan: DaftarPelanggan | null;
@@ -74,6 +75,8 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
                     <span className="text-[11px] text-base-content/50">Potong gaji / tagihan</span>
                 </div>
             </div>
+
+            <PilihTema />
 
             <div className="rounded-2xl border border-base-300 bg-base-100 divide-y divide-base-300 overflow-hidden">
                 <button

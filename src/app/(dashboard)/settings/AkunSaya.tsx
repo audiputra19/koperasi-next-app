@@ -10,6 +10,7 @@ import { AuthState, SessionPayload } from "@/src/types/auth";
 import { RoleDiatur } from "@/src/types/pengaturan";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { BadgeCheck, CreditCard, Eye, EyeOff, KeyRound, ShieldCheck, Wallet } from "lucide-react";
+import PilihTema from "@/src/components/common/PilihTema";
 import { useActionState, useEffect, useRef, useState } from "react";
 
 interface AkunSayaProps {
@@ -127,6 +128,9 @@ export default function AkunSaya({ session, akunSaya }: AkunSayaProps) {
                 </div>
             </div>
 
+            <div className="flex min-w-0 flex-col gap-3">
+            <PilihTema />
+
             {/* keamanan */}
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="flex items-center gap-3 border-b border-base-200 px-5 py-4">
@@ -151,6 +155,7 @@ export default function AkunSaya({ session, akunSaya }: AkunSayaProps) {
                         </Button>
                     </div>
                 </form>
+            </div>
             </div>
         </div>
     );
