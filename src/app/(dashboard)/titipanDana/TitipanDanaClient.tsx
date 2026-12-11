@@ -425,8 +425,8 @@ export default function TitipanDanaClient({ jenis = "titipan", bulan, bulanBawaa
                         </label>
                     </div>
 
-                    {/* DAFTAR */}
-                    <div className="hidden grid-cols-[44px_minmax(0,1fr)_200px_160px_40px] gap-3 border-b border-base-300 bg-base-200/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/60 md:grid">
+                    {/* DAFTAR — judul kolom menempel di bawah navbar saat di-scroll */}
+                    <div className="sticky top-[60px] z-20 hidden grid-cols-[44px_minmax(0,1fr)_200px_160px_40px] gap-3 border-b border-base-300 bg-base-200 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/60 md:grid">
                         <span>No</span>
                         <span>Anggota</span>
                         <span>{info.labelKet}</span>
