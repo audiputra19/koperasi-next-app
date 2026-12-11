@@ -3,14 +3,15 @@ import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service"
 import { TitipanDanaService } from "@/src/features/titipanDana/titipanDana.service";
 import { getSession } from "@/src/lib/session";
 import { bolehAksi } from "@/src/lib/roleAccess";
+import { PENGATURAN_BAWAAN } from "@/src/types/pengaturan";
 import moment from "moment-timezone";
-import TitipanDanaClient from "../titipanDana/TitipanDanaClient";
+import TagihanPulsaClient from "./TagihanPulsaClient";
 
 interface PageProps {
     searchParams: Promise<{ bulan?: string }>;
 }
 
-// tagihan pulsa potong gaji per bulan (tampilan & aturan sama dengan Titipan Dana). Simpan/hapus = izin pulsa.kelola.
+// tagihan pulsa potong gaji, dicatat per transaksi. Simpan/ubah/hapus = izin pulsa.kelola.
 export default async function TagihanPulsaPage({ searchParams }: PageProps) {
     const params = await searchParams;
     const [session, hakAkses, pengaturan] = await Promise.all([
@@ -27,20 +28,21 @@ export default async function TagihanPulsaPage({ searchParams }: PageProps) {
     const bolehKelola = bolehAksi(session?.role, "pulsa.kelola", hakAkses);
 
     const [isi, pelanggan] = await Promise.all([
-        TitipanDanaService.getTitipanDana(bulan, undefined, "pulsa").catch(() => null),
-        // daftar anggota untuk menambah baris (hanya yang boleh mengelola)
+        TitipanDanaService.getTagihanPulsa(bulan).catch(() => null),
+        // daftar anggota untuk mencatat transaksi (hanya yang boleh mengelola)
         bolehKelola ? MenuService.getDaftarPelanggan().catch(() => []) : Promise.resolve([]),
     ]);
 
     return (
         <main className="p-5 w-full flex justify-center">
-            <TitipanDanaClient
-                jenis="pulsa"
-                key={`${bulan}-${isi?.tanggalUbah ?? ""}-${isi?.bulanSumber ?? ""}`}
+            <TagihanPulsaClient
+                key={bulan}
                 bulan={bulan}
                 bulanBawaan={bulanBawaan}
+                tglReset={tglReset}
                 isi={isi}
                 pelanggan={pelanggan}
+                jenisPulsa={(pengaturan.data.jenisPulsa || PENGATURAN_BAWAAN.jenisPulsa).split(",").map((x) => x.trim()).filter(Boolean)}
             />
         </main>
     );

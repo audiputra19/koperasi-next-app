@@ -45,7 +45,7 @@ export default async function RingkasanPage() {
             SimpananService.getSaldoSimpanan(kode).catch(() => []),
             SimpananService.getDaftarSimpanan({ kdPelanggan: kode }).catch(() => []),
             TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
-            TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode, "pulsa").catch(() => null),
+            TitipanDanaService.getTagihanPulsa(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
         ])
         : [[], [], [], [], [], [], [], null, null];
 
@@ -94,10 +94,13 @@ export default async function RingkasanPage() {
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
     // titipan dana (SPSI, dll) bulan itu; bulan yang belum disimpan petugas mengikuti bulan sebelumnya
-    // tagihan pulsa (Tagihan Pulsa) dengan aturan yang sama
+    // tagihan pulsa: transaksi pulsa/token/tagihan selama periode bulan itu, dijumlah jadi 1 baris
+    const transaksiPulsa = pulsaBulan?.data ?? [];
     const potonganTitipan = [
         ...(titipanBulan?.data ?? []).map((x) => ({ judul: `Titipan ${x.keterangan}`, ket: "Titipan dana potong gaji", jumlah: x.jumlah })),
-        ...(pulsaBulan?.data ?? []).map((x) => ({ judul: "Tagihan Pulsa", ket: x.keterangan && x.keterangan !== "Pulsa" ? x.keterangan : "Potong gaji", jumlah: x.jumlah })),
+        ...(transaksiPulsa.length > 0
+            ? [{ judul: "Tagihan Pulsa", ket: `${transaksiPulsa.length} transaksi (${[...new Set(transaksiPulsa.map((x) => x.jenis))].join(", ")})`, jumlah: transaksiPulsa.reduce((s, x) => s + x.hargaJual, 0) }]
+            : []),
     ];
     const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + (kenaWajib ? wajibBulanan : 0)
         + potonganTitipan.reduce((sum, x) => sum + x.jumlah, 0);

@@ -21,6 +21,7 @@ export interface Pengaturan {
     pinjamanTutup: string; // jenis pinjaman yang ditutup sementara, dipisah koma ("" = semua buka)
     pesanTutupPinjaman: string;
     simpananWajibBulanan: string; // simpanan wajib dipotong dari gaji tiap bulan (rupiah), "" = belum diatur
+    jenisPulsa: string; // pilihan jenis di Tagihan Pulsa, dipisah koma
 }
 
 export type RoleDiatur = "Kasir" | "Pengawas" | "Anggota";
@@ -64,6 +65,7 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     pinjamanTutup: "",
     pesanTutupPinjaman: "",
     simpananWajibBulanan: "",
+    jenisPulsa: "Pulsa / Data,Token Listrik,Tag. HP,Tag. Wifi,Tag. Internet",
 };
 
 export interface LogAktivitas {

@@ -7,7 +7,7 @@ import { INFO_JENIS } from "@/src/features/pinjaman/simulasi";
 import { JenisPinjaman } from "@/src/types/pinjaman";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, HandCoins, Info, Lock, PiggyBank, Plus, QrCode, Ruler, RotateCcw, Save, Store, Truck, Wallet, X } from "lucide-react";
+import { ArrowRightLeft, Banknote, CalendarRange, CalendarX, Check, CreditCard, HandCoins, Info, Lock, PiggyBank, Plus, QrCode, Ruler, RotateCcw, Save, Smartphone, Store, Truck, Wallet, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -18,8 +18,8 @@ interface AturanTransaksiProps {
 }
 
 type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup"
-    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman" | "simpananWajibBulanan";
-const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman", "simpananWajibBulanan"];
+    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman" | "simpananWajibBulanan" | "jenisPulsa";
+const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman", "simpananWajibBulanan", "jenisPulsa"];
 
 const METODE = [
     { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
@@ -112,6 +112,8 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
         ubah("pinjamanTutup", JENIS_PINJAMAN.filter((x) => baru.includes(x)).join(","));
     };
     const [satuanBaru, setSatuanBaru] = useState("");
+    const jenisPulsa = pisah(isi.jenisPulsa);
+    const [jenisPulsaBaru, setJenisPulsaBaru] = useState("");
 
     const ubahMetodeAktif = (v: string) => {
         const baru = gantiPilihan(isi.metodeAktif, v, METODE.map((m) => m.v));
@@ -135,6 +137,19 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
     const hapusSatuan = (nama: string) => {
         if (daftarSatuan.length <= 1) return showToast("Minimal harus ada 1 satuan.", "warning");
         ubah("daftarSatuan", daftarSatuan.filter((x) => x !== nama).join(","));
+    };
+
+    const tambahJenisPulsa = () => {
+        const nama = jenisPulsaBaru.trim().replace(/\s+/g, " ").replace(/,/g, "");
+        if (!nama) return;
+        if (jenisPulsa.some((x) => x.toLowerCase() === nama.toLowerCase())) return showToast(`Jenis "${nama}" sudah ada.`, "warning");
+        if ([...jenisPulsa, nama].join(",").length > 255) return showToast("Daftar jenis sudah terlalu panjang.", "warning");
+        ubah("jenisPulsa", [...jenisPulsa, nama].join(","));
+        setJenisPulsaBaru("");
+    };
+    const hapusJenisPulsa = (nama: string) => {
+        if (jenisPulsa.length <= 1) return showToast("Minimal harus ada 1 jenis.", "warning");
+        ubah("jenisPulsa", jenisPulsa.filter((x) => x !== nama).join(","));
     };
 
     const handleSimpan = async () => {
@@ -226,6 +241,33 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                             </button>
                         </div>
                         <Catatan>Menghapus satuan tidak mengubah item yang sudah memakainya.</Catatan>
+                    </Kartu>
+
+                    <Kartu icon={<Smartphone size={18} />} judul="Jenis Tagihan Pulsa" ket="Pilihan jenis saat mencatat transaksi di Tagihan Pulsa.">
+                        <div className="flex flex-wrap gap-1.5">
+                            {jenisPulsa.map((nama) => (
+                                <span key={nama} className="inline-flex items-center gap-1 rounded-full border border-base-300 bg-base-200/50 py-1 pl-3 pr-1 text-sm font-medium">
+                                    {nama}
+                                    <button type="button" onClick={() => hapusJenisPulsa(nama)} aria-label={`Hapus jenis ${nama}`} className="flex h-5 w-5 items-center justify-center rounded-full text-base-content/40 transition-colors cursor-pointer hover:bg-error/10 hover:text-error">
+                                        <X size={13} />
+                                    </button>
+                                </span>
+                            ))}
+                        </div>
+                        <div className="flex gap-2">
+                            <input
+                                value={jenisPulsaBaru}
+                                maxLength={50}
+                                onChange={(e) => setJenisPulsaBaru(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); tambahJenisPulsa(); } }}
+                                className="input h-11 min-w-0 flex-1 rounded-xl"
+                                placeholder="Jenis baru, mis. Tag. PDAM"
+                            />
+                            <button type="button" onClick={tambahJenisPulsa} disabled={!jenisPulsaBaru.trim()} className="btn h-11 shrink-0 gap-1.5 rounded-xl">
+                                <Plus size={16} /> Tambah
+                            </button>
+                        </div>
+                        <Catatan>Menghapus jenis tidak mengubah transaksi yang sudah memakainya.</Catatan>
                     </Kartu>
 
                     <Kartu icon={<HandCoins size={18} />} judul="Pengajuan Pinjaman" ket="Tutup sementara pengajuan baru per jenis pinjaman.">

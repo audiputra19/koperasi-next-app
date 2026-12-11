@@ -8,13 +8,13 @@ import { hapusTitipanDana, simpanTitipanDana } from "@/src/features/titipanDana/
 import { cn } from "@/src/lib/cn";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { BulanTitipanDana, JenisPotongan } from "@/src/types/titipanDana";
-import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, HandHeart, Info, RotateCcw, Save, Search, Smartphone, Trash2, Users, X } from "lucide-react";
+import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, HandHeart, Info, RotateCcw, Save, Search, Trash2, Users, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
 interface TitipanDanaClientProps {
-    jenis?: JenisPotongan; // titipan (Titipan Dana) | pulsa (Tagihan Pulsa), tampilan & aturan sama
+    jenis?: JenisPotongan; // titipan (Titipan Dana); Tagihan Pulsa sekarang per transaksi (TagihanPulsaClient)
     bulan: string; // YYYY-MM
     bulanBawaan: string;
     isi: BulanTitipanDana | null; // null = gagal mengambil data
@@ -27,11 +27,6 @@ const INFO = {
         judul: "Titipan Dana", sub: "Titipan potong gaji per bulan (SPSI, dll)", path: "/titipanDana", izin: "titipan.kelola",
         kata: "titipan", Kata: "Titipan", labelKet: "Titipan", placeholderKet: "Titipan (mis. SPSI)", ketWajib: true, ketBawaan: "",
         labelJumlah: "Jenis Titipan", rekap: true, ikon: <HandHeart size={24} />,
-    },
-    pulsa: {
-        judul: "Tagihan Pulsa", sub: "Tagihan pulsa potong gaji per bulan", path: "/tagihanPulsa", izin: "pulsa.kelola",
-        kata: "tagihan pulsa", Kata: "Tagihan", labelKet: "Keterangan", placeholderKet: "No. HP (opsional)", ketWajib: false, ketBawaan: "Pulsa",
-        labelJumlah: "Jumlah Tagihan", rekap: false, ikon: <Smartphone size={24} />,
     },
 };
 

@@ -92,7 +92,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/kreditBarang","/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
     { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },
     { id: "titipan.kelola", nama: "Simpan & hapus titipan dana per bulan", grup: "Potongan Gaji", menu: "/titipanDana", bawaan: [], sejak: 4 },
-    { id: "pulsa.kelola", nama: "Simpan & hapus tagihan pulsa per bulan", grup: "Potongan Gaji", menu: "/tagihanPulsa", bawaan: [], sejak: 5 },
+    { id: "pulsa.kelola", nama: "Catat, ubah & hapus transaksi tagihan pulsa", grup: "Potongan Gaji", menu: "/tagihanPulsa", bawaan: [], sejak: 5 },
 ];
 
 // role punya salah satu menu yang dibutuhkan aksi

@@ -3,7 +3,7 @@
 import { BASE_URL } from "@/src/lib/apiClient";
 import { getSesiBoleh, headerPengguna } from "@/src/lib/session";
 import { MenuState } from "@/src/types/menu";
-import { JenisPotongan, TitipanDana } from "@/src/types/titipanDana";
+import { JenisPotongan, TitipanDana, TransaksiPulsa } from "@/src/types/titipanDana";
 
 const TITIPAN_TIMEOUT_MS = 20000;
 const BULAN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -38,10 +38,9 @@ async function kirimTitipan(endpoint: string, body: unknown, pesanGagal: string)
     }
 }
 
-// titipan = Titipan Dana, pulsa = Tagihan Pulsa (aturan sama, endpoint & izin sendiri)
+// titipan = Titipan Dana (Tagihan Pulsa punya action sendiri di bawah, per transaksi)
 const JENIS: Record<JenisPotongan, { izin: string; nama: string; simpan: string; hapus: string; ketBawaan: string }> = {
     titipan: { izin: "titipan.kelola", nama: "titipan dana", simpan: "/simpan-titipan-dana", hapus: "/hapus-titipan-dana", ketBawaan: "" },
-    pulsa: { izin: "pulsa.kelola", nama: "tagihan pulsa", simpan: "/simpan-tagihan-pulsa", hapus: "/hapus-tagihan-pulsa", ketBawaan: "Pulsa" },
 };
 const tolak = (nama: string) => ({ error: `Anda tidak punya izin mengelola ${nama}. Hubungi Admin.` });
 
@@ -71,4 +70,38 @@ export async function hapusTitipanDana(bulan: string, jenis: JenisPotongan = "ti
     if (!session) return tolak(info.nama);
     if (!BULAN.test(bulan)) return { error: "Bulan tidak valid." };
     return kirimTitipan(info.hapus, { bulan, role: session.role }, `Gagal menghapus ${info.nama}.`);
+}
+
+// tagihan pulsa: simpan 1 transaksi (idPulsa ada = ubah)
+export async function simpanTransaksiPulsa(data: Omit<TransaksiPulsa, "idPulsa" | "userBuat" | "userUbah"> & { idPulsa?: number }): Promise<MenuState> {
+    const session = await getSesiBoleh("pulsa.kelola");
+    if (!session) return tolak("tagihan pulsa");
+    const harga = Math.round(Number(data.harga));
+    const hargaJual = Math.round(Number(data.hargaJual));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data.tanggal)) return { error: "Tanggal tidak valid." };
+    if (!data.kdPelanggan) return { error: "Pilih anggota dulu." };
+    if (!data.jenis.trim()) return { error: "Pilih jenis dulu." };
+    if (!Number.isFinite(harga) || harga < 0) return { error: "Harga tidak valid." };
+    if (!Number.isFinite(hargaJual) || hargaJual <= 0) return { error: "Harga jual harus lebih dari 0." };
+
+    return kirimTitipan("/simpan-tagihan-pulsa", {
+        ...(data.idPulsa ? { idPulsa: data.idPulsa } : {}),
+        tanggal: data.tanggal,
+        kdPelanggan: String(data.kdPelanggan),
+        nama: data.nama,
+        nomor: data.nomor.trim(),
+        jenis: data.jenis.trim(),
+        harga,
+        hargaJual,
+        keterangan: data.keterangan.trim(),
+        user: session.nama,
+        role: session.role,
+    }, "Gagal menyimpan tagihan pulsa.");
+}
+
+export async function hapusTransaksiPulsa(idPulsa: number): Promise<MenuState> {
+    const session = await getSesiBoleh("pulsa.kelola");
+    if (!session) return tolak("tagihan pulsa");
+    if (!Number.isInteger(idPulsa) || idPulsa <= 0) return { error: "Data tidak valid." };
+    return kirimTitipan("/hapus-tagihan-pulsa", { idPulsa, role: session.role }, "Gagal menghapus tagihan pulsa.");
 }
