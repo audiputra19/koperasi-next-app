@@ -1,3 +1,6 @@
+// titipan = Titipan Dana (SPSI, dll), pulsa = Tagihan Pulsa; aturan & bentuk data sama, tabel terpisah
+export type JenisPotongan = "titipan" | "pulsa";
+
 // 1 baris titipan dana: potongan gaji 1 anggota untuk 1 titipan (mis. SPSI) di 1 bulan
 export interface TitipanDana {
     kdPelanggan: string;

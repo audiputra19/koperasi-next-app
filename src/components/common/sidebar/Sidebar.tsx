@@ -7,7 +7,7 @@ import { bolehBukaMenu } from '@/src/lib/roleAccess';
 import { HakAkses } from '@/src/types/pengaturan';
 import { AuthState, Role, SessionPayload } from '@/src/types/auth';
 import { MenuItem, MenuItemWithDropdown, SidebarMenuItem } from "@/src/types/sidebar";
-import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, HandCoins, HandHeart, PanelLeftClose, PanelLeftOpen, PiggyBank, Settings2, UserRound, Store, Wallet, Warehouse, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FileText, Layers, LayoutDashboard, LogOut, Package, PackageOpen, HandCoins, HandHeart, PanelLeftClose, PanelLeftOpen, PiggyBank, Settings2, Smartphone, UserRound, Store, Wallet, Warehouse, X } from "lucide-react";
 import Image from "next/image";
 import Link from 'next/link';
 import { usePathname } from "next/navigation";
@@ -129,6 +129,12 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
             name: 'Titipan Dana',
             icon: <HandHeart size={18} />,
             path: '/titipanDana',
+        },
+        {
+            id: '12',
+            name: 'Tagihan Pulsa',
+            icon: <Smartphone size={18} />,
+            path: '/tagihanPulsa',
         },
         {
             id: '9',
@@ -283,6 +289,8 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
         "7": "Lainnya",
         "9": "Lainnya",
         "10": "Lainnya",
+        "11": "Lainnya",
+        "12": "Lainnya",
     };
 
     return (

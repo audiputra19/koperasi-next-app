@@ -1,10 +1,13 @@
 import { apiFetch } from "@/src/lib/apiClient"
-import { BulanTitipanDana } from "@/src/types/titipanDana"
+import { BulanTitipanDana, JenisPotongan } from "@/src/types/titipanDana"
+
+const ENDPOINT_GET: Record<JenisPotongan, string> = { titipan: "/get-titipan-dana", pulsa: "/get-tagihan-pulsa" }
 
 export const TitipanDanaService = {
     // isi 1 bulan (YYYY-MM); belum disimpan → isi bulan tersimpan terakhir sebelumnya. kdPelanggan = milik 1 anggota saja
-    getTitipanDana: async (bulan: string, kdPelanggan?: string): Promise<BulanTitipanDana> => {
-        return apiFetch<BulanTitipanDana>('/get-titipan-dana', {
+    // jenis pulsa = Tagihan Pulsa
+    getTitipanDana: async (bulan: string, kdPelanggan?: string, jenis: JenisPotongan = "titipan"): Promise<BulanTitipanDana> => {
+        return apiFetch<BulanTitipanDana>(ENDPOINT_GET[jenis], {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

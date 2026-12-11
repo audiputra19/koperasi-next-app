@@ -35,7 +35,7 @@ export default async function RingkasanPage() {
     // bulan potongan gaji = bulan akhir periode limit (periode 21/11–20/12 → potongan Desember)
     const bulanPotongan = akhirPeriode.clone().startOf("month");
 
-    const [pelangganList, pinjamanList, penjualanList, orderList, pesananPoList, saldoList, riwayatSimpananList, titipanBulan] = kode
+    const [pelangganList, pinjamanList, penjualanList, orderList, pesananPoList, saldoList, riwayatSimpananList, titipanBulan, pulsaBulan] = kode
         ? await Promise.all([
             MenuService.getDaftarPelanggan(kode).catch(() => []),
             PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(() => []),
@@ -45,8 +45,9 @@ export default async function RingkasanPage() {
             SimpananService.getSaldoSimpanan(kode).catch(() => []),
             SimpananService.getDaftarSimpanan({ kdPelanggan: kode }).catch(() => []),
             TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
+            TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode, "pulsa").catch(() => null),
         ])
-        : [[], [], [], [], [], [], [], null];
+        : [[], [], [], [], [], [], [], null, null];
 
     const pelanggan = (Array.isArray(pelangganList) ? pelangganList : []).find((p) => String(p.kode) === kode) ?? null;
 
@@ -93,7 +94,11 @@ export default async function RingkasanPage() {
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
     // titipan dana (SPSI, dll) bulan itu; bulan yang belum disimpan petugas mengikuti bulan sebelumnya
-    const potonganTitipan = titipanBulan?.data ?? [];
+    // tagihan pulsa (Tagihan Pulsa) dengan aturan yang sama
+    const potonganTitipan = [
+        ...(titipanBulan?.data ?? []).map((x) => ({ judul: `Titipan ${x.keterangan}`, ket: "Titipan dana potong gaji", jumlah: x.jumlah })),
+        ...(pulsaBulan?.data ?? []).map((x) => ({ judul: "Tagihan Pulsa", ket: x.keterangan && x.keterangan !== "Pulsa" ? x.keterangan : "Potong gaji", jumlah: x.jumlah })),
+    ];
     const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + (kenaWajib ? wajibBulanan : 0)
         + potonganTitipan.reduce((sum, x) => sum + x.jumlah, 0);
 
@@ -204,8 +209,8 @@ export default async function RingkasanPage() {
                             {potonganTitipan.map((x, i) => (
                                 <div key={`titipan-${i}`} className="flex items-center justify-between gap-3 py-2.5">
                                     <div className="min-w-0">
-                                        <p className="break-words text-sm font-medium">Titipan {x.keterangan}</p>
-                                        <p className="text-xs text-base-content/60">Titipan dana potong gaji</p>
+                                        <p className="break-words text-sm font-medium">{x.judul}</p>
+                                        <p className="break-words text-xs text-base-content/60">{x.ket}</p>
                                     </div>
                                     <span className="shrink-0 whitespace-nowrap text-sm font-bold">{rupiah(x.jumlah)}</span>
                                 </div>

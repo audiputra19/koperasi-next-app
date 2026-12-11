@@ -28,12 +28,13 @@ export const routeAccess: Record<string, Role[]> = {
     "/simpanan": ["Admin", "Pengawas"],
     // titipan dana potong gaji (SPSI, dll) semua anggota; anggota melihat miliknya di Ringkasan
     "/titipanDana": ["Admin", "Pengawas"],
+    "/tagihanPulsa": ["Admin", "Pengawas"],
 };
 
 // versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
 // hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
 // (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
-export const VERSI_HAK_AKSES = 4;
+export const VERSI_HAK_AKSES = 5;
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
 export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
@@ -54,6 +55,7 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: nu
     { path: "/belanja", nama: "Belanja", grup: "Marketplace" },
     { path: "/simpanan", nama: "Simpanan Anggota", grup: "Simpanan", sejak: 3 },
     { path: "/titipanDana", nama: "Titipan Dana", grup: "Simpanan", sejak: 4 },
+    { path: "/tagihanPulsa", nama: "Tagihan Pulsa", grup: "Simpanan", sejak: 5 },
     { path: "/kreditBarang", nama: "Kredit Barang", grup: "Pinjaman", sejak: 2 },
     { path: "/kasbon", nama: "Kasbon Mingguan", grup: "Pinjaman", sejak: 2 },
     { path: "/sukarela", nama: "Sukarela", grup: "Pinjaman", sejak: 2 },
@@ -90,6 +92,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/kreditBarang","/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
     { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },
     { id: "titipan.kelola", nama: "Simpan & hapus titipan dana per bulan", grup: "Simpanan", menu: "/titipanDana", bawaan: [], sejak: 4 },
+    { id: "pulsa.kelola", nama: "Simpan & hapus tagihan pulsa per bulan", grup: "Simpanan", menu: "/tagihanPulsa", bawaan: [], sejak: 5 },
 ];
 
 // role punya salah satu menu yang dibutuhkan aksi

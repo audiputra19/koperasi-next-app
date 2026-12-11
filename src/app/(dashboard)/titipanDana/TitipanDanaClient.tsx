@@ -7,20 +7,35 @@ import { useToast } from "@/src/context/ToastContext";
 import { hapusTitipanDana, simpanTitipanDana } from "@/src/features/titipanDana/action";
 import { cn } from "@/src/lib/cn";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { BulanTitipanDana } from "@/src/types/titipanDana";
-import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, HandHeart, Info, RotateCcw, Save, Search, Trash2, X } from "lucide-react";
+import { BulanTitipanDana, JenisPotongan } from "@/src/types/titipanDana";
+import { CalendarClock, ChevronLeft, ChevronRight, CircleCheck, HandHeart, Info, RotateCcw, Save, Search, Smartphone, Trash2, Users, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 
 interface TitipanDanaClientProps {
+    jenis?: JenisPotongan; // titipan (Titipan Dana) | pulsa (Tagihan Pulsa), tampilan & aturan sama
     bulan: string; // YYYY-MM
     bulanBawaan: string;
     isi: BulanTitipanDana | null; // null = gagal mengambil data
     pelanggan: DaftarPelanggan[];
 }
 
-type Anggota = { kode: string; nama: string; label: string };
+// teks & aturan per jenis. ketWajib false = keterangan boleh kosong (diisi ketBawaan); rekap = ringkasan per keterangan
+const INFO = {
+    titipan: {
+        judul: "Titipan Dana", sub: "Titipan potong gaji per bulan (SPSI, dll)", path: "/titipanDana", izin: "titipan.kelola",
+        kata: "titipan", Kata: "Titipan", labelKet: "Titipan", placeholderKet: "Titipan (mis. SPSI)", ketWajib: true, ketBawaan: "",
+        labelJumlah: "Jenis Titipan", rekap: true, ikon: <HandHeart size={24} />,
+    },
+    pulsa: {
+        judul: "Tagihan Pulsa", sub: "Tagihan pulsa potong gaji per bulan", path: "/tagihanPulsa", izin: "pulsa.kelola",
+        kata: "tagihan pulsa", Kata: "Tagihan", labelKet: "Keterangan", placeholderKet: "No. HP (opsional)", ketWajib: false, ketBawaan: "Pulsa",
+        labelJumlah: "Jumlah Tagihan", rekap: false, ikon: <Smartphone size={24} />,
+    },
+};
+
+type Anggota = { kode: string; nama: string; label: string; kategori: number };
 type Baris = { id: number; kode: string; nama: string; keterangan: string; jumlah: string };
 
 const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -35,11 +50,14 @@ const formatInput = (teks: string) => {
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 const ringkas = (b: Baris[]) => JSON.stringify(b.map((x) => [x.kode, x.keterangan.trim(), angka(x.jumlah)]));
 
-export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }: TitipanDanaClientProps) {
+export default function TitipanDanaClient({ jenis = "titipan", bulan, bulanBawaan, isi, pelanggan }: TitipanDanaClientProps) {
+    const info = INFO[jenis];
+    const ketKosong = (ket: string) => info.ketWajib && !ket.trim();
+    const ketAkhir = (ket: string) => ket.trim() || info.ketBawaan;
     const router = useRouter();
     const { showToast, konfirmasi } = useToast();
     // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
-    const bolehKelola = useBoleh()("titipan.kelola");
+    const bolehKelola = useBoleh()(info.izin);
 
     const barisAwal = useMemo<Baris[]>(
         () => (isi?.data ?? []).map((d, i) => ({ id: i + 1, kode: d.kdPelanggan, nama: d.nama, keterangan: d.keterangan, jumlah: formatInput(String(d.jumlah)) })),
@@ -48,7 +66,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
     const [baris, setBaris] = useState<Baris[]>(barisAwal);
     const idBerikut = useRef(barisAwal.length + 1);
     const [cari, setCari] = useState("");
-    const [titipanBaru, setTitipanBaru] = useState(() => isi?.data[0]?.keterangan ?? "");
+    const [titipanBaru, setTitipanBaru] = useState(() => (info.ketWajib ? isi?.data[0]?.keterangan ?? "" : ""));
     const [jumlahBaru, setJumlahBaru] = useState("");
     const [proses, setProses] = useState<"simpan" | "hapus" | null>(null);
     const prosesRef = useRef(false);
@@ -63,7 +81,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
         () => pelanggan.map((p) => {
             const kode = String(p.kode);
             const nama = String(p.nama ?? "").trim();
-            return { kode, nama, label: `${kode} - ${nama}` };
+            return { kode, nama, label: `${kode} - ${nama}`, kategori: Number(p.idKategori) || 0 };
         }),
         [pelanggan]
     );
@@ -100,22 +118,22 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
         if (!/^\d{4}-\d{2}$/.test(b) || b === bulan) return;
         if (berubah && !(await konfirmasi({
             judul: "Perubahan belum disimpan",
-            pesan: `Perubahan titipan ${namaBulan(bulan)} akan hilang kalau pindah bulan.`,
+            pesan: `Perubahan ${info.kata} ${namaBulan(bulan)} akan hilang kalau pindah bulan.`,
             teksYa: "Pindah",
             teksBatal: "Tetap di sini",
             bahaya: true,
         }))) return;
-        router.push(`/titipanDana?bulan=${b}`);
+        router.push(`${info.path}?bulan=${b}`);
     };
 
     const tambah = (a: Anggota) => {
-        const ket = titipanBaru.trim();
+        const ket = ketAkhir(titipanBaru);
         if (!ket) {
             showToast("Isi nama titipan dulu (mis. SPSI).", "warning");
             return;
         }
         if (baris.some((b) => b.kode === a.kode && b.keterangan.trim().toLowerCase() === ket.toLowerCase())) {
-            showToast(`Titipan ${ket} ${a.nama || a.kode} sudah ada.`, "info");
+            showToast(`${info.Kata} ${ket} ${a.nama || a.kode} sudah ada.`, "info");
             return;
         }
         const id = idBerikut.current++;
@@ -123,30 +141,69 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
         setCari("");
     };
 
+    // semua anggota koperasi (kategori 1, urut nama) dengan titipan & jumlah dari isian di atas; yang sudah ada dilewati
+    const tambahSemua = () => {
+        const ket = ketAkhir(titipanBaru);
+        if (!ket) {
+            showToast("Isi nama titipan dulu (mis. SPSI).", "warning");
+            return;
+        }
+        const ada = new Set(baris.filter((b) => ketAkhir(b.keterangan).toLowerCase() === ket.toLowerCase()).map((b) => b.kode));
+        const baru = daftarAnggota
+            .filter((a) => a.kategori === 1 && !ada.has(a.kode))
+            .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
+            .map((a) => ({ id: idBerikut.current++, kode: a.kode, nama: a.nama, keterangan: ket, jumlah: jumlahBaru }));
+        if (baru.length === 0) {
+            showToast(`Semua anggota sudah punya ${info.kata} ${ket}.`, "info");
+            return;
+        }
+        setBaris((lama) => [...lama, ...baru]);
+        setCari("");
+        showToast(`${baru.length} anggota ditambahkan${jumlahBaru ? "" : ", isi jumlahnya"}.`, "success");
+    };
+
+    // isi jumlah dari isian di atas ke semua baris yang tampil (ikut pencarian / pilihan rekap)
+    const isiSemuaJumlah = async () => {
+        const nilai = angka(jumlahBaru);
+        if (!nilai) {
+            showToast("Isi jumlahnya dulu di kolom Jumlah.", "warning");
+            return;
+        }
+        const target = new Set(tampil.map(({ b }) => b.id));
+        const terisi = tampil.filter(({ b }) => angka(b.jumlah) > 0 && angka(b.jumlah) !== nilai).length;
+        if (terisi > 0 && !(await konfirmasi({
+            judul: "Isi semua jumlah?",
+            pesan: `${target.size} baris diisi ${rupiah(nilai)}. ${terisi} baris yang sudah berisi nilai lain ikut diganti.`,
+            teksYa: "Isi semua",
+            teksBatal: "Batal",
+        }))) return;
+        setBaris((lama) => lama.map((b) => (target.has(b.id) ? { ...b, jumlah: formatInput(String(nilai)) } : b)));
+    };
+
     const ubahBaris = (id: number, isiBaru: Partial<Baris>) => setBaris((lama) => lama.map((b) => (b.id === id ? { ...b, ...isiBaru } : b)));
 
     const simpan = async () => {
         if (prosesRef.current || !bisaSimpan) return;
-        const belum = baris.find((b) => !b.keterangan.trim() || angka(b.jumlah) <= 0);
+        const belum = baris.find((b) => ketKosong(b.keterangan) || angka(b.jumlah) <= 0);
         if (belum) {
             setCari("");
-            showToast(`Titipan & jumlah untuk ${belum.nama || belum.kode} belum lengkap.`, "warning");
+            showToast(`${info.labelKet} & jumlah untuk ${belum.nama || belum.kode} belum lengkap.`, "warning");
             return;
         }
         const sudah = new Set<string>();
         for (const b of baris) {
-            const kunci = `${b.kode}\n${b.keterangan.trim().toLowerCase()}`;
+            const kunci = `${b.kode}\n${ketAkhir(b.keterangan).toLowerCase()}`;
             if (sudah.has(kunci)) {
-                showToast(`Titipan ${b.keterangan.trim()} ${b.nama || b.kode} tercantum lebih dari sekali.`, "warning");
+                showToast(`${info.Kata} ${ketAkhir(b.keterangan)} ${b.nama || b.kode} tercantum lebih dari sekali.`, "warning");
                 return;
             }
             sudah.add(kunci);
         }
         if (!(await konfirmasi({
-            judul: `Simpan Titipan ${namaBulan(bulan)}`,
+            judul: `Simpan ${info.judul} ${namaBulan(bulan)}`,
             pesan: baris.length > 0
                 ? `${baris.length} baris (${jumlahAnggota} anggota), total ${rupiah(total)}.`
-                : `Semua titipan ${namaBulan(bulan)} dikosongkan.`,
+                : `Semua ${info.kata} ${namaBulan(bulan)} dikosongkan.`,
             teksYa: "Simpan",
             teksBatal: "Periksa lagi",
         }))) return;
@@ -155,13 +212,13 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
         setProses("simpan");
         try {
             const hasil = await simpanTitipanDana(bulan, baris.map((b) => ({
-                kdPelanggan: b.kode, nama: b.nama, keterangan: b.keterangan.trim(), jumlah: angka(b.jumlah),
-            })));
+                kdPelanggan: b.kode, nama: b.nama, keterangan: ketAkhir(b.keterangan), jumlah: angka(b.jumlah),
+            })), jenis);
             if (hasil.error) {
                 showToast(hasil.error, "error");
                 return;
             }
-            showToast(hasil.success || "Titipan dana tersimpan.", "success");
+            showToast(hasil.success || `${info.judul} tersimpan.`, "success");
             router.refresh();
         } catch {
             showToast("Gagal terhubung ke server, data belum tersimpan.", "error");
@@ -174,8 +231,8 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
     const hapusBulan = async () => {
         if (prosesRef.current) return;
         if (!(await konfirmasi({
-            judul: `Hapus Titipan ${namaBulan(bulan)}?`,
-            pesan: "Semua titipan bulan ini dihapus. Isian bulan ini akan kembali mengikuti bulan sebelumnya.",
+            judul: `Hapus ${info.judul} ${namaBulan(bulan)}?`,
+            pesan: `Semua ${info.kata} bulan ini dihapus. Isian bulan ini akan kembali mengikuti bulan sebelumnya.`,
             teksYa: "Hapus",
             teksBatal: "Batal",
             bahaya: true,
@@ -184,12 +241,12 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
         prosesRef.current = true;
         setProses("hapus");
         try {
-            const hasil = await hapusTitipanDana(bulan);
+            const hasil = await hapusTitipanDana(bulan, jenis);
             if (hasil.error) {
                 showToast(hasil.error, "error");
                 return;
             }
-            showToast(hasil.success || "Titipan dana dihapus.", "success");
+            showToast(hasil.success || `${info.judul} dihapus.`, "success");
             router.refresh();
         } catch {
             showToast("Gagal terhubung ke server.", "error");
@@ -205,7 +262,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
             ? <>Tersimpan{isi.userUbah ? ` oleh ${isi.userUbah}` : ""}{isi.tanggalUbah ? <span className="whitespace-nowrap"> · {moment(isi.tanggalUbah).tz("Asia/Jakarta").format("DD/MM/YYYY HH:mm")}</span> : null}</>
             : dariBulanLain
                 ? <>Belum disimpan · diisi dari <span className="whitespace-nowrap">{namaBulan(isi.bulanSumber as string)}</span></>
-                : "Belum ada data titipan";
+                : `Belum ada data ${info.kata}`;
 
     return (
         <div className="flex flex-col gap-3 w-full max-w-[1440px]">
@@ -216,11 +273,11 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex items-center gap-4 min-w-0">
                             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
-                                <HandHeart size={24} />
+                                {info.ikon}
                             </span>
                             <div className="min-w-0">
-                                <h1 className="text-xl font-bold">Titipan Dana</h1>
-                                <p className="text-sm text-base-content/60">Titipan potong gaji per bulan (SPSI, dll)</p>
+                                <h1 className="text-xl font-bold">{info.judul}</h1>
+                                <p className="text-sm text-base-content/60">{info.sub}</p>
                             </div>
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -257,11 +314,11 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                             <p className="truncate text-sm font-bold sm:text-base">{jumlahAnggota} orang</p>
                         </div>
                         <div className="min-w-0 rounded-xl bg-base-200/60 px-3 py-2.5">
-                            <p className="truncate text-xs text-base-content/60">Jenis Titipan</p>
-                            <p className="truncate text-sm font-bold sm:text-base">{daftarTitipan.length}</p>
+                            <p className="truncate text-xs text-base-content/60">{info.labelJumlah}</p>
+                            <p className="truncate text-sm font-bold sm:text-base">{info.rekap ? daftarTitipan.length : baris.length}</p>
                         </div>
                         <div className="min-w-0 rounded-xl bg-primary/10 px-3 py-2.5">
-                            <p className="truncate text-xs text-base-content/60">Total Titipan</p>
+                            <p className="truncate text-xs text-base-content/60">Total {info.Kata}</p>
                             <p className="truncate text-sm font-bold text-primary sm:text-base">{rupiah(total)}</p>
                         </div>
                     </div>
@@ -283,22 +340,34 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
 
             {!isi ? (
                 <div className="rounded-2xl border border-base-300 bg-base-100 p-8 text-center text-sm text-base-content/60 shadow-sm">
-                    Data titipan dana gagal dimuat. Muat ulang halaman; kalau tetap gagal, backend mungkin belum diperbarui.
+                    Data {info.kata} gagal dimuat. Muat ulang halaman; kalau tetap gagal, backend mungkin belum diperbarui.
                 </div>
             ) : (
                 <div className="overflow-clip rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                     {/* TAMBAH ANGGOTA */}
                     {bolehKelola && (
                         <div className="flex flex-col gap-2 border-b border-base-300 bg-base-200/40 p-3 sm:p-4">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Tambah Titipan</p>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/60">Tambah {info.Kata}</p>
+                                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                                    <button type="button" onClick={tambahSemua} className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/15 cursor-pointer">
+                                        <Users size={14} /> Semua anggota
+                                    </button>
+                                    {tampil.length > 0 && (
+                                        <button type="button" onClick={isiSemuaJumlah} className="whitespace-nowrap rounded-lg bg-base-100 px-2.5 py-1.5 text-xs font-semibold shadow-sm hover:bg-base-300 cursor-pointer">
+                                            {tampil.length === baris.length ? "Isi semua jumlah" : `Isi ${tampil.length} jumlah`}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
                             <div className="grid grid-cols-2 gap-2 md:grid-cols-[minmax(0,1fr)_180px_150px]">
                                 <input
                                     list="daftar-titipan"
                                     maxLength={100}
                                     value={titipanBaru}
                                     onChange={(e) => setTitipanBaru(e.target.value)}
-                                    aria-label="Nama titipan"
-                                    placeholder="Titipan (mis. SPSI)"
+                                    aria-label={info.labelKet}
+                                    placeholder={info.placeholderKet}
                                     className="input h-11 w-full min-w-0 rounded-xl md:order-2"
                                 />
                                 <div className="relative min-w-0 md:order-3">
@@ -307,7 +376,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                                         inputMode="numeric"
                                         value={jumlahBaru}
                                         onChange={(e) => setJumlahBaru(formatInput(e.target.value))}
-                                        aria-label="Jumlah titipan"
+                                        aria-label={`Jumlah ${info.kata}`}
                                         placeholder="Jumlah"
                                         className="input h-11 w-full rounded-xl pl-9 text-right"
                                     />
@@ -331,8 +400,10 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                     {/* REKAP PER TITIPAN + CARI */}
                     <div className="flex flex-col gap-3 border-b border-base-300 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex min-w-0 flex-wrap gap-2">
-                            {rekap.length === 0 ? (
-                                <span className="text-xs text-base-content/50">Belum ada titipan di bulan ini.</span>
+                            {!info.rekap ? (
+                                <span className="text-xs text-base-content/50">{jumlahAnggota} anggota · {rupiah(total)}</span>
+                            ) : rekap.length === 0 ? (
+                                <span className="text-xs text-base-content/50">Belum ada {info.kata} di bulan ini.</span>
                             ) : rekap.map((r) => (
                                 <button
                                     key={r.nama}
@@ -350,7 +421,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                         </div>
                         <label className="relative block w-full shrink-0 lg:w-[260px]">
                             <Search size={16} className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
-                            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari anggota / titipan" className="input input-sm h-9 w-full rounded-lg pl-9 pr-8" />
+                            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={`Cari anggota / ${info.labelKet.toLowerCase()}`} className="input input-sm h-9 w-full rounded-lg pl-9 pr-8" />
                             {cari && (
                                 <button type="button" aria-label="Hapus pencarian" onClick={() => setCari("")} className="absolute z-10 right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-base-content/50 hover:bg-base-200 cursor-pointer">
                                     <X size={14} />
@@ -363,20 +434,20 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                     <div className="hidden grid-cols-[44px_minmax(0,1fr)_200px_160px_40px] gap-3 border-b border-base-300 bg-base-200/40 px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-base-content/60 md:grid">
                         <span>No</span>
                         <span>Anggota</span>
-                        <span>Titipan</span>
+                        <span>{info.labelKet}</span>
                         <span className="text-right">Jumlah</span>
                         <span />
                     </div>
                     {tampil.length === 0 ? (
                         <p className="py-10 text-center text-sm text-base-content/50">
                             {baris.length === 0
-                                ? bolehKelola ? "Belum ada titipan. Isi nama titipan & jumlah, lalu cari anggota di atas." : "Belum ada titipan di bulan ini."
+                                ? bolehKelola ? `Belum ada ${info.kata}. Isi ${info.ketWajib ? "nama titipan & " : ""}jumlah, lalu cari anggota di atas.` : `Belum ada ${info.kata} di bulan ini.`
                                 : "Tidak ada yang cocok dengan pencarian."}
                         </p>
                     ) : (
                         <div className="flex flex-col divide-y divide-base-200">
                             {tampil.map(({ b, no }) => {
-                                const kurang = bolehKelola && (!b.keterangan.trim() || angka(b.jumlah) <= 0);
+                                const kurang = bolehKelola && (ketKosong(b.keterangan) || angka(b.jumlah) <= 0);
                                 return (
                                     <div
                                         key={b.id}
@@ -403,11 +474,11 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                                                 <input
                                                     list="daftar-titipan"
                                                     maxLength={100}
-                                                    aria-label={`Titipan ${b.nama}`}
+                                                    aria-label={`${info.labelKet} ${b.nama}`}
                                                     value={b.keterangan}
                                                     onChange={(e) => ubahBaris(b.id, { keterangan: e.target.value })}
-                                                    placeholder="Titipan"
-                                                    className={cn("input input-sm h-9 w-full min-w-0 rounded-lg md:col-start-3 md:row-start-1", !b.keterangan.trim() && "border-error")}
+                                                    placeholder={info.ketWajib ? info.labelKet : info.ketBawaan}
+                                                    className={cn("input input-sm h-9 w-full min-w-0 rounded-lg md:col-start-3 md:row-start-1", ketKosong(b.keterangan) && "border-error")}
                                                 />
                                                 <div className="relative col-span-2 min-w-0 md:col-span-1 md:col-start-4 md:row-start-1">
                                                     <span className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 text-xs text-base-content/50">Rp</span>
@@ -423,7 +494,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                                             </>
                                         ) : (
                                             <>
-                                                <span className="col-start-1 row-start-2 truncate text-sm md:col-start-3 md:row-start-1">{b.keterangan}</span>
+                                                <span className="col-start-1 row-start-2 truncate text-sm md:col-start-3 md:row-start-1">{ketAkhir(b.keterangan)}</span>
                                                 <span className="col-span-2 row-start-2 whitespace-nowrap text-right text-sm font-semibold md:col-span-1 md:col-start-4 md:row-start-1">{rupiah(angka(b.jumlah))}</span>
                                             </>
                                         )}
@@ -448,7 +519,7 @@ export default function TitipanDanaClient({ bulan, bulanBawaan, isi, pelanggan }
                                         type="button"
                                         onClick={hapusBulan}
                                         disabled={!!proses}
-                                        aria-label="Hapus titipan bulan ini"
+                                        aria-label={`Hapus ${info.kata} bulan ini`}
                                         className="flex h-11 w-11 items-center justify-center rounded-xl text-base-content/60 hover:bg-base-200 disabled:opacity-50 cursor-pointer"
                                     >
                                         <Trash2 size={18} />
