@@ -22,12 +22,12 @@ export default async function CetakPinjaman({ searchParams }: PageProps) {
         idPinjaman ? PinjamanService.getDaftarPinjaman({ idPinjaman }).catch(() => []) : Promise.resolve([]),
     ]);
     const pinjaman = daftar[0];
-    if (!pinjaman) redirect("/simpanPinjam");
+    if (!pinjaman) redirect("/kreditBarang");
 
     // hanya pemohon sendiri atau Admin (izin pinjaman.proses)
     const milikSaya = String(pinjaman.kdPelanggan) === String(session?.userId);
     if (!milikSaya && !bolehAksi(session?.role, "pinjaman.proses", hakAkses)) {
-        redirect(INFO_JENIS[pinjaman.jenis]?.path ?? "/simpanPinjam");
+        redirect(INFO_JENIS[pinjaman.jenis]?.path ?? "/kreditBarang");
     }
 
     return (

@@ -21,7 +21,6 @@ export const routeAccess: Record<string, Role[]> = {
     "/belanja": ["Admin", "Kasir", "Pengawas", "Anggota"],
     "/settings": ["Admin"],
     // pinjaman: bawaan semua role bisa mengajukan
-    "/simpanPinjam": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kreditBarang": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/kasbon": ["Admin", "Pengawas", "Kasir", "Anggota"],
     "/sukarela": ["Admin", "Pengawas", "Kasir", "Anggota"],
@@ -52,7 +51,6 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: nu
     { path: "/preOrder", nama: "Pre Order", grup: "Marketplace" },
     { path: "/belanja", nama: "Belanja", grup: "Marketplace" },
     { path: "/simpanan", nama: "Simpanan Anggota", grup: "Simpanan", sejak: 3 },
-    { path: "/simpanPinjam", nama: "Simpan Pinjam", grup: "Pinjaman", sejak: 2 },
     { path: "/kreditBarang", nama: "Kredit Barang", grup: "Pinjaman", sejak: 2 },
     { path: "/kasbon", nama: "Kasbon Mingguan", grup: "Pinjaman", sejak: 2 },
     { path: "/sukarela", nama: "Sukarela", grup: "Pinjaman", sejak: 2 },
@@ -86,7 +84,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "laporan.rugiLaba", nama: "Laporan Rugi Laba", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
     { id: "laporan.pinjaman", nama: "Laporan Pinjaman", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas", "Anggota"], sejak: 2 },
     { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
-    { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/simpanPinjam", "/kreditBarang", "/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
+    { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/kreditBarang","/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
     { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },
 ];
 

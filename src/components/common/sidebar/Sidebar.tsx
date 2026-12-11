@@ -129,7 +129,6 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
             name: 'Pinjaman',
             icon: <HandCoins size={18} />,
             subMenu: [
-                { id: '9-1', name: 'Simpan Pinjam', path: '/simpanPinjam' },
                 { id: '9-2', name: 'Kredit Barang', path: '/kreditBarang' },
                 { id: '9-3', name: 'Kasbon Mingguan', path: '/kasbon' },
                 { id: '9-4', name: 'Sukarela', path: '/sukarela' }

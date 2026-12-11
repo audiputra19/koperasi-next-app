@@ -219,7 +219,7 @@ export default async function RingkasanPage() {
                                     return (
                                         <Link
                                             key={p.idPinjaman}
-                                            href={info?.path ?? "/simpanPinjam"}
+                                            href={info?.path ?? "/kreditBarang"}
                                             className="group flex flex-col gap-2.5 rounded-xl border border-base-300 p-3.5 transition-colors hover:border-primary/40 hover:bg-primary/5"
                                         >
                                             <div className="flex items-start justify-between gap-3">

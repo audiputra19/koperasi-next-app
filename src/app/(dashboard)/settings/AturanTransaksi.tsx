@@ -104,8 +104,9 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
     const metodeAktif = pisah(isi.metodeAktif);
     const metodePembelianAktif = pisah(isi.metodePembelianAktif);
     const daftarSatuan = pisah(isi.daftarSatuan);
-    const pinjamanTutup = pisah(isi.pinjamanTutup);
     const JENIS_PINJAMAN = Object.keys(INFO_JENIS) as JenisPinjaman[];
+    // jenis yang sudah dihapus dari sistem (mis. simpan_pinjam) diabaikan
+    const pinjamanTutup = pisah(isi.pinjamanTutup).filter((j) => JENIS_PINJAMAN.includes(j as JenisPinjaman));
     const ubahPinjamanBuka = (j: JenisPinjaman, buka: boolean) => {
         const baru = buka ? pinjamanTutup.filter((x) => x !== j) : [...pinjamanTutup, j];
         ubah("pinjamanTutup", JENIS_PINJAMAN.filter((x) => baru.includes(x)).join(","));

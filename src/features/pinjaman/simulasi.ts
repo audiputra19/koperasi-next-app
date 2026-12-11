@@ -14,12 +14,6 @@ export type InfoJenis = {
     topup: boolean; sederhana: boolean; ttdPemohon: boolean; mingguan: boolean; tanpaBagiHasil: boolean;
 };
 export const INFO_JENIS: Record<JenisPinjaman, InfoJenis> = {
-    simpan_pinjam: {
-        nama: "Simpan Pinjam",
-        path: "/simpanPinjam",
-        keteranganBunga: "Bagi hasil flat per bulan: 2,5% (1–4 bulan), 2,75% (5–8 bulan), 3% (9–12 bulan). Maksimal Rp 10.000.000.",
-        maksJumlah: 10_000_000, maksLama: 12, maksBerjalan: 2, topup: true, sederhana: false, ttdPemohon: true, mingguan: false, tanpaBagiHasil: false,
-    },
     kredit_barang: {
         nama: "Kredit Barang",
         path: "/kreditBarang",
@@ -43,18 +37,15 @@ export const INFO_JENIS: Record<JenisPinjaman, InfoJenis> = {
 // kasbon: hari terakhir pengajuan dalam seminggu (1 = Senin). Admin s/d Jumat, lainnya s/d Kamis.
 export const hariKasbonTerakhir = (role?: string) => (role === "Admin" ? 5 : 4);
 
-export function bungaPinjaman(jenis: JenisPinjaman, lamaAngsuran: number) {
+export function bungaPinjaman(jenis: JenisPinjaman) {
     if (INFO_JENIS[jenis].tanpaBagiHasil) return 0;
-    if (jenis === "kredit_barang") return 2.25;
-    if (lamaAngsuran <= 4) return 2.5;
-    if (lamaAngsuran <= 8) return 2.75;
-    return 3;
+    return 2.25; // kredit_barang
 }
 
 // angsuran pokok dibulatkan ke rupiah; selisih pembulatan masuk ke angsuran terakhir sehingga sisa tepat 0 (lunas)
 // bungaTersimpan: pengajuan yang sudah disimpan memakai persen bagi hasil saat diajukan
 export function hitungSimulasi(jenis: JenisPinjaman, jumlah: number, lamaAngsuran: number, bungaTersimpan?: number) {
-    const bungaPersen = bungaTersimpan ?? bungaPinjaman(jenis, lamaAngsuran);
+    const bungaPersen = bungaTersimpan ?? bungaPinjaman(jenis);
     const angsuranPokok = Math.round(jumlah / lamaAngsuran);
     const bungaPerBulan = Math.round(jumlah * bungaPersen / 100);
     const totalBunga = bungaPerBulan * lamaAngsuran;

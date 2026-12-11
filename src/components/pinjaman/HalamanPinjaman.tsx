@@ -6,7 +6,7 @@ import { getSession } from "@/src/lib/session";
 import { JenisPinjaman } from "@/src/types/pinjaman";
 import PinjamanClient from "./PinjamanClient";
 
-// isi halaman Simpan Pinjam & Kredit Barang (server). Admin (izin pinjaman.proses) melihat semua pengajuan,
+// isi halaman Kredit Barang, Kasbon & Sukarela (server). Admin (izin pinjaman.proses) melihat semua pengajuan,
 // role lain hanya pengajuannya sendiri.
 export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman }) {
     const [session, hakAkses, pengaturan] = await Promise.all([getSession(), PengaturanService.getHakAkses(), PengaturanService.getPengaturan()]);

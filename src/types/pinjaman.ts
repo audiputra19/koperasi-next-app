@@ -1,4 +1,5 @@
-export type JenisPinjaman = "simpan_pinjam" | "kredit_barang" | "kasbon" | "sukarela";
+// Simpan Pinjam (simpan_pinjam) sudah dihapus dari sistem; datanya disembunyikan backend
+export type JenisPinjaman = "kredit_barang" | "kasbon" | "sukarela";
 
 // lunas = dilunasi lewat top up pinjaman baru (lunas karena angsuran habis tetap "disetujui", dihitung dari tanggal)
 export type StatusPinjaman = "menunggu" | "disetujui" | "ditolak" | "batal" | "lunas";

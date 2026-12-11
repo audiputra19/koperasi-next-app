@@ -132,8 +132,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         }
     };
 
-    // batas pinjaman berjalan per jenis (Simpan Pinjam/Kredit Barang 2, Sukarela 1); kalau penuh:
-    // Simpan Pinjam/Kredit Barang wajib top up pinjaman yang angsurannya ≥ 50%, Sukarela tunggu lunas.
+    // batas pinjaman berjalan per jenis (Kredit Barang 2, Sukarela 1); kalau penuh:
+    // Kredit Barang wajib top up pinjaman yang angsurannya ≥ 50%, Sukarela tunggu lunas.
     // Kasbon: sekali per minggu, diajukan Senin–Kamis (Admin s/d Jumat).
     const { berjalan, bisaTopup, kasbonMingguIni } = useMemo(() => {
         const lain = pinjamanSaya.filter((p) => p.idPinjaman !== sedangEdit?.idPinjaman);

@@ -19,7 +19,7 @@ interface Props {
 
 const angka = (n: number) => Math.round(n).toLocaleString("id-ID");
 
-const URUTAN_JENIS: JenisPinjaman[] = ["simpan_pinjam", "kredit_barang", "kasbon", "sukarela"];
+const URUTAN_JENIS: JenisPinjaman[] = ["kredit_barang", "kasbon", "sukarela"];
 
 export default function LaporanPinjamanClient({
     dataLaporan,
