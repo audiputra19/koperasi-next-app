@@ -5,6 +5,7 @@ import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { PinjamanService } from "@/src/features/pinjaman/pinjaman.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { SimpananService } from "@/src/features/simpanan/simpanan.service";
+import { TitipanDanaService } from "@/src/features/titipanDana/titipanDana.service";
 import { INFO_JENIS, bulanPertamaAngsuran, hitungSimulasi, namaBulanAngsuran, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { ArrowRight, ClipboardList, HandCoins, PiggyBank, Receipt, Scissors, ShoppingCart, Wallet } from "lucide-react";
 import moment from "moment-timezone";
@@ -31,8 +32,10 @@ export default async function RingkasanPage() {
         ? sekarang.clone().startOf("month")
         : (sekarang.date() >= tglReset ? sekarang.clone() : sekarang.clone().subtract(1, "month")).startOf("month").date(tglReset);
     const akhirPeriode = awalPeriode.clone().add(1, "month").subtract(1, "day");
+    // bulan potongan gaji = bulan akhir periode limit (periode 21/11–20/12 → potongan Desember)
+    const bulanPotongan = akhirPeriode.clone().startOf("month");
 
-    const [pelangganList, pinjamanList, penjualanList, orderList, pesananPoList, saldoList, riwayatSimpananList] = kode
+    const [pelangganList, pinjamanList, penjualanList, orderList, pesananPoList, saldoList, riwayatSimpananList, titipanBulan] = kode
         ? await Promise.all([
             MenuService.getDaftarPelanggan(kode).catch(() => []),
             PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(() => []),
@@ -41,8 +44,9 @@ export default async function RingkasanPage() {
             PenjualanService.getPesananPreOrder({ kdPelanggan: kode, status: "menunggu" }).catch(() => []),
             SimpananService.getSaldoSimpanan(kode).catch(() => []),
             SimpananService.getDaftarSimpanan({ kdPelanggan: kode }).catch(() => []),
+            TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
         ])
-        : [[], [], [], [], [], [], []];
+        : [[], [], [], [], [], [], [], null];
 
     const pelanggan = (Array.isArray(pelangganList) ? pelangganList : []).find((p) => String(p.kode) === kode) ?? null;
 
@@ -77,7 +81,6 @@ export default async function RingkasanPage() {
     // ===== potongan gaji bulan ini =====
     // bulan potongan = bulan akhir periode limit (periode 21/11–20/12 → potongan Desember, angsuran dianggap terbayar tgl 21).
     // angsuran: pinjaman disetujui yang punya angsuran di bulan itu (angsuran terakhir ikut selisih pembulatan).
-    const bulanPotongan = akhirPeriode.clone().startOf("month");
     const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
     const teksBulanPotongan = `${NAMA_BULAN[bulanPotongan.month()]} ${bulanPotongan.year()}`;
     const potonganPinjaman = pinjaman
@@ -89,7 +92,10 @@ export default async function RingkasanPage() {
             return { id: p.idPinjaman, nama: INFO_JENIS[p.jenis]?.nama ?? p.jenis, no: p.noPinjaman, ke, lama: p.lamaAngsuran, nilai: baris?.angsuran ?? 0 };
         })
         .filter((x): x is NonNullable<typeof x> => x !== null);
-    const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + (kenaWajib ? wajibBulanan : 0);
+    // titipan dana (SPSI, dll) bulan itu; bulan yang belum disimpan petugas mengikuti bulan sebelumnya
+    const potonganTitipan = titipanBulan?.data ?? [];
+    const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + (kenaWajib ? wajibBulanan : 0)
+        + potonganTitipan.reduce((sum, x) => sum + x.jumlah, 0);
 
     // ===== pesanan yang belum diproses kasir =====
     const order = (Array.isArray(orderList) ? orderList : []).filter((o) => String(o.kdPelanggan) === kode);
@@ -195,6 +201,15 @@ export default async function RingkasanPage() {
                                 </div>
                                 <span className={cn("shrink-0 whitespace-nowrap text-sm font-bold", !kenaWajib && "text-base-content/40")}>{kenaWajib ? rupiah(wajibBulanan) : "-"}</span>
                             </div>
+                            {potonganTitipan.map((x, i) => (
+                                <div key={`titipan-${i}`} className="flex items-center justify-between gap-3 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="break-words text-sm font-medium">Titipan {x.keterangan}</p>
+                                        <p className="text-xs text-base-content/60">Titipan dana potong gaji</p>
+                                    </div>
+                                    <span className="shrink-0 whitespace-nowrap text-sm font-bold">{rupiah(x.jumlah)}</span>
+                                </div>
+                            ))}
                         </div>
                     </div>
                 </div>
