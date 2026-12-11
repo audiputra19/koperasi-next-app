@@ -8,7 +8,9 @@ import { cn } from "@/src/lib/cn";
 import { useKasirStore } from "@/src/store/useKasirStore";
 import { SessionPayload } from "@/src/types/auth";
 import { DaftarPenjualan, DataPelanggan } from "@/src/types/penjualan";
-import { SquarePen, Trash2, Lock } from "lucide-react";
+import { SquarePen, Trash2, Lock, Eye } from "lucide-react";
+import Modal from "@/src/components/ui/Modal";
+import DetailPenjualan from "./DetailPenjualan";
 import moment from "moment-timezone";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -38,7 +40,8 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     const boleh = useBoleh();
     const bolehEdit = boleh("penjualan.edit");
     const bolehHapus = boleh("penjualan.hapus");
-    const canEdit = bolehEdit || bolehHapus;
+    // tombol Lihat selalu ada (semua role yang bisa membuka halaman ini, termasuk Pengawas)
+    const [dilihat, setDilihat] = useState<TablePenjualan | null>(null);
     const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
     const [inputDari, setInputDari] = useState(tglDari);
     const [inputSampai, setInputSampai] = useState(tglSampai);
@@ -91,12 +94,21 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
     const actionColumn: TableColumn<TablePenjualan> = {
         header: 'ACTION',
         className: 'text-center',
-        renderCell: (p) => lewatBatas(p.tanggal) ? (
-            <div className="tooltip" data-tip={`Terkunci: lewat batas ubah (${batasEditHari === "0" ? "hari ini" : batasEditHari + " hari"})`}>
-                <span className="inline-flex p-1.5 text-base-content/30"><Lock size={20} /></span>
-            </div>
-        ) : (
+        renderCell: (p) => (
             <div className="flex gap-1 items-center">
+                <div className="tooltip" data-tip="Lihat detail">
+                    <button
+                        className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
+                        onClick={() => setDilihat(p)}
+                    >
+                        <Eye size={20} />
+                    </button>
+                </div>
+                {(bolehEdit || bolehHapus) && lewatBatas(p.tanggal) ? (
+                    <div className="tooltip" data-tip={`Terkunci: lewat batas ubah (${batasEditHari === "0" ? "hari ini" : batasEditHari + " hari"})`}>
+                        <span className="inline-flex p-1.5 text-base-content/30"><Lock size={20} /></span>
+                    </div>
+                ) : (<>
                 {bolehEdit && (
                     <div className="tooltip" data-tip="Edit">
                         <button
@@ -126,6 +138,7 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
                         </button> 
                     </div>
                 )}
+                </>)}
             </div>
         )
     };
@@ -175,11 +188,10 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
         },
     ];
 
-    const columns: TableColumn<TablePenjualan>[] = canEdit
-        ? [actionColumn, ...dataColumns]
-        : dataColumns;
+    const columns: TableColumn<TablePenjualan>[] = [actionColumn, ...dataColumns];
 
     return (
+        <>
         <DataTable<TablePenjualan>
             dataAwal={dataAwal.filter((p) => !idDihapus.includes(p.idTransaksi)) as TablePenjualan[]}
             columns={columns}
@@ -239,5 +251,16 @@ export default function DaftarPenjualanTable({ dataAwal, session, tglDari, tglSa
                 p.userUbah
             ]}
         />
+        <Modal
+            isOpen={!!dilihat}
+            onClose={() => setDilihat(null)}
+            title="Detail Penjualan"
+            subtitle={dilihat ? `No. ${dilihat.idTransaksi}` : ""}
+            icon={<Eye size={20} />}
+            className="max-w-[720px]"
+        >
+            {dilihat && <DetailPenjualan key={dilihat.idTransaksi} data={dilihat} />}
+        </Modal>
+        </>
     );
 }
