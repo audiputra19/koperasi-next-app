@@ -137,7 +137,7 @@ export default function BelanjaClient({ dataAwal, session, pesanTutup }: DaftarI
             <div ref={sentinelRef} className="h-px mt-[3px]" />
             <div
                 className={cn(
-                    "sticky top-[56px] sm:top-[60px] z-30 -mx-5 px-5 py-3 border-b",
+                    "sticky top-[56px] sm:top-[68px] z-30 -mx-5 px-5 py-3 border-b",
                     "transition-[background-color,box-shadow,border-color] duration-300 ease-out",
                     isSticky
                         ? "bg-base-100 shadow-md border-base-300"

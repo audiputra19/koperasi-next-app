@@ -462,7 +462,7 @@ export default function DataTable<T extends Record<string, unknown>>({
                 {/* tombol atas (mis. Tambah) ikut menempel: ikut ter-scroll lalu berhenti tepat di baris toolbar.
                     top = navbar + strip (4) + padding toolbar (12) + (tinggi search 40 - tinggi tombol 36) / 2 */}
                 {tombolAtas && (
-                    <div className="pointer-events-none sticky top-[74px] z-30 flex justify-end pr-3 sm:top-[78px] sm:pr-4">
+                    <div className="pointer-events-none sticky top-[74px] z-30 flex justify-end pr-3 sm:top-[86px] sm:pr-4">
                         <div
                             ref={tombolAtasRef}
                             className={cn(
@@ -479,11 +479,11 @@ export default function DataTable<T extends Record<string, unknown>>({
                 )}
                 {/* overflow-clip (bukan hidden) agar sticky di dalam kartu tetap jalan */}
                 <div ref={kartuRef} className="rounded-2xl border border-base-300 bg-base-100 shadow-sm overflow-clip">
-                    {/* search menempel di bawah navbar (navbar ±57px, sm ke atas ±61px) */}
+                    {/* search menempel di bawah navbar (navbar 57px di HP, 69px sm ke atas; 1px menumpuk garis bawah navbar) */}
                     <div
                         ref={toolbarRef}
                         className={cn(
-                            "sticky top-[56px] sm:top-[60px] z-20 border-b",
+                            "sticky top-[56px] sm:top-[68px] z-20 border-b",
                             "transition-[background-color,box-shadow,border-color] duration-300 ease-out",
                             toolbarMenempel
                                 ? "bg-base-100 shadow-md border-base-300"
@@ -515,7 +515,7 @@ export default function DataTable<T extends Record<string, unknown>>({
                     <div
                         ref={headerSalinanWadahRef}
                         className={cn(
-                            "sticky z-10 top-[calc(56px+var(--tinggi-toolbar))] sm:top-[calc(60px+var(--tinggi-toolbar))]",
+                            "sticky z-10 top-[calc(56px+var(--tinggi-toolbar))] sm:top-[calc(68px+var(--tinggi-toolbar))]",
                             "transition-shadow duration-300 ease-out",
                             headerMenempel ? "shadow-md" : "shadow-none",
                             ukuran.header === 0 && "invisible"
