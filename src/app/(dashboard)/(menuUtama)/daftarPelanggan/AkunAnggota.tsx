@@ -75,7 +75,9 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
     const isAnggota = Number(pelanggan.idKategori) === 1;
 
     return (
-        <div className="flex flex-col gap-4 w-full max-w-[560px] mx-auto">
+        // HP: 1 kolom (profil, kredit, tema, password, keluar). Desktop (lg): profil + keluar di kiri (menempel), pengaturan di kanan
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-4 lg:grid lg:max-w-[1100px] lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
+            <div className="contents lg:sticky lg:top-[80px] lg:flex lg:flex-col lg:gap-4">
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100">
                 <div className="bg-gradient-to-br from-primary to-primary/70 px-5 pt-6 pb-12 text-primary-content">
                     <p className="text-xs font-medium opacity-80">Akun Saya</p>
@@ -92,7 +94,36 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
                         {isAnggota ? "Anggota Koperasi" : "Non Anggota"}
                     </span>
                 </div>
+                {/* rincian akun (desktop) */}
+                <dl className="hidden divide-y divide-base-200 border-t border-base-300 px-5 text-sm lg:block">
+                    <div className="flex items-center justify-between gap-3 py-3">
+                        <dt className="text-base-content/60">Pembayaran Kredit</dt>
+                        <dd className={cn("font-semibold", !tersimpan.kredit && "text-base-content/60")}>{tersimpan.kredit ? "Aktif" : "Tidak aktif"}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                        <dt className="text-base-content/60">Limit Kredit</dt>
+                        <dd className="whitespace-nowrap font-semibold">{tersimpan.kredit && tersimpan.limit > 0 ? `Rp ${tersimpan.limit.toLocaleString("id-ID")}` : "-"}</dd>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                        <dt className="text-base-content/60">Periode Limit</dt>
+                        <dd className="text-right font-semibold">tgl {tglReset === 1 ? "1 – akhir bulan" : `${tglReset} – ${tglReset - 1}`}</dd>
+                    </div>
+                </dl>
             </div>
+
+            <form action={formAction} className="order-last lg:order-none">
+                <Button
+                    type="submit"
+                    variant="outline"
+                    className="w-full flex gap-2 text-error"
+                    isLoading={isPending}
+                >
+                    <LogOut size={18} /> Keluar
+                </Button>
+            </form>
+            </div>
+
+            <div className="contents lg:flex lg:flex-col lg:gap-4">
 
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100">
                 <label className="flex cursor-pointer items-center gap-3 px-4 py-3">
@@ -165,17 +196,7 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
                     <ChevronRight size={18} className="text-base-content/40" />
                 </button>
             </div>
-
-            <form action={formAction}>
-                <Button
-                    type="submit"
-                    variant="outline"
-                    className="w-full flex gap-2 text-error"
-                    isLoading={isPending}
-                >
-                    <LogOut size={18} /> Keluar
-                </Button>
-            </form>
+            </div>
         </div>
     );
 }

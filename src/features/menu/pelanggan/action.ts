@@ -23,6 +23,11 @@ export async function editPelanggan (
     // form lengkap hanya untuk yang punya izin kelola pelanggan (Pengaturan → Hak Akses); lainnya hanya password sendiri
     const formLengkap = session.role !== "Anggota" && bolehAksi(session.role, "pelanggan.kelola", await PengaturanService.getHakAkses());
     const password = formData.get("password") as string | null;
+    // password baru diketik 2x di form (konfirmasi), minimal 6 karakter (sama dengan ganti password di Pengaturan)
+    if (password) {
+        if (password !== formData.get("konfirmasi_password")) return { error: "Konfirmasi password tidak sama." };
+        if (password.length < 6) return { error: "Password minimal 6 karakter." };
+    }
 
     let payload: Record<string, unknown>;
 

@@ -153,7 +153,9 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
 
     const visibleMenu = menuData.map((item) => {
         if ('subMenu' in item && item.subMenu) {
-            const filteredSub = item.subMenu.filter((sub) => bolehBukaMenu(role, sub.path, hakAkses));
+            // anggota: Daftar Pelanggan (= profil sendiri) tidak ditampilkan, sudah ada Akun Saya di tab bar & menu profil
+            const filteredSub = item.subMenu.filter((sub) => bolehBukaMenu(role, sub.path, hakAkses)
+                && !(role === "Anggota" && sub.path === "/daftarPelanggan"));
 
             if (filteredSub.length === 0) return null;
             return { ...item, subMenu: filteredSub };

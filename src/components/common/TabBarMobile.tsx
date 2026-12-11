@@ -66,7 +66,7 @@ export default function TabBarMobile({ session, hakAkses }: TabBarMobileProps) {
             id: '7',
             name: 'Akun',
             icon: <UserRound size={22} />,
-            path: '/daftarPelanggan',
+            path: '/settings', // Akun Saya (sama dengan menu Daftar Pelanggan untuk anggota)
             onlyRoles: ["Anggota"],
         }
     ];

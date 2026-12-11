@@ -3,6 +3,7 @@ import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service"
 import { getSession } from "@/src/lib/session";
 import moment from "moment-timezone";
 import SettingsClient, { BagianPengaturan } from "./SettingsClient";
+import DaftarPelangganClient from "../(menuUtama)/daftarPelanggan/DaftarPelangganClient";
 
 interface PageProps {
     searchParams: Promise<{ tab?: string; dari?: string; sampai?: string }>;
@@ -15,6 +16,23 @@ export default async function SettingsPage({ searchParams }: PageProps) {
     const session = await getSession();
     const params = await searchParams;
     const isAdmin = session?.role === "Admin";
+
+    // Anggota: Akun Saya = tampilan profil anggota yang sama dengan menu Daftar Pelanggan (kredit, tema, ubah password)
+    if (session?.role === "Anggota") {
+        const [akun, pengaturanAnggota] = await Promise.all([
+            session.userId ? MenuService.getDaftarPelanggan(session.userId).catch(() => []) : Promise.resolve([]),
+            PengaturanService.getPengaturan(),
+        ]);
+        return (
+            <main className="p-5 w-full flex justify-center">
+                <DaftarPelangganClient
+                    dataAwal={akun.filter((p) => String(p.kode) === String(session.userId)) as []}
+                    session={session}
+                    tanggalResetLimit={pengaturanAnggota.data.tanggalResetLimit}
+                />
+            </main>
+        );
+    }
     const tab = isAdmin && DAFTAR_BAGIAN.includes(params.tab as BagianPengaturan) ? params.tab as BagianPengaturan : "akun";
 
     // log aktivitas: bawaan 7 hari terakhir

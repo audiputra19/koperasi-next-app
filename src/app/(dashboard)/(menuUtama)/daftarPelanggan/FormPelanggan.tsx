@@ -6,8 +6,11 @@ import { useToast } from '@/src/context/ToastContext';
 import { editPelanggan } from '@/src/features/menu/pelanggan/action';
 import { SessionPayload } from '@/src/types/auth';
 import { DaftarPelanggan, MenuState } from '@/src/types/menu';
-import { Save } from 'lucide-react';
-import { useActionState, useEffect } from 'react';
+import { cn } from "@/src/lib/cn";
+import { CircleAlert, CircleCheck, Eye, EyeOff, Save } from 'lucide-react';
+import { useActionState, useEffect, useState } from 'react';
+
+const MIN_PASSWORD = 6;
 
 interface FormPelangganProps {
     onClose: () => void;
@@ -23,6 +26,14 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
     // form lengkap (group, role, kredit, limit) sesuai izin Pengaturan → Hak Akses
     const formLengkap = useBoleh()("pelanggan.kelola");
     const { showToast } = useToast();
+    // password baru harus diketik 2x (konfirmasi). Anggota wajib mengisi; petugas boleh kosong (password tidak diubah)
+    const [password, setPassword] = useState("");
+    const [konfirmasi, setKonfirmasi] = useState("");
+    const [lihat, setLihat] = useState(false);
+    const wajibPassword = !formLengkap;
+    const cukupPanjang = password.length >= MIN_PASSWORD;
+    const cocok = password !== "" && password === konfirmasi;
+    const passwordValid = password === "" ? !wajibPassword : cukupPanjang && cocok;
 
     useEffect(() => {
         if (state?.success) {
@@ -122,21 +133,58 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
                 </div>
             )}
 
-            <div>
-                <label className="mb-1.5 block text-sm font-medium text-base-content/80">
-                    Password
-                    {initialData?.hasPassword && (
-                        <span className="ml-2 text-xs font-normal text-success">✓ Password sudah tersimpan</span>
+            <div className="flex flex-col gap-3">
+                {formLengkap && (
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
+                        Password {initialData?.hasPassword ? "· kosongkan jika tidak diubah" : ""}
+                    </p>
+                )}
+                <div>
+                    <label htmlFor="password-baru" className="mb-1.5 block text-sm font-medium text-base-content/80">Password baru</label>
+                    <div className="relative">
+                        <input
+                            id="password-baru"
+                            type={lihat ? "text" : "password"}
+                            name="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            className="input h-11 w-full rounded-xl pr-11"
+                            placeholder={`Minimal ${MIN_PASSWORD} karakter`}
+                            autoComplete="new-password"
+                            autoFocus={!formLengkap}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setLihat((v) => !v)}
+                            aria-label={lihat ? "Sembunyikan password" : "Lihat password"}
+                            className="absolute right-1.5 top-1/2 z-10 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-base-content/50 hover:bg-base-200 cursor-pointer"
+                        >
+                            {lihat ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                    </div>
+                    {password !== "" && !cukupPanjang && (
+                        <p className="mt-1 text-[11px] text-error">Minimal {MIN_PASSWORD} karakter ({password.length}/{MIN_PASSWORD}).</p>
                     )}
-                </label>
-                <input
-                    type="password"
-                    name="password"
-                    className="input h-11 w-full rounded-xl"
-                    placeholder={initialData?.hasPassword ? "•••••••• (Isi untuk mengubah)" : "Masukkan password baru"}
-                    defaultValue=""
-                    autoComplete="new-password"
-                />
+                </div>
+                <div>
+                    <label htmlFor="konfirmasi-password" className="mb-1.5 block text-sm font-medium text-base-content/80">Ulangi password baru</label>
+                    <input
+                        id="konfirmasi-password"
+                        type={lihat ? "text" : "password"}
+                        name="konfirmasi_password"
+                        value={konfirmasi}
+                        onChange={(e) => setKonfirmasi(e.target.value)}
+                        className={cn("input h-11 w-full rounded-xl", konfirmasi !== "" && !cocok && "border-error")}
+                        placeholder="Ketik ulang password baru"
+                        autoComplete="new-password"
+                    />
+                    {konfirmasi !== "" && (
+                        <p className={cn("mt-1 flex items-center gap-1 text-[11px]", cocok ? "text-primary" : "text-error")}>
+                            {cocok ? <CircleCheck size={12} /> : <CircleAlert size={12} />}
+                            {cocok ? "Password cocok" : "Password tidak sama"}
+                        </p>
+                    )}
+                </div>
             </div>
 
             {/* tombol menempel di bawah popup */}
@@ -144,7 +192,7 @@ export default function FormPelanggan({ onClose, initialData, session }: FormPel
                 <Button type="button" onClick={onClose} variant="outline" className="h-11 rounded-xl">
                     Batal
                 </Button>
-                <Button type="submit" variant="primary" isLoading={isPending} className="h-11 gap-2 rounded-xl">
+                <Button type="submit" variant="primary" isLoading={isPending} disabled={!passwordValid || isPending} className="h-11 gap-2 rounded-xl">
                     <Save size={16} /> {isAnggota ? "Simpan Password" : "Simpan Perubahan"}
                 </Button>
             </div>

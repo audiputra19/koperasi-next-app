@@ -51,7 +51,7 @@ export default function DaftarPelangganClient({ dataAwal, session, tanggalResetL
                 isOpen={isModalOpen} 
                 onClose={handleCloseModal} 
                 title={isAnggota ? "Ubah Password" : "Edit Data Pelanggan"}
-                subtitle={isAnggota ? "Kosongkan jika tidak ingin mengubah" : "Atur group, role, kredit, limit dan password"}
+                subtitle={isAnggota ? "Ketik password baru 2 kali" : "Atur group, role, kredit, limit dan password"}
                 icon={isAnggota ? <KeyRound size={20} /> : <UserCog size={20} />}
             >
                 <FormPelanggan 
