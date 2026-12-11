@@ -309,8 +309,9 @@ export default function TagihanPulsaClient({ bulan, bulanBawaan, tglReset, isi, 
 
             {/* FORM CATAT TRANSAKSI */}
             {bolehKelola && isi && (
-                <div ref={formRef} className="scroll-mt-20 overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
-                    <div className={cn("flex items-center justify-between gap-2 border-b border-base-300 px-4 py-3", idEdit ? "bg-primary/5" : "bg-base-200/40")}>
+                <div ref={formRef} className="relative z-30 scroll-mt-20 rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                    {/* tanpa overflow-hidden: dropdown Autocomplete anggota tidak boleh terpotong kartu */}
+                    <div className={cn("flex items-center justify-between gap-2 rounded-t-2xl border-b border-base-300 px-4 py-3", idEdit ? "bg-primary/5" : "bg-base-200/40")}>
                         <p className="flex items-center gap-2 text-sm font-semibold">
                             {idEdit ? <SquarePen size={16} className="text-primary" /> : <Plus size={16} className="text-primary" />}
                             {idEdit ? "Ubah Transaksi" : "Catat Transaksi"}
