@@ -22,6 +22,11 @@ export interface Pengaturan {
     pesanTutupPinjaman: string;
     simpananWajibBulanan: string; // simpanan wajib dipotong dari gaji tiap bulan (rupiah), "" = belum diatur
     jenisPulsa: string; // pilihan jenis di Tagihan Pulsa, dipisah koma
+    // penanda tangan laporan Rekap Tagihan Koperasi (nama kosong = garis untuk ditulis tangan)
+    ttdKoperasiNama: string;
+    ttdKoperasiJabatan: string;
+    ttdHrdNama: string;
+    ttdHrdJabatan: string;
 }
 
 export type RoleDiatur = "Kasir" | "Pengawas" | "Anggota";
@@ -66,6 +71,10 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     pesanTutupPinjaman: "",
     simpananWajibBulanan: "",
     jenisPulsa: "Pulsa / Data,Token Listrik,Tag. HP,Tag. Wifi,Tag. Internet",
+    ttdKoperasiNama: "",
+    ttdKoperasiJabatan: "Ka. Koperasi",
+    ttdHrdNama: "",
+    ttdHrdJabatan: "Ka. HRD",
 };
 
 export interface LogAktivitas {

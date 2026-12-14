@@ -5,7 +5,7 @@ import { HakAkses, Pengaturan, PENGATURAN_BAWAAN } from "@/src/types/pengaturan"
 import { createContext, ReactNode, useCallback, useContext } from "react";
 
 // pengaturan yang dibutuhkan komponen client (satuan item, metode bayar aktif)
-export type PengaturanKlien = Pick<Pengaturan, "daftarSatuan" | "metodeAktif" | "metodePembelianAktif">;
+export type PengaturanKlien = Pick<Pengaturan, "daftarSatuan" | "metodeAktif" | "metodePembelianAktif" | "tanggalResetLimit">;
 
 interface HakAksesContextType {
     role?: string;
@@ -44,5 +44,6 @@ export function usePengaturanKlien() {
         daftarSatuan: pisah(p.daftarSatuan),
         metodeAktif: pisah(p.metodeAktif),
         metodePembelianAktif: pisah(p.metodePembelianAktif),
+        tanggalResetLimit: Number(p.tanggalResetLimit) || 21,
     };
 }

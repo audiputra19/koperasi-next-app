@@ -1,12 +1,12 @@
 "use client";
 
-import { useBoleh } from "@/src/context/HakAksesContext";
+import { useBoleh, usePengaturanKlien } from "@/src/context/HakAksesContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import moment from "moment-timezone";
 import { useLaporanStore } from "@/src/store/useLaporanStore";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { CalendarRange, ChevronRight, ClipboardList, FileBarChart, FileText, HandCoins, Loader2, LucideIcon, Printer, Receipt, SheetIcon, TrendingUp } from "lucide-react";
+import { CalendarRange, ChevronRight, ClipboardList, FileBarChart, FileText, HandCoins, Loader2, Scissors, LucideIcon, Printer, Receipt, SheetIcon, TrendingUp } from "lucide-react";
 import { Autocomplete } from "@/src/components/ui/AutoComplete";
 // import { exportRugiLabaExcel } from "@/src/features/laporan/excel/rugiLabaExcel";
 import { exportRekapExcel } from "@/src/features/laporan/excel/rekapExcel";
@@ -33,6 +33,19 @@ const formatTgl = (tgl: string) => tgl ? moment(tgl).format("DD MMM YYYY") : "-"
 const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const formatBulan = (tgl: string) => tgl ? `${NAMA_BULAN[moment(tgl).month()]} ${moment(tgl).year()}` : "-";
 
+// per bulan mengikuti periode potong gaji: tanggal reset bulan lalu s/d sehari sebelum tanggal reset bulan itu
+// (bawaan 21 s/d 20; tanggal reset 1 = tgl 1 s/d akhir bulan)
+const periodeBulan = (bulan: string, tglReset: number) => {
+    const awalBulan = moment(`${bulan}-01`, "YYYY-MM-DD");
+    if (tglReset <= 1) return { awal: awalBulan, akhir: awalBulan.clone().endOf("month") };
+    return { awal: awalBulan.clone().subtract(1, "month").date(tglReset), akhir: awalBulan.clone().date(tglReset - 1) };
+};
+// bulan potongan dari 1 tanggal (tgl ≥ tanggal reset masuk bulan berikutnya)
+const bulanDariTanggal = (tgl: string, tglReset: number) => {
+    const m = moment(tgl, "YYYY-MM-DD");
+    return (tglReset > 1 && m.date() >= tglReset ? m.add(1, "month") : m).format("YYYY-MM");
+};
+
 export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLaporanClientProps) {
     const router = useRouter();
     const { showToast } = useToast();
@@ -52,6 +65,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
     // izin laporan (Pengaturan → Hak Akses)
     const boleh = useBoleh();
     const semuaPelanggan = boleh("laporan.semuaPelanggan");
+    const { tanggalResetLimit } = usePengaturanKlien();
 
     useEffect(() => {
         if (!startDate) {
@@ -83,7 +97,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
         query.set("startDate", startDate);
         query.set("endDate", endDate);
         
-        const pathButuhPelanggan = ["/laporanPenjualanDetail", "/laporanPenjualanRekap", "/laporanPinjaman"];
+        const pathButuhPelanggan = ["/laporanPenjualanDetail", "/laporanPenjualanRekap", "/laporanPinjaman", "/laporanRekapTagihan"];
         if (pathButuhPelanggan.includes(path) && listPelanggan?.kodePelanggan) {
             query.set("kdPelanggan", listPelanggan.kodePelanggan);
         }
@@ -140,15 +154,15 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
 
     const pilihBulan = (bulan: string) => {
         if (!bulan) return;
-        const awal = moment(`${bulan}-01`, "YYYY-MM-DD");
+        const { awal, akhir } = periodeBulan(bulan, tanggalResetLimit);
         setStartDate(awal.format("YYYY-MM-DD"));
-        setEndDate(awal.clone().endOf("month").format("YYYY-MM-DD"));
+        setEndDate(akhir.format("YYYY-MM-DD"));
     };
 
     const gantiMode = (mode: "periode" | "bulan") => {
         setModeFilter(mode);
-        // per bulan: langsung 1 bulan penuh dari bulan periode awal
-        if (mode === "bulan") pilihBulan((startDate || hariIni.format("YYYY-MM-DD")).slice(0, 7));
+        // per bulan: langsung periode bulan dari tanggal periode akhir (mis. 14/12 → Desember: 21/11 s/d 20/12)
+        if (mode === "bulan") pilihBulan(bulanDariTanggal(endDate || hariIni.format("YYYY-MM-DD"), tanggalResetLimit));
     };
 
     const daftarLaporan: KartuLaporan[] = [
@@ -187,6 +201,13 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
             keterangan: "Pinjaman disetujui semua jenis: angsuran, terbayar & sisa pokok.",
             icon: HandCoins,
             tampil: boleh("laporan.pinjaman"),
+        },
+        {
+            path: "/laporanRekapTagihan",
+            judul: "Rekap Tagihan Koperasi",
+            keterangan: "Potong gaji per anggota bulan periode akhir: bon, pulsa, kasbon, kredit barang, titipan & simpanan wajib.",
+            icon: Scissors,
+            tampil: boleh("laporan.rekapTagihan"),
         },
     ];
      
@@ -272,7 +293,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                             <input
                                 type="month"
                                 className="input h-11 w-full border border-base-300 focus:input-primary"
-                                value={(startDate || "").slice(0, 7)}
+                                value={endDate ? bulanDariTanggal(endDate, tanggalResetLimit) : ""}
                                 onChange={(e) => pilihBulan(e.target.value)}
                             />
                         </div>
@@ -327,7 +348,7 @@ export default function DaftarLaporanClient({ dataPelanggan, session }: DaftarLa
                 <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-base-200/60 px-3 py-2 text-xs text-base-content/60">
                     <span className="whitespace-nowrap">{modeFilter === "bulan" ? "Bulan:" : "Periode:"}</span>
                     <span className="whitespace-nowrap font-semibold text-base-content">
-                        {modeFilter === "bulan" ? formatBulan(startDate) : `${formatTgl(startDate)} – ${formatTgl(endDate)}`}
+                        {modeFilter === "bulan" ? `${formatBulan(endDate)} (${formatTgl(startDate)} – ${formatTgl(endDate)})` : `${formatTgl(startDate)} – ${formatTgl(endDate)}`}
                     </span>
                     {listPelanggan?.namaPelanggan && (
                         <>

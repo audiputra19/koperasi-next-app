@@ -33,8 +33,12 @@ export default function LaporanPinjamanClient({
     const date1 = moment(startDate).tz("Asia/Jakarta").format("DD/MM/YYYY");
     const date2 = moment(endDate).tz("Asia/Jakarta").format("DD/MM/YYYY");
     // filter per bulan (tgl 1 s/d akhir bulan yang sama) → kop menulis nama bulan
-    const awalBulan = moment(startDate, "YYYY-MM-DD");
-    const satuBulan = awalBulan.date() === 1 && endDate === awalBulan.clone().endOf("month").format("YYYY-MM-DD");
+    // juga periode potong gaji (tanggal reset bulan lalu s/d sehari sebelumnya, mis. 21/11 - 20/12 = DESEMBER)
+    const tglReset = Number(pengaturan.tanggalResetLimit) || 21;
+    const awalPeriode = moment(startDate, "YYYY-MM-DD");
+    const awalBulan = moment(endDate, "YYYY-MM-DD").startOf("month");
+    const satuBulan = (awalPeriode.date() === 1 && endDate === awalPeriode.clone().endOf("month").format("YYYY-MM-DD"))
+        || (tglReset > 1 && awalPeriode.date() === tglReset && endDate === awalPeriode.clone().add(1, "month").date(tglReset - 1).format("YYYY-MM-DD"));
     const NAMA_BULAN = ["JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI", "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"];
 
     useEffect(() => {
@@ -126,6 +130,7 @@ export default function LaporanPinjamanClient({
                         <p className="text-xs whitespace-nowrap">
                             {satuBulan ? `BULAN: ${NAMA_BULAN[awalBulan.month()]} ${awalBulan.year()}` : `PERIODE: ${date1} - ${date2}`}
                         </p>
+                        {satuBulan && awalPeriode.date() !== 1 && <p className="text-[10px] whitespace-nowrap">{date1} - {date2}</p>}
                         <p className="text-[10px] whitespace-nowrap">Terbayar & sisa per {moment().tz("Asia/Jakarta").format("DD/MM/YYYY")}</p>
                     </div>
                 </div>

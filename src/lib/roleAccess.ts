@@ -34,7 +34,7 @@ export const routeAccess: Record<string, Role[]> = {
 // versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
 // hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
 // (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
-export const VERSI_HAK_AKSES = 5;
+export const VERSI_HAK_AKSES = 6;
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
 export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
@@ -88,6 +88,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "laporan.kasir", nama: "Laporan Kasir", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas"] },
     { id: "laporan.rugiLaba", nama: "Laporan Rugi Laba", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
     { id: "laporan.pinjaman", nama: "Laporan Pinjaman", grup: "Laporan", menu: "/laporan", bawaan: ["Kasir", "Pengawas", "Anggota"], sejak: 2 },
+    { id: "laporan.rekapTagihan", nama: "Laporan Rekap Tagihan Koperasi (potong gaji semua anggota)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"], sejak: 6 },
     { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
     { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/kreditBarang","/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
     { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },

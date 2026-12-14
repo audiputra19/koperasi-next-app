@@ -5,7 +5,7 @@ import { useToast } from "@/src/context/ToastContext";
 import { simpanLogo, simpanPengaturan } from "@/src/features/pengaturan/action";
 import { cn } from "@/src/lib/cn";
 import { Pengaturan, PengaturanResponse } from "@/src/types/pengaturan";
-import { Building2, Eye, ImageUp, ReceiptText, RotateCcw, Save } from "lucide-react";
+import { Building2, Eye, ImageUp, PenLine, ReceiptText, RotateCcw, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
@@ -43,8 +43,9 @@ async function kompresLogo(file: File): Promise<string> {
     }
 }
 
-type KunciIdentitas = "namaKoperasi" | "alamat" | "telepon1" | "telepon2" | "pesanStruk" | "ukuranStruk";
-const KUNCI: KunciIdentitas[] = ["namaKoperasi", "alamat", "telepon1", "telepon2", "pesanStruk", "ukuranStruk"];
+type KunciIdentitas = "namaKoperasi" | "alamat" | "telepon1" | "telepon2" | "pesanStruk" | "ukuranStruk"
+    | "ttdKoperasiNama" | "ttdKoperasiJabatan" | "ttdHrdNama" | "ttdHrdJabatan";
+const KUNCI: KunciIdentitas[] = ["namaKoperasi", "alamat", "telepon1", "telepon2", "pesanStruk", "ukuranStruk", "ttdKoperasiNama", "ttdKoperasiJabatan", "ttdHrdNama", "ttdHrdJabatan"];
 
 export function InfoTerakhirDiubah({ info }: { info: PengaturanResponse["terakhirDiubah"] }) {
     if (!info?.tanggalUbah) return <span>Masih memakai pengaturan bawaan.</span>;
@@ -251,6 +252,33 @@ export default function IdentitasKoperasi({ pengaturan, logo: logoServer }: Iden
                                 ))}
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                {/* penanda tangan laporan Rekap Tagihan Koperasi */}
+                <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
+                    <div className="flex items-center gap-3 border-b border-base-200 px-5 py-4">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <PenLine size={18} />
+                        </span>
+                        <div className="min-w-0">
+                            <h2 className="font-bold">Tanda Tangan Rekap Tagihan</h2>
+                            <p className="text-xs text-base-content/60">Tampil di bawah laporan Rekap Tagihan Koperasi. Nama kosong = garis untuk ditulis tangan.</p>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 p-5 @md:grid-cols-2">
+                        <Kolom label="Dibuat oleh (nama)">
+                            <input maxLength={100} value={isi.ttdKoperasiNama} onChange={(e) => ubah("ttdKoperasiNama", e.target.value)} className="input h-11 w-full rounded-xl" />
+                        </Kolom>
+                        <Kolom label="Jabatan">
+                            <input maxLength={100} value={isi.ttdKoperasiJabatan} onChange={(e) => ubah("ttdKoperasiJabatan", e.target.value)} className="input h-11 w-full rounded-xl" placeholder="Ka. Koperasi" />
+                        </Kolom>
+                        <Kolom label="Mengetahui (nama)">
+                            <input maxLength={100} value={isi.ttdHrdNama} onChange={(e) => ubah("ttdHrdNama", e.target.value)} className="input h-11 w-full rounded-xl" />
+                        </Kolom>
+                        <Kolom label="Jabatan">
+                            <input maxLength={100} value={isi.ttdHrdJabatan} onChange={(e) => ubah("ttdHrdJabatan", e.target.value)} className="input h-11 w-full rounded-xl" placeholder="Ka. HRD" />
+                        </Kolom>
                     </div>
                 </div>
             </div>

@@ -28,7 +28,7 @@ export default async function DashboardLayout({
         <HakAksesProvider
             role={session?.role}
             hakAkses={hakAkses}
-            pengaturan={{ daftarSatuan: pengaturan.daftarSatuan, metodeAktif: pengaturan.metodeAktif, metodePembelianAktif: pengaturan.metodePembelianAktif }}
+            pengaturan={{ daftarSatuan: pengaturan.daftarSatuan, metodeAktif: pengaturan.metodeAktif, metodePembelianAktif: pengaturan.metodePembelianAktif, tanggalResetLimit: pengaturan.tanggalResetLimit }}
         >
         <SidebarProvider>
             <div className="flex flex-col md:flex-row h-screen overflow-hidden">
