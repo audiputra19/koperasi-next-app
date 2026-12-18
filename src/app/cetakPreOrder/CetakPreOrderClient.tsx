@@ -20,7 +20,14 @@ interface Props {
 
 export default function CetakPreOrderClient({ po, daftar, status, namaBarang, pengaturan }: Props) {
     const router = useRouter();
-    const total = daftar.reduce((s, p) => s + p.total, 0);
+    // tanpa harga: baris total berisi jumlah per barang
+    const totalBarang = Object.values(daftar.reduce<Record<string, { namaItem: string; satuan: string; jumlah: number }>>((acc, p) => {
+        for (const d of p.items) {
+            acc[d.kodeItem] ??= { namaItem: d.namaItem, satuan: d.satuan, jumlah: 0 };
+            acc[d.kodeItem].jumlah += d.jumlah;
+        }
+        return acc;
+    }, {}));
     const kembali = `/preOrder?id=${po.idPo}`;
 
     useEffect(() => {
@@ -93,7 +100,6 @@ export default function CetakPreOrderClient({ po, daftar, status, namaBarang, pe
                                 <th className={`${sel} w-[78px] font-normal`}>TANGGAL</th>
                                 <th className={`${sel} font-normal`}>NAMA PELANGGAN</th>
                                 <th className={`${sel} font-normal`}>PESANAN</th>
-                                <th className={`${sel} w-[90px] font-normal`}>TOTAL</th>
                                 <th className={`${sel} w-[120px] font-normal whitespace-nowrap`}>TANDA TANGAN</th>
                             </tr>
                         </thead>
@@ -111,21 +117,24 @@ export default function CetakPreOrderClient({ po, daftar, status, namaBarang, pe
                                             <div key={d.kodeItem}>{d.namaItem} × {d.jumlah.toLocaleString("id-ID")} {d.satuan}</div>
                                         ))}
                                     </td>
-                                    <td className={`${sel} text-right whitespace-nowrap`}>{p.total.toLocaleString("id-ID")}</td>
                                     {/* kosong, diisi tangan di kertas */}
                                     <td className={`${sel} h-9`} />
                                 </tr>
                             ))}
                             {daftar.length === 0 && (
                                 <tr>
-                                    <td colSpan={7} className={`${sel} py-6 text-center italic`}>Tidak ada pesanan.</td>
+                                    <td colSpan={6} className={`${sel} py-6 text-center italic`}>Tidak ada pesanan.</td>
                                 </tr>
                             )}
                             {/* baris biasa (bukan tfoot) agar tidak terulang di tiap halaman cetak */}
                             {daftar.length > 0 && (
                                 <tr className="break-inside-avoid font-bold">
-                                    <td colSpan={5} className={`${sel} text-center`}>TOTAL</td>
-                                    <td className={`${sel} text-right whitespace-nowrap`}>{total.toLocaleString("id-ID")}</td>
+                                    <td colSpan={4} className={`${sel} text-center`}>TOTAL</td>
+                                    <td className={sel}>
+                                        {totalBarang.map((b) => (
+                                            <div key={b.namaItem}>{b.namaItem} × {b.jumlah.toLocaleString("id-ID")} {b.satuan}</div>
+                                        ))}
+                                    </td>
                                     <td className={sel} />
                                 </tr>
                             )}
