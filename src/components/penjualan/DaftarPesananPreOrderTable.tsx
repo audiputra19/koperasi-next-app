@@ -3,8 +3,9 @@
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { cn } from "@/src/lib/cn";
 import { PesananPreOrder } from "@/src/types/belanja";
-import { ClipboardCheck, Eye } from "lucide-react";
+import { ClipboardCheck, Eye, Printer } from "lucide-react";
 import moment from "moment-timezone";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 
 type TablePesanan = PesananPreOrder & Record<string, unknown>;
@@ -13,6 +14,8 @@ interface DaftarPesananPreOrderTableProps {
     dataAwal: PesananPreOrder[];
     onPilih: (pesanan: PesananPreOrder) => void;
     filenameExport?: string;
+    idPo?: number; // ada = tombol Cetak daftar pesanan
+    daftarBarang?: { kodeItem: string; namaItem: string }[]; // pilihan filter per barang
 }
 
 export const labelStatusPesanan: Record<string, string> = {
@@ -30,13 +33,25 @@ export const warnaStatusPesanan: Record<string, string> = {
 const ringkasItem = (p: PesananPreOrder) =>
     p.items.map((item) => `${item.namaItem} (${item.jumlah} ${item.satuan})`).join(", ");
 
-export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filenameExport = "Pesanan_Pre_Order" }: DaftarPesananPreOrderTableProps) {
+export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filenameExport = "Pesanan_Pre_Order", idPo, daftarBarang = [] }: DaftarPesananPreOrderTableProps) {
     const [status, setStatus] = useState("");
+    const [barang, setBarang] = useState("");
 
+    // filter barang: hanya pesanan yang memuat barang itu, isi & total hanya untuk barang itu
     const dataTampil = useMemo(
-        () => status ? dataAwal.filter((p) => p.status === status) : dataAwal,
-        [dataAwal, status]
+        () => dataAwal
+            .filter((p) => !status || p.status === status)
+            .flatMap((p) => {
+                if (!barang) return [p];
+                const items = p.items.filter((d) => d.kodeItem === barang);
+                if (items.length === 0) return [];
+                return [{ ...p, items, total: items.reduce((s, d) => s + d.harga * d.jumlah, 0) }];
+            }),
+        [dataAwal, status, barang]
     );
+    // popup proses tetap memakai pesanan utuh
+    const pilih = (p: PesananPreOrder) => onPilih(dataAwal.find((d) => d.idPesanan === p.idPesanan) ?? p);
+    const paramCetak = new URLSearchParams({ id: String(idPo ?? ""), ...(status ? { status } : {}), ...(barang ? { barang } : {}) });
 
     const columns: TableColumn<TablePesanan>[] = [
         {
@@ -46,7 +61,7 @@ export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filename
                 <div className="tooltip" data-tip={p.status === "menunggu" ? "Proses" : "Detail"}>
                     <button
                         className={cn("p-1.5 rounded cursor-pointer", "hover:bg-base-300")}
-                        onClick={() => onPilih(p)}
+                        onClick={() => pilih(p)}
                     >
                         {p.status === "menunggu" ? <ClipboardCheck size={20} /> : <Eye size={20} />}
                     </button>
@@ -116,7 +131,7 @@ export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filename
             toolbarExtra={
                 <div className="flex flex-wrap items-center gap-2 text-xs max-sm:w-full">
                     <select
-                        className="select select-sm bg-base-200 border-0 max-sm:w-full"
+                        className="select select-sm bg-base-200 border-0 max-sm:w-full sm:w-[140px]"
                         value={status}
                         onChange={(e) => setStatus(e.target.value)}
                     >
@@ -125,6 +140,30 @@ export default function DaftarPesananPreOrderTable({ dataAwal, onPilih, filename
                         <option value="selesai">Selesai</option>
                         <option value="batal">Dibatalkan</option>
                     </select>
+                    {daftarBarang.length > 1 && (
+                        <select
+                            className="select select-sm bg-base-200 border-0 max-sm:w-full sm:w-[170px]"
+                            value={barang}
+                            onChange={(e) => setBarang(e.target.value)}
+                        >
+                            <option value="">Semua Barang</option>
+                            {daftarBarang.map((b) => (
+                                <option key={b.kodeItem} value={b.kodeItem}>{b.namaItem}</option>
+                            ))}
+                        </select>
+                    )}
+                    {idPo !== undefined && (
+                        <Link
+                            href={`/cetakPreOrder?${paramCetak}`}
+                            aria-disabled={dataTampil.length === 0}
+                            className={cn(
+                                "btn btn-sm gap-1.5 rounded-lg border-base-300 bg-transparent font-semibold whitespace-nowrap shadow-none max-sm:w-full",
+                                dataTampil.length === 0 && "pointer-events-none opacity-50"
+                            )}
+                        >
+                            <Printer size={15} /> Cetak
+                        </Link>
+                    )}
                 </div>
             }
             excelMapping={(p, idx) => ({

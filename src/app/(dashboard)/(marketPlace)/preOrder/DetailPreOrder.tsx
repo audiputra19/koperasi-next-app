@@ -237,6 +237,8 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                     dataAwal={daftarPesanan}
                     onPilih={setPesananDipilih}
                     filenameExport={`Pesanan_${po.noPo.replaceAll("/", "-")}`}
+                    idPo={po.idPo}
+                    daftarBarang={po.items}
                 />
             </div>
 
