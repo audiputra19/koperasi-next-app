@@ -14,13 +14,14 @@ import { useRef, useState } from "react";
 
 interface FormPesananPreOrderProps {
     pesanan: PesananPreOrder;
+    hargaTerbaru: Map<string, number>; // harga jual sekarang per kode item (dari data PO)
     onSuccess: () => void;
 }
 
 // kasir/admin: proses pesanan pre order jadi penjualan (saat barang sudah datang) atau batalkan
 const KOLOM_METODE: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 
-export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananPreOrderProps) {
+export default function FormPesananPreOrder({ pesanan, hargaTerbaru, onSuccess }: FormPesananPreOrderProps) {
     // metode yang aktif (Pengaturan → Aturan Transaksi), bawaan Kredit kalau aktif
     const { metodeAktif } = usePengaturanKlien();
     const [metode, setMetode] = useState(() => metodeAktif.includes("2") ? "2" : (metodeAktif[0] ?? "2"));
@@ -30,6 +31,14 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
     const bisaDiproses = pesanan.status === "menunggu";
     // proses/batalkan pesanan sesuai izin (Pengaturan → Hak Akses)
     const bolehProses = useBoleh()("preOrder.proses");
+
+    // pesanan menunggu: harga yang akan tersimpan saat diproses = harga jual terbaru (sama dengan backend)
+    const itemTampil = pesanan.items.map((item) => {
+        const baru = bisaDiproses ? hargaTerbaru.get(item.kodeItem) : undefined;
+        return { ...item, hargaPakai: baru && baru > 0 ? baru : item.harga };
+    });
+    const totalPakai = bisaDiproses ? itemTampil.reduce((s, item) => s + item.hargaPakai * item.jumlah, 0) : pesanan.total;
+    const hargaBerubah = bisaDiproses && totalPakai !== pesanan.total;
 
     const jalankan = async (jenis: "proses" | "batal") => {
         if (prosesRef.current) return;
@@ -104,16 +113,21 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
                     <span className="whitespace-nowrap">{pesanan.items.length} item</span>
                 </div>
                 <div className="max-h-[34vh] divide-y divide-base-200 overflow-y-auto">
-                    {pesanan.items.map((item) => (
+                    {itemTampil.map((item) => (
                         <div key={item.kodeItem} className="flex items-center gap-3 px-4 py-2.5">
                             <div className="min-w-0 flex-1">
                                 <p className="truncate font-medium">{item.namaItem}</p>
                                 <p className="text-xs text-base-content/50">
-                                    {item.jumlah} {item.satuan} × Rp {item.harga.toLocaleString("id-ID")}
+                                    <span className="whitespace-nowrap">{item.jumlah} {item.satuan} × Rp {item.hargaPakai.toLocaleString("id-ID")}</span>
+                                    {item.hargaPakai !== item.harga && (
+                                        <span className="block whitespace-nowrap sm:ml-1.5 sm:inline">
+                                            (saat pesan <span className="line-through">Rp {item.harga.toLocaleString("id-ID")}</span>)
+                                        </span>
+                                    )}
                                 </p>
                             </div>
                             <span className="shrink-0 whitespace-nowrap font-semibold">
-                                Rp {(item.harga * item.jumlah).toLocaleString("id-ID")}
+                                Rp {(item.hargaPakai * item.jumlah).toLocaleString("id-ID")}
                             </span>
                         </div>
                     ))}
@@ -121,15 +135,20 @@ export default function FormPesananPreOrder({ pesanan, onSuccess }: FormPesananP
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-xl bg-linear-to-br from-primary to-blue-400 p-4 text-primary-content shadow-md shadow-primary/25">
-                <span className="text-xs font-semibold uppercase tracking-wider opacity-80">{bisaDiproses ? "Perkiraan Total" : "Total Tagihan"}</span>
-                <span className="break-words text-right text-2xl font-black tracking-tight">Rp {pesanan.total.toLocaleString("id-ID")}</span>
+                <div className="min-w-0">
+                    <span className="block text-xs font-semibold uppercase tracking-wider opacity-80">{bisaDiproses ? "Total Saat Diproses" : "Total Tagihan"}</span>
+                    {hargaBerubah && (
+                        <span className="block text-[11px] opacity-80">Saat pesan Rp {pesanan.total.toLocaleString("id-ID")}</span>
+                    )}
+                </div>
+                <span className="shrink-0 whitespace-nowrap text-right text-xl font-black tracking-tight sm:text-2xl">Rp {totalPakai.toLocaleString("id-ID")}</span>
             </div>
 
             {bisaDiproses && bolehProses && (
                 <>
                     <p className="flex gap-2 rounded-xl bg-primary/5 p-3 text-xs text-base-content/70">
                         <Info size={15} className="mt-0.5 shrink-0 text-primary" />
-                        <span>Proses saat anggota mengambil barang. Harga memakai harga jual terbaru; stok, limit belanja dan izin kredit dicek saat diproses.</span>
+                        <span>Proses saat anggota mengambil barang. Harga di atas adalah harga jual terbaru yang akan tersimpan di penjualan{hargaBerubah ? " (berbeda dengan harga saat anggota memesan)" : ""}; stok, limit belanja dan izin kredit dicek saat diproses.</span>
                     </p>
 
                     <div className="space-y-1.5">

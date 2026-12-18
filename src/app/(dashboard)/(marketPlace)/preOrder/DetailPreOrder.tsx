@@ -66,6 +66,9 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
         };
     }), [po.items, daftarPesanan, daftarItem]);
 
+    // harga jual terbaru per item (dihitung backend dengan cara yang sama seperti saat proses)
+    const hargaTerbaru = useMemo(() => new Map(po.items.map((item) => [item.kodeItem, item.harga])), [po.items]);
+
     const totalKurang = rekap.reduce((sum, item) => sum + item.kurang, 0);
 
     const ubahStatus = async (aksi: "tutup" | "buka" | "batal") => {
@@ -271,6 +274,7 @@ export default function DetailPreOrder({ po, daftarPesanan, daftarItem, daftarPe
                 {pesananDipilih && (
                     <FormPesananPreOrder
                         pesanan={pesananDipilih}
+                        hargaTerbaru={hargaTerbaru}
                         onSuccess={() => {
                             setPesananDipilih(null);
                             router.refresh();
