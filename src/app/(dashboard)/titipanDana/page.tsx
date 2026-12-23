@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { TitipanDanaService } from "@/src/features/titipanDana/titipanDana.service";
@@ -27,9 +28,9 @@ export default async function TitipanDanaPage({ searchParams }: PageProps) {
     const bolehKelola = bolehAksi(session?.role, "titipan.kelola", hakAkses);
 
     const [isi, pelanggan] = await Promise.all([
-        TitipanDanaService.getTitipanDana(bulan).catch(() => null),
+        TitipanDanaService.getTitipanDana(bulan).catch(kalauGagal(null)),
         // daftar anggota untuk menambah baris (hanya yang boleh mengelola)
-        bolehKelola ? MenuService.getDaftarPelanggan().catch(() => []) : Promise.resolve([]),
+        bolehKelola ? MenuService.getDaftarPelanggan().catch(kalauGagal([])) : Promise.resolve([]),
     ]);
 
     return (

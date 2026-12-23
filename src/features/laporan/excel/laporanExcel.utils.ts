@@ -23,13 +23,16 @@ export async function fetchLaporanExcelData(
     }
 
     const kasirDetails: Record<string, DaftarPenjualanDetail[]> = {};
-    for (const item of dataLaporan) {
-        try {
-            kasirDetails[item.idTransaksi] = await PenjualanService.getDaftarPenjualanDetail(item.idTransaksi);
-        } catch (error) {
-            console.error(`Gagal fetch detail untuk ${item.idTransaksi}`, error);
-            kasirDetails[item.idTransaksi] = [];
-        }
+    // 6 transaksi sekaligus agar ekspor tidak lama
+    for (let i = 0; i < dataLaporan.length; i += 6) {
+        await Promise.all(dataLaporan.slice(i, i + 6).map(async (item) => {
+            try {
+                kasirDetails[item.idTransaksi] = await PenjualanService.getDaftarPenjualanDetail(item.idTransaksi);
+            } catch (error) {
+                console.error(`Gagal fetch detail untuk ${item.idTransaksi}`, error);
+                kasirDetails[item.idTransaksi] = [];
+            }
+        }));
     }
 
     const date1 = moment(startDate).tz("Asia/Jakarta").format("DD/MM/YYYY");

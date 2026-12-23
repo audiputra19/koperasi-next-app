@@ -3,10 +3,36 @@
 import { redirect } from "next/navigation";
 import { createSession, deleteSession, getSession, headerPengguna } from "../../lib/session";
 import bcrypt from "bcryptjs";
+import { decodeJwt } from "jose";
 import { AuthState, Role, UserData } from "../../types/auth";
 import { BASE_URL } from "@/src/lib/apiClient";
 import { getDefaultRoute } from "@/src/lib/roleAccess";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
+import { MenuService } from "@/src/features/menu/menu.service";
+
+// password dicek backend, yang mengembalikan token login. null = ID atau password salah
+async function masukKeServer(id: string, password: string): Promise<{ user: UserData; token?: string } | null> {
+    const response = await fetch(`${BASE_URL}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ idAdmin: id, password }),
+        cache: "no-store",
+    });
+    if (response.ok) {
+        const token: string = (await response.json()).data.token;
+        const isi = decodeJwt(token) as unknown as UserData;
+        return { user: { id: isi.id, nama: isi.nama, role: isi.role }, token };
+    }
+    if (response.status === 401 || response.status === 404) return null;
+    if (response.status !== 400) throw new Error(`Login gagal: ${response.status}`);
+
+    // SEMENTARA: backend lama tanpa JWT_SECRET membalas 400 → cara login lama. Hapus setelah backend baru terpasang.
+    const lama = await fetch(`${BASE_URL}/auth/user`, { method: "POST", headers: { "Accept": "application/json" }, cache: "no-store" });
+    if (!lama.ok) throw new Error("Gagal mengambil data autentikasi dari server.");
+    const user = ((await lama.json()) as UserData[]).find((u) => u.id.toString() === id);
+    if (!user?.password || !(await bcrypt.compare(password, user.password))) return null;
+    return { user };
+}
 
 export async function login(prevState: AuthState | null, formData: FormData): Promise<AuthState> {
     const userId = formData.get("userId");
@@ -16,38 +42,17 @@ export async function login(prevState: AuthState | null, formData: FormData): Pr
         return { error: "Semua field harus diisi." }
     }
 
-    let matchedUser: UserData | undefined;
+    let matchedUser: UserData;
 
     try {
-        const response = await fetch(`${BASE_URL}/auth/user`, {
-            method: "POST",
-            headers: {
-                "Accept": "application/json",
-            },
-        });
-
-        if (!response.ok) {
-            return { error: "Gagal mengambil data autentikasi dari server." };
-        }
-
-        const userList: UserData[] = await response.json();
-
-        matchedUser = userList.find((user) => user.id.toString() === userId.toString());
-
-        if(!matchedUser || !matchedUser.password) {
-            return { error: "ID atau password salah." };
-        }
-
-        const isPasswordValid = await bcrypt.compare(password as string, matchedUser.password);
-
-        if (!isPasswordValid) {
-            return { error: "ID atau password salah." };
-        }
+        const hasil = await masukKeServer(userId.toString(), password.toString());
+        if (!hasil) return { error: "ID atau password salah." };
+        matchedUser = hasil.user;
 
         await createSession(matchedUser.id.toString(), {
             nama: matchedUser.nama,
             role: matchedUser.role
-        });
+        }, hasil.token);
 
     } catch (error) {
         console.error("External API Auth Error:", error);
@@ -71,17 +76,6 @@ export async function logout(prevState: AuthState, formData: FormData): Promise<
 
 const DAFTAR_PERAN: Role[] = ["Admin", "Kasir", "Pengawas", "Anggota"];
 
-// ambil semua user (id, password ter-hash, role) dari backend, sama seperti login
-async function ambilDaftarUser(): Promise<UserData[]> {
-    const response = await fetch(`${BASE_URL}/auth/user`, {
-        method: "POST",
-        headers: { "Accept": "application/json" },
-        cache: "no-store",
-    });
-    if (!response.ok) throw new Error("Gagal mengambil data pengguna.");
-    return response.json();
-}
-
 // simpan password/role lewat endpoint pelanggan (tanpa data pelanggan → hanya tabel users yang diubah)
 async function simpanUser(payload: { kode: string; role?: string; password?: string }): Promise<AuthState> {
     const response = await fetch(`${BASE_URL}/input-pelanggan`, {
@@ -92,6 +86,14 @@ async function simpanUser(payload: { kode: string; role?: string; password?: str
     const result = await response.json().catch(() => ({}));
     if (!response.ok) return { error: result.message || "Gagal menyimpan perubahan." };
     return { success: true };
+}
+
+// password sendiri diganti → token lama tidak berlaku, ambil token baru supaya tidak perlu login ulang
+export async function perbaruiSesi(password: string): Promise<void> {
+    const session = await getSession();
+    if (!session) return;
+    const hasil = await masukKeServer(session.userId, password).catch(() => null);
+    if (hasil) await createSession(session.userId, { nama: hasil.user.nama, role: hasil.user.role }, hasil.token);
 }
 
 // halaman Pengaturan → Akun Saya: ganti password sendiri, wajib password lama
@@ -109,14 +111,11 @@ export async function gantiPassword(prevState: AuthState, formData: FormData): P
     if (passwordBaru === passwordLama) return { error: "Password baru tidak boleh sama dengan password lama." };
 
     try {
-        const daftarUser = await ambilDaftarUser();
-        const user = daftarUser.find((u) => u.id.toString() === session.userId.toString());
-        if (!user?.password || !(await bcrypt.compare(passwordLama, user.password))) {
-            return { error: "Password lama salah." };
-        }
+        if (!(await masukKeServer(session.userId, passwordLama))) return { error: "Password lama salah." };
 
         const hasil = await simpanUser({ kode: session.userId, password: passwordBaru });
         if (hasil.error) return hasil;
+        await perbaruiSesi(passwordBaru);
     } catch (error) {
         console.error("Ganti password error:", error);
         return { error: "Gagal terhubung ke server." };
@@ -142,8 +141,8 @@ export async function simpanPengguna(data: { kode: string; role: string; passwor
     }
 
     try {
-        const daftarUser = await ambilDaftarUser();
-        const user = daftarUser.find((u) => u.id.toString() === kode);
+        const daftarUser = await MenuService.getDaftarPelanggan();
+        const user = daftarUser.find((u) => u.sumber === "karyawan" && String(u.kode) === kode);
 
         // jangan sampai tidak ada Admin tersisa
         if (user?.role === "Admin" && role !== "Admin") {
@@ -151,11 +150,13 @@ export async function simpanPengguna(data: { kode: string; role: string; passwor
             if (jumlahAdmin <= 1) return { error: "Minimal harus ada 1 Admin." };
         }
         // pengguna baru wajib langsung punya password agar bisa login
-        if (role !== "Anggota" && !user?.password && !password) {
+        if (role !== "Anggota" && !Number(user?.hasPassword) && !password) {
             return { error: "Password wajib diisi untuk pengguna yang belum punya password." };
         }
 
-        return await simpanUser({ kode, role, password });
+        const hasil = await simpanUser({ kode, role, password });
+        if (!hasil.error && password && kode === String(session.userId)) await perbaruiSesi(password);
+        return hasil;
     } catch (error) {
         console.error("Simpan pengguna error:", error);
         return { error: "Gagal terhubung ke server." };

@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import moment from "moment-timezone";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
@@ -24,7 +25,8 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
 
     // data yang gagal diambil dihitung 0; pemanggil wajib memeriksa daftar gagal kalau angkanya dipakai memotong gaji
     const gagal: string[] = [];
-    const gagalAmbil = <T,>(nama: string, kosong: T) => (): T => {
+    const gagalAmbil = <T,>(nama: string, kosong: T) => (error: unknown): T => {
+        unstable_rethrow(error); // sesi habis → halaman login
         gagal.push(nama);
         return kosong;
     };

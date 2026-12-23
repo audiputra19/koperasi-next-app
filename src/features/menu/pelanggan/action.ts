@@ -1,11 +1,12 @@
 "use server";
 
-import { BASE_URL } from "@/src/lib/apiClient";
+import { BASE_URL, kalauGagal } from "@/src/lib/apiClient";
 import { decrypt, headerPengguna } from "@/src/lib/session";
 import { bolehAksi } from "@/src/lib/roleAccess";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { MenuState } from "@/src/types/menu";
 import { MenuService } from "@/src/features/menu/menu.service";
+import { perbaruiSesi } from "@/src/features/auth/action";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
@@ -84,6 +85,9 @@ export async function editPelanggan (
             return { error: result.message || "Gagal memperbarui data pelanggan." };
         }
 
+        // password sendiri diganti: token lama tidak berlaku lagi
+        if (password && String(payload.kode) === String(session.userId)) await perbaruiSesi(password);
+
         revalidatePath("/daftarPelanggan");
 
         return {success: result.message || "Pelanggan berhasil diperbarui" };
@@ -100,7 +104,7 @@ export async function ubahKreditSaya(kredit: boolean, limitBelanja: number): Pro
     if (!session?.userId) return { error: "Sesi tidak valid, silakan login ulang." };
 
     const kode = String(session.userId);
-    const data = (await MenuService.getDaftarPelanggan(kode).catch(() => [])).find((p) => String(p.kode) === kode);
+    const data = (await MenuService.getDaftarPelanggan(kode).catch(kalauGagal([]))).find((p) => String(p.kode) === kode);
     if (!data) return { error: "Data akun tidak ditemukan." };
     // pelanggan umum disimpan di tabel lain, backend /input-pelanggan hanya mengubah tabel pelanggan karyawan
     if (data.sumber && data.sumber !== "karyawan") return { error: "Pengaturan kredit hanya untuk anggota karyawan. Hubungi petugas." };

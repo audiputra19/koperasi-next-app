@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
 import { bolehAksi } from "@/src/lib/roleAccess";
@@ -22,8 +23,8 @@ export default async function CetakPreOrder({ searchParams }: PageProps) {
     if (!idPo || !isPetugas) redirect("/preOrder");
 
     const [daftarPo, daftarPesanan] = await Promise.all([
-        PenjualanService.getDaftarPreOrder(false, idPo).catch(() => []),
-        PenjualanService.getPesananPreOrder({ idPo }).catch(() => []),
+        PenjualanService.getDaftarPreOrder(false, idPo).catch(kalauGagal([])),
+        PenjualanService.getPesananPreOrder({ idPo }).catch(kalauGagal([])),
     ]);
     const po = daftarPo.find((p) => p.idPo === idPo);
     if (!po) redirect("/preOrder");

@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { cn } from "@/src/lib/cn"
 import { DashboardService } from "@/src/features/dashboard/dashboard.service";
 import { PenjualanService } from "@/src/features/penjualan/penjualan.service";
@@ -57,11 +58,11 @@ export default async function DashboardPage() {
         DashboardService.getRestockItem(),
         DashboardService.getExpiredItem(),
         // data tambahan: kalau salah satu gagal, dashboard tetap tampil
-        PenjualanService.getDaftarPenjualan(tglDariPenjualan, hariIni).catch(() => []),
-        PembelianService.getDaftarPembelian(awalBulan.format("YYYY-MM-DD"), hariIni).catch(() => []),
-        PenjualanService.getDaftarOrder("menunggu").catch(() => []),
-        PenjualanService.getDaftarPreOrder(true).catch(() => []),
-        MenuService.getDaftarItems().catch(() => []),
+        PenjualanService.getDaftarPenjualan(tglDariPenjualan, hariIni).catch(kalauGagal([])),
+        PembelianService.getDaftarPembelian(awalBulan.format("YYYY-MM-DD"), hariIni).catch(kalauGagal([])),
+        PenjualanService.getDaftarOrder("menunggu").catch(kalauGagal([])),
+        PenjualanService.getDaftarPreOrder(true).catch(kalauGagal([])),
+        MenuService.getDaftarItems().catch(kalauGagal([])),
     ]);
 
     const listPopuler = (Array.isArray(populerItems) ? populerItems : [populerItems]).filter(Boolean);

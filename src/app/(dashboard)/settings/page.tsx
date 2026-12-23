@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { getSession } from "@/src/lib/session";
@@ -20,7 +21,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
     // Anggota: Akun Saya = tampilan profil anggota yang sama dengan menu Daftar Pelanggan (kredit, tema, ubah password)
     if (session?.role === "Anggota") {
         const [akun, pengaturanAnggota] = await Promise.all([
-            session.userId ? MenuService.getDaftarPelanggan(session.userId).catch(() => []) : Promise.resolve([]),
+            session.userId ? MenuService.getDaftarPelanggan(session.userId).catch(kalauGagal([])) : Promise.resolve([]),
             PengaturanService.getPengaturan(),
         ]);
         return (
@@ -42,14 +43,14 @@ export default async function SettingsPage({ searchParams }: PageProps) {
 
     const [akunSaya, daftarKaryawan, pengaturan, logo, dataLog] = await Promise.all([
         tab === "akun" && session?.userId
-            ? MenuService.getDaftarPelanggan(session.userId).then((d) => d[0] ?? null).catch(() => null)
+            ? MenuService.getDaftarPelanggan(session.userId).then((d) => d[0] ?? null).catch(kalauGagal(null))
             : Promise.resolve(null),
         tab === "pengguna"
-            ? MenuService.getDaftarPelanggan().then((d) => d.filter((p) => p.sumber === "karyawan")).catch(() => [])
+            ? MenuService.getDaftarPelanggan().then((d) => d.filter((p) => p.sumber === "karyawan")).catch(kalauGagal([]))
             : Promise.resolve([]),
         tab === "koperasi" || tab === "transaksi" || tab === "hakAkses" ? PengaturanService.getPengaturan() : Promise.resolve(null),
         tab === "koperasi" ? PengaturanService.getLogo(true) : Promise.resolve(""),
-        tab === "log" ? PengaturanService.getLogAktivitas(tglDari, tglSampai).catch(() => null) : Promise.resolve([]),
+        tab === "log" ? PengaturanService.getLogAktivitas(tglDari, tglSampai).catch(kalauGagal(null)) : Promise.resolve([]),
     ]);
 
     return (

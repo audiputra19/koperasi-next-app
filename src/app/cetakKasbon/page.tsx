@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { PinjamanService } from "@/src/features/pinjaman/pinjaman.service";
 import { bolehAksi } from "@/src/lib/roleAccess";
@@ -20,7 +21,7 @@ export default async function CetakKasbon({ searchParams }: PageProps) {
     if (!tanggal || !bolehAksi(session?.role, "pinjaman.proses", hakAkses)) redirect("/kasbon");
 
     // kasbon yang disetujui (termasuk yang sudah lunas) dengan tanggal acc = tanggal dipilih, urut pengajuan
-    const daftar = (await PinjamanService.getDaftarPinjaman({ jenis: "kasbon" }).catch(() => []))
+    const daftar = (await PinjamanService.getDaftarPinjaman({ jenis: "kasbon" }).catch(kalauGagal([])))
         .filter((p) => (p.status === "disetujui" || p.status === "lunas") && p.tanggalProses
             && moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") === tanggal)
         .sort((a, b) => a.idPinjaman - b.idPinjaman);

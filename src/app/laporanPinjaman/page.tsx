@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import moment from "moment-timezone";
 import LaporanPinjamanClient from "./LaporanPinjamanClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
@@ -32,7 +33,7 @@ export default async function LaporanPinjaman({ searchParams }: PageProps) {
         : String(session?.userId ?? "-");
     const autoPrint = (params.autoPrint as string) || undefined;
 
-    const daftar = await PinjamanService.getDaftarPinjaman(kdPelanggan ? { kdPelanggan } : {}).catch(() => []);
+    const daftar = await PinjamanService.getDaftarPinjaman(kdPelanggan ? { kdPelanggan } : {}).catch(kalauGagal([]));
     const dataLaporan = daftar
         .filter((p) => {
             if (p.status !== "disetujui" && p.status !== "lunas") return false;

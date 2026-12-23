@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { cn } from "@/src/lib/cn";
 import { getSession } from "@/src/lib/session";
 import { MenuService } from "@/src/features/menu/menu.service";
@@ -37,15 +38,15 @@ export default async function RingkasanPage() {
 
     const [pelangganList, pinjamanList, penjualanList, orderList, pesananPoList, saldoList, riwayatSimpananList, titipanBulan, pulsaBulan] = kode
         ? await Promise.all([
-            MenuService.getDaftarPelanggan(kode).catch(() => []),
-            PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(() => []),
-            PenjualanService.getDaftarPenjualan(awalPeriode.format("YYYY-MM-DD"), hariIni).catch(() => []),
-            PenjualanService.getDaftarOrder("menunggu").catch(() => []),
-            PenjualanService.getPesananPreOrder({ kdPelanggan: kode, status: "menunggu" }).catch(() => []),
-            SimpananService.getSaldoSimpanan(kode).catch(() => []),
-            SimpananService.getDaftarSimpanan({ kdPelanggan: kode }).catch(() => []),
-            TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
-            TitipanDanaService.getTagihanPulsa(bulanPotongan.format("YYYY-MM"), kode).catch(() => null),
+            MenuService.getDaftarPelanggan(kode).catch(kalauGagal([])),
+            PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(kalauGagal([])),
+            PenjualanService.getDaftarPenjualan(awalPeriode.format("YYYY-MM-DD"), hariIni).catch(kalauGagal([])),
+            PenjualanService.getDaftarOrder("menunggu").catch(kalauGagal([])),
+            PenjualanService.getPesananPreOrder({ kdPelanggan: kode, status: "menunggu" }).catch(kalauGagal([])),
+            SimpananService.getSaldoSimpanan(kode).catch(kalauGagal([])),
+            SimpananService.getDaftarSimpanan({ kdPelanggan: kode }).catch(kalauGagal([])),
+            TitipanDanaService.getTitipanDana(bulanPotongan.format("YYYY-MM"), kode).catch(kalauGagal(null)),
+            TitipanDanaService.getTagihanPulsa(bulanPotongan.format("YYYY-MM"), kode).catch(kalauGagal(null)),
         ])
         : [[], [], [], [], [], [], [], null, null];
 

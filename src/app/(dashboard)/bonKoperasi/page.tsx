@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { BonKoperasiService } from "@/src/features/bonKoperasi/bonKoperasi.service";
 import { hitungRekapTagihan } from "@/src/features/laporan/rekapTagihan";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
@@ -23,7 +24,7 @@ export default async function BonKoperasiPage({ searchParams }: PageProps) {
 
     const [rekap, payroll] = await Promise.all([
         hitungRekapTagihan(bulan, pengaturan.data),
-        BonKoperasiService.getBonPayroll(bulan).catch(() => null),
+        BonKoperasiService.getBonPayroll(bulan).catch(kalauGagal(null)),
     ]);
     // pengaturan gagal dibaca = simpanan wajib jadi 0
     const gagal = pengaturan.terakhirDiubah ? rekap.gagal : ["pengaturan", ...rekap.gagal];

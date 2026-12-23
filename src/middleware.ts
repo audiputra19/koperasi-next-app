@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bolehBukaMenu, getDefaultRoute } from "./lib/roleAccess";
 import { PengaturanService } from "./features/pengaturan/pengaturan.service";
-import { decrypt } from "./lib/session";
+import { COOKIE_TOKEN, decrypt } from "./lib/session";
 
 // const protectedRoutes = [
 //     "/dashboard", "/pembelian", "/laporan", "/daftarPelanggan", "/daftarSupplier",
 //     "/daftarItem", "/daftarKasir"
 // ];
-const publicRoutes = ["/login", "/logo-koperasi"]; // logo dipakai juga di halaman login
+// logo dipakai juga di halaman login; /api/kopsa memeriksa token sendiri (balas 401, bukan pindah halaman)
+const publicRoutes = ["/login", "/logo-koperasi", "/api/kopsa"];
 const authRoutes = ["/login"];
 
 export default async function middleware(req: NextRequest) {
@@ -15,6 +16,14 @@ export default async function middleware(req: NextRequest) {
     // const isProtectedRoute = protectedRoutes.some((route) => path.startsWith(route));
     const isProtectedRoute = !publicRoutes.some((route) => path === route || path.startsWith(route + "/"));
     const isAuthRoute = authRoutes.includes(path);
+
+    // token ditolak backend → hapus sesi supaya bisa login ulang
+    if (path === "/login" && req.method === "GET" && req.nextUrl.searchParams.get("sesi") === "habis") {
+        const keLogin = NextResponse.redirect(new URL("/login?pesan=habis", req.nextUrl));
+        keLogin.cookies.delete("session");
+        keLogin.cookies.delete(COOKIE_TOKEN);
+        return keLogin;
+    }
 
     const cookies = req.cookies.get("session")?.value;
     const session = await decrypt(cookies);

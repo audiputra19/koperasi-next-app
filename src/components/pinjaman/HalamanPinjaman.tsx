@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { PinjamanService } from "@/src/features/pinjaman/pinjaman.service";
 import { INFO_JENIS } from "@/src/features/pinjaman/simulasi";
@@ -16,9 +17,9 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
     // milik sendiri (semua jenis); data karyawan (status, divisi, tahun masuk) dari payroll
     const kosong = { statusKaryawan: "", divisi: "", tahunMasuk: "" };
     const [milikSaya, semua, dataPayroll] = await Promise.all([
-        PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(() => []),
-        isPetugas ? PinjamanService.getDaftarPinjaman({ jenis }).catch(() => []) : Promise.resolve([]),
-        PinjamanService.getDataKaryawan(kode).catch(() => kosong),
+        PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(kalauGagal([])),
+        isPetugas ? PinjamanService.getDaftarPinjaman({ jenis }).catch(kalauGagal([])) : Promise.resolve([]),
+        PinjamanService.getDataKaryawan(kode).catch(kalauGagal(kosong)),
     ]);
     // yang kosong di payroll: isian pengajuan terakhir (pemohon mengisi sendiri)
     const terakhir = milikSaya[0];

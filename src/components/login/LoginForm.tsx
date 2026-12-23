@@ -26,6 +26,14 @@ export default function LoginForm() {
     const sedangMasuk = Boolean(state?.success && state?.redirectTo);
 
     useEffect(() => {
+        if (new URLSearchParams(window.location.search).get("pesan") === "habis") {
+            showToast("Sesi login berakhir, silakan login ulang.", "warning");
+            window.history.replaceState(null, "", "/login");
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
         if (state?.success) {
             const pesan = typeof state.success === "string" ? state.success : "Login Berhasil.";
             if (!state.redirectTo) {

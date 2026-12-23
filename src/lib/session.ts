@@ -4,6 +4,9 @@ import { SessionPayload, UserData } from "../types/auth";
 import { bolehAksi } from "./roleAccess";
 import { PengaturanService } from "../features/pengaturan/pengaturan.service";
 
+// token login dari backend (httpOnly, tidak bisa dibaca JavaScript di browser), dikirim di tiap permintaan ke API
+export const COOKIE_TOKEN = "kopsa-token";
+
 const secretKey = process.env.SESSION_SECRET;
 const encodedKey = new TextEncoder().encode(secretKey);
 
@@ -26,7 +29,7 @@ export async function decrypt(session: string | undefined = ""): Promise<Session
     }
 }
 
-export async function createSession(userId: string, userInfo: Omit<UserData, 'id' | 'password'>) {
+export async function createSession(userId: string, userInfo: Omit<UserData, 'id' | 'password'>, token?: string) {
     const expiresAt = new Date(Date.now() + 1 * 24 * 60 * 60 * 1000);
     const session = await encrypt({ 
         userId, 
@@ -36,13 +39,16 @@ export async function createSession(userId: string, userInfo: Omit<UserData, 'id
     });
 
     const cookieStore = await cookies();
-    cookieStore.set("session", session, {
+    const opsi = {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         expires: expiresAt,
-        sameSite: "lax",
+        sameSite: "lax" as const,
         path: "/",
-    });
+    };
+    cookieStore.set("session", session, opsi);
+    if (token) cookieStore.set(COOKIE_TOKEN, token, opsi);
+    else cookieStore.delete(COOKIE_TOKEN);
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
@@ -57,11 +63,16 @@ export async function getSession(): Promise<SessionPayload | null> {
 export async function deleteSession() {
     const cookieStore = await cookies();
     cookieStore.delete("session");
+    cookieStore.delete(COOKIE_TOKEN);
 }
-// identitas pengguna untuk log aktivitas di backend (Pengaturan → Log Aktivitas)
+// header login: token (dicek backend) + identitas pengguna untuk log aktivitas (Pengaturan → Log Aktivitas)
 export async function headerPengguna(session?: SessionPayload | null): Promise<Record<string, string>> {
     const s = session ?? await getSession();
-    return s ? { "X-Pengguna": encodeURIComponent(s.nama ?? ""), "X-Role": s.role } : {};
+    const token = (await cookies()).get(COOKIE_TOKEN)?.value;
+    return {
+        ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+        ...(s ? { "X-Pengguna": encodeURIComponent(s.nama ?? ""), "X-Role": s.role } : {}),
+    };
 }
 
 // sesi yang punya izin aksi (Pengaturan → Hak Akses), atau null

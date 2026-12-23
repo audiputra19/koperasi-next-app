@@ -1,3 +1,4 @@
+import { kalauGagal } from "@/src/lib/apiClient";
 import { MenuService } from "@/src/features/menu/menu.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { SimpananService } from "@/src/features/simpanan/simpanan.service";
@@ -27,10 +28,10 @@ export default async function SimpananPage({ searchParams }: PageProps) {
     const bolehKelola = bolehAksi(session?.role, "simpanan.kelola", hakAkses);
 
     const [saldo, riwayat, pelanggan] = await Promise.all([
-        SimpananService.getSaldoSimpanan().catch(() => []),
-        tab === "riwayat" ? SimpananService.getDaftarSimpanan({ tglDari, tglSampai }).catch(() => []) : Promise.resolve([]),
+        SimpananService.getSaldoSimpanan().catch(kalauGagal([])),
+        tab === "riwayat" ? SimpananService.getDaftarSimpanan({ tglDari, tglSampai }).catch(kalauGagal([])) : Promise.resolve([]),
         // daftar anggota untuk form input (hanya yang boleh mengelola)
-        bolehKelola ? MenuService.getDaftarPelanggan().catch(() => []) : Promise.resolve([]),
+        bolehKelola ? MenuService.getDaftarPelanggan().catch(kalauGagal([])) : Promise.resolve([]),
     ]);
 
     return (
