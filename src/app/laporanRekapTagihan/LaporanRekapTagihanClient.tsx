@@ -51,7 +51,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
     const karyawan = data.baris.filter((b) => b.karyawan);
     const umum = data.baris.filter((b) => !b.karyawan);
     const total = jumlahRekapTagihan(data.baris, kolomTitipan);
-    const jumlahKolom = 11 + kolomTitipan.length;
+    const jumlahKolom = 12 + kolomTitipan.length;
     const hariIni = moment().tz("Asia/Jakarta");
 
     const sel = "border border-black px-1 py-0.5";
@@ -69,6 +69,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                 <td key={k} className={`${sel} text-right`}>{angka(b.titipan[k] ?? 0)}</td>
             ))}
             <td className={`${sel} text-right font-semibold`}>{angka(b.totalPiutang)}</td>
+            <td className={`${sel} text-right`}>{angka(b.sukarela)}</td>
             <td className={`${sel} text-right`}>{angka(b.wajib)}</td>
             <td className={`${sel} text-right font-bold`}>{angka(b.net)}</td>
         </tr>
@@ -87,6 +88,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                     <td key={k} className={`${sel} text-right`}>{angka(t.titipan[k])}</td>
                 ))}
                 <td className={`${sel} text-right`}>{angka(t.totalPiutang)}</td>
+                <td className={`${sel} text-right`}>{angka(t.sukarela)}</td>
                 <td className={`${sel} text-right`}>{angka(t.wajib)}</td>
                 <td className={`${sel} text-right`}>{angka(t.net)}</td>
             </tr>
@@ -110,6 +112,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
         { nama: "Kredit Barang - Pokok", nilai: total.kbPokok },
         { nama: "Kredit Barang - Bagi Hasil", nilai: total.kbBagiHasil },
         ...kolomTitipan.map((k) => ({ nama: `Titipan ${k}`, nilai: total.titipan[k] })),
+        { nama: "Simpanan Sukarela", nilai: total.sukarela },
         { nama: "Simpanan Wajib", nilai: total.wajib },
     ];
 
@@ -183,6 +186,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                                 <th colSpan={2} className={sel}>Kredit Barang</th>
                                 {kolomTitipan.length > 0 && <th colSpan={kolomTitipan.length} className={sel}>Titipan Dana</th>}
                                 <th rowSpan={2} className={sel}>TOTAL PIUTANG</th>
+                                <th rowSpan={2} className={sel}>Simpanan Sukarela</th>
                                 <th rowSpan={2} className={sel}>Simpanan Wajib</th>
                                 <th rowSpan={2} className={sel}>NET</th>
                             </tr>
@@ -206,7 +210,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                         </tbody>
                     </table>
                     <p className="mt-1 text-[9px] print:text-[8px]">
-                        Sisa = sisa kali angsuran kredit barang sesudah bulan ini. Total Piutang tidak termasuk simpanan wajib; NET = Total Piutang + Simpanan Wajib.
+                        Sisa = sisa kali angsuran kredit barang sesudah bulan ini. Total Piutang tidak termasuk simpanan; NET = Total Piutang + Simpanan Sukarela + Simpanan Wajib.
                     </p>
 
                     {/* rekap per jenis (sheet "Tagihan" di Excel) + tanda tangan */}

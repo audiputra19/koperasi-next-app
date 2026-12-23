@@ -33,6 +33,7 @@ export interface BarisRekapTagihan {
     kbSisa: number; // sisa kali angsuran sesudah bulan itu
     titipan: Record<string, number>; // per nama titipan (SPSI, dll)
     totalPiutang: number;
+    sukarela: number; // setoran simpanan sukarela bertanggal bulan itu (menu Simpanan)
     wajib: number; // simpanan wajib
     net: number;
 }

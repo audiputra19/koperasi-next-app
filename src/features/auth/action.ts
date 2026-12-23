@@ -2,7 +2,6 @@
 
 import { redirect } from "next/navigation";
 import { createSession, deleteSession, getSession, headerPengguna } from "../../lib/session";
-import bcrypt from "bcryptjs";
 import { decodeJwt } from "jose";
 import { AuthState, Role, UserData } from "../../types/auth";
 import { BASE_URL } from "@/src/lib/apiClient";
@@ -11,7 +10,7 @@ import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service"
 import { MenuService } from "@/src/features/menu/menu.service";
 
 // password dicek backend, yang mengembalikan token login. null = ID atau password salah
-async function masukKeServer(id: string, password: string): Promise<{ user: UserData; token?: string } | null> {
+async function masukKeServer(id: string, password: string): Promise<{ user: UserData; token: string } | null> {
     const response = await fetch(`${BASE_URL}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
@@ -24,14 +23,7 @@ async function masukKeServer(id: string, password: string): Promise<{ user: User
         return { user: { id: isi.id, nama: isi.nama, role: isi.role }, token };
     }
     if (response.status === 401 || response.status === 404) return null;
-    if (response.status !== 400) throw new Error(`Login gagal: ${response.status}`);
-
-    // SEMENTARA: backend lama tanpa JWT_SECRET membalas 400 → cara login lama. Hapus setelah backend baru terpasang.
-    const lama = await fetch(`${BASE_URL}/auth/user`, { method: "POST", headers: { "Accept": "application/json" }, cache: "no-store" });
-    if (!lama.ok) throw new Error("Gagal mengambil data autentikasi dari server.");
-    const user = ((await lama.json()) as UserData[]).find((u) => u.id.toString() === id);
-    if (!user?.password || !(await bcrypt.compare(password, user.password))) return null;
-    return { user };
+    throw new Error(`Login gagal: ${response.status}`);
 }
 
 export async function login(prevState: AuthState | null, formData: FormData): Promise<AuthState> {

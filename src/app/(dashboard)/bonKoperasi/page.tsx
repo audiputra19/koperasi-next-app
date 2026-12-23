@@ -41,6 +41,7 @@ export default async function BonKoperasiPage({ searchParams }: PageProps) {
                 { nama: "Kasbon & Sukarela", nilai: b.kasbon },
                 { nama: "Kredit Barang", nilai: b.kbAngsuran },
                 ...Object.entries(b.titipan).map(([nama, nilai]) => ({ nama, nilai })),
+                { nama: "Simpanan Sukarela", nilai: b.sukarela },
                 { nama: "Wajib", nilai: b.wajib },
             ].filter((r) => r.nilai > 0),
             kopsa: Math.round(b.net),

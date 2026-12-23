@@ -14,7 +14,8 @@ const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Jul
 
 // Rekap tagihan potong gaji 1 bulan (format Excel "Rekap Tagihan Koperasi ke SKN"), aturan sama dengan Ringkasan anggota:
 // bon = belanja kredit tgl reset bulan lalu s/d sehari sebelum tgl reset bulan itu; angsuran pinjaman bulan itu;
-// titipan dana & tagihan pulsa bulan itu; simpanan wajib dari Pengaturan.
+// titipan dana & tagihan pulsa bulan itu; simpanan wajib dari Pengaturan;
+// simpanan sukarela = setoran di menu Simpanan bertanggal 1 s/d akhir bulan itu (penarikan tidak dihitung).
 // Dipakai laporan Rekap Tagihan dan Bon Koperasi (kirim ke payroll) agar angkanya selalu sama.
 export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, kdPelanggan = ""): Promise<{ data: DataRekapTagihan; gagal: string[] }> {
     const bulanAwal = moment.tz(`${bulan}-01`, "YYYY-MM-DD", TZ);
@@ -31,11 +32,12 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
         return kosong;
     };
 
-    const [pelangganList, penjualanList, pinjamanList, saldoList, titipanBulan, pulsaBulan] = await Promise.all([
+    const [pelangganList, penjualanList, pinjamanList, saldoList, simpananBulan, titipanBulan, pulsaBulan] = await Promise.all([
         MenuService.getDaftarPelanggan().catch(gagalAmbil("data anggota", [])),
         PenjualanService.getDaftarPenjualan(belanjaDari.format("YYYY-MM-DD"), belanjaSampai.format("YYYY-MM-DD")).catch(gagalAmbil("penjualan", [])),
         PinjamanService.getDaftarPinjaman({}).catch(gagalAmbil("pinjaman", [])),
         SimpananService.getSaldoSimpanan().catch(gagalAmbil("simpanan", [])),
+        SimpananService.getDaftarSimpanan({ tglDari: bulanAwal.format("YYYY-MM-DD"), tglSampai: bulanAwal.clone().endOf("month").format("YYYY-MM-DD") }).catch(gagalAmbil("simpanan sukarela", [])),
         TitipanDanaService.getTitipanDana(bulan).catch(gagalAmbil("titipan dana", null)),
         TitipanDanaService.getTagihanPulsa(bulan).catch(gagalAmbil("tagihan pulsa", null)),
     ]);
@@ -52,7 +54,7 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
             const p = infoPelanggan.get(kode);
             b = {
                 kode, nama: p?.nama || nama || kode, karyawan: p ? p.sumber !== "umum" : karyawan ?? true,
-                bon: 0, pulsa: 0, kasbon: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, kbSisa: 0, titipan: {}, totalPiutang: 0, wajib: 0, net: 0,
+                bon: 0, pulsa: 0, kasbon: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, kbSisa: 0, titipan: {}, totalPiutang: 0, sukarela: 0, wajib: 0, net: 0,
             };
             peta.set(kode, b);
         }
@@ -65,6 +67,12 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
             if (p.sumber === "umum") continue;
             if (Number(p.idKategori) === 1 || punyaSimpanan.has(String(p.kode))) ambil(String(p.kode)).wajib = wajibBulanan;
         }
+    }
+
+    // simpanan sukarela: setoran yang dicatat di menu Simpanan bulan itu
+    for (const s of Array.isArray(simpananBulan) ? simpananBulan : []) {
+        if (s.jenis !== "sukarela" || s.tipe !== "setor") continue;
+        ambil(String(s.kdPelanggan), s.nama).sukarela += Number(s.jumlah || 0);
     }
 
     // bon belanja = penjualan metode kredit
@@ -107,7 +115,7 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
         .map((b) => {
             const totalTitipan = Object.values(b.titipan).reduce((s, n) => s + n, 0);
             const totalPiutang = b.bon + b.pulsa + b.kasbon + b.kbAngsuran + totalTitipan;
-            return { ...b, totalPiutang, net: totalPiutang + b.wajib };
+            return { ...b, totalPiutang, net: totalPiutang + b.sukarela + b.wajib };
         })
         .filter((b) => b.net > 0)
         .sort((a, b) => a.nama.localeCompare(b.nama, "id", { sensitivity: "base" }));

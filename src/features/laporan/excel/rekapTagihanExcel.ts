@@ -4,11 +4,11 @@ import { BarisRekapTagihan, DataRekapTagihan } from "@/src/types/laporan";
 // total semua kolom angka (dipakai halaman cetak & Excel)
 export function jumlahRekapTagihan(baris: BarisRekapTagihan[], kolomTitipan: string[]) {
     const titipan: Record<string, number> = Object.fromEntries(kolomTitipan.map((k) => [k, 0]));
-    const t = { bon: 0, pulsa: 0, kasbon: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, totalPiutang: 0, wajib: 0, net: 0, titipan };
+    const t = { bon: 0, pulsa: 0, kasbon: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, totalPiutang: 0, sukarela: 0, wajib: 0, net: 0, titipan };
     for (const b of baris) {
         t.bon += b.bon; t.pulsa += b.pulsa; t.kasbon += b.kasbon;
         t.kbPokok += b.kbPokok; t.kbBagiHasil += b.kbBagiHasil; t.kbAngsuran += b.kbAngsuran;
-        t.totalPiutang += b.totalPiutang; t.wajib += b.wajib; t.net += b.net;
+        t.totalPiutang += b.totalPiutang; t.sukarela += b.sukarela; t.wajib += b.wajib; t.net += b.net;
         for (const k of kolomTitipan) titipan[k] += b.titipan[k] ?? 0;
     }
     return t;
@@ -19,16 +19,16 @@ export function exportRekapTagihanExcel(data: DataRekapTagihan, namaKoperasi: st
     if (data.baris.length === 0) return { success: false, message: "Tidak ada tagihan di bulan ini." };
     const { kolomTitipan } = data;
 
-    const judulKolom = ["NO", "NIK", "NAMA", "Bon Belanja", "Tagihan Pulsa", "Kasbon & Sukarela", "Kredit Barang", "", ...kolomTitipan.map((_, i) => (i === 0 ? "Titipan Dana" : "")), "TOTAL PIUTANG", "Simpanan Wajib", "NET"];
-    const subKolom = ["", "", "", "", "", "", "Angsuran", "Sisa", ...kolomTitipan, "", "", ""];
+    const judulKolom = ["NO", "NIK", "NAMA", "Bon Belanja", "Tagihan Pulsa", "Kasbon & Sukarela", "Kredit Barang", "", ...kolomTitipan.map((_, i) => (i === 0 ? "Titipan Dana" : "")), "TOTAL PIUTANG", "Simpanan Sukarela", "Simpanan Wajib", "NET"];
+    const subKolom = ["", "", "", "", "", "", "Angsuran", "Sisa", ...kolomTitipan, "", "", "", ""];
     const jumlahKolom = judulKolom.length;
     const barisData = (b: BarisRekapTagihan, no: number | string) => [
         no, b.kode, b.nama, b.bon, b.pulsa, b.kasbon, b.kbAngsuran, b.kbSisa,
-        ...kolomTitipan.map((k) => b.titipan[k] ?? 0), b.totalPiutang, b.wajib, b.net,
+        ...kolomTitipan.map((k) => b.titipan[k] ?? 0), b.totalPiutang, b.sukarela, b.wajib, b.net,
     ];
     const barisTotal = (label: string, daftar: BarisRekapTagihan[]) => {
         const t = jumlahRekapTagihan(daftar, kolomTitipan);
-        return ["", "", label, t.bon, t.pulsa, t.kasbon, t.kbAngsuran, "", ...kolomTitipan.map((k) => t.titipan[k]), t.totalPiutang, t.wajib, t.net];
+        return ["", "", label, t.bon, t.pulsa, t.kasbon, t.kbAngsuran, "", ...kolomTitipan.map((k) => t.titipan[k]), t.totalPiutang, t.sukarela, t.wajib, t.net];
     };
 
     const karyawan = data.baris.filter((b) => b.karyawan);
@@ -56,7 +56,7 @@ export function exportRekapTagihanExcel(data: DataRekapTagihan, namaKoperasi: st
         { s: { r: 2, c: 0 }, e: { r: 2, c: jumlahKolom - 1 } },
         { s: { r: 3, c: 6 }, e: { r: 3, c: 7 } },
         ...(kolomTitipan.length > 1 ? [{ s: { r: 3, c: 8 }, e: { r: 3, c: kolomSesudahTitipan - 1 } }] : []),
-        ...[0, 1, 2, 3, 4, 5, kolomSesudahTitipan, kolomSesudahTitipan + 1, kolomSesudahTitipan + 2].map((c) => ({ s: { r: 3, c }, e: { r: 4, c } })),
+        ...[0, 1, 2, 3, 4, 5, kolomSesudahTitipan, kolomSesudahTitipan + 1, kolomSesudahTitipan + 2, kolomSesudahTitipan + 3].map((c) => ({ s: { r: 3, c }, e: { r: 4, c } })),
     ];
     lembar["!cols"] = [{ wch: 5 }, { wch: 10 }, { wch: 28 }, ...Array.from({ length: jumlahKolom - 3 }, () => ({ wch: 13 }))];
     lembar["!cols"][7] = { wch: 6 };
@@ -79,6 +79,7 @@ export function exportRekapTagihanExcel(data: DataRekapTagihan, namaKoperasi: st
         ["Kredit Barang - Bagi Hasil", t.kbBagiHasil],
         ...kolomTitipan.map((k) => [`Titipan ${k}`, t.titipan[k]]),
         ["Total Piutang", t.totalPiutang],
+        ["Simpanan Sukarela", t.sukarela],
         ["Simpanan Wajib", t.wajib],
         [],
         ["TOTAL POTONGAN", t.net],

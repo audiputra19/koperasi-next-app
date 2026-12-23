@@ -103,7 +103,11 @@ export default async function RingkasanPage() {
             ? [{ judul: "Tagihan Pulsa", ket: `${transaksiPulsa.length} transaksi (${[...new Set(transaksiPulsa.map((x) => x.jenis))].join(", ")})`, jumlah: transaksiPulsa.reduce((s, x) => s + x.hargaJual, 0) }]
             : []),
     ];
-    const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + (kenaWajib ? wajibBulanan : 0)
+    // simpanan sukarela: setoran bertanggal bulan itu (sama dengan Rekap Tagihan)
+    const potonganSukarela = (Array.isArray(riwayatSimpananList) ? riwayatSimpananList : [])
+        .filter((x) => x.jenis === "sukarela" && x.tipe === "setor" && moment(x.tanggal).tz(TZ).isSame(bulanPotongan, "month"))
+        .reduce((sum, x) => sum + Number(x.jumlah || 0), 0);
+    const totalPotongan = potonganPinjaman.reduce((sum, x) => sum + x.nilai, 0) + totalKredit + potonganSukarela + (kenaWajib ? wajibBulanan : 0)
         + potonganTitipan.reduce((sum, x) => sum + x.jumlah, 0);
 
     // ===== pesanan yang belum diproses kasir =====
@@ -203,6 +207,15 @@ export default async function RingkasanPage() {
                                 </div>
                                 <span className="shrink-0 whitespace-nowrap text-sm font-bold">{rupiah(totalKredit)}</span>
                             </div>
+                            {potonganSukarela > 0 && (
+                                <div className="flex items-center justify-between gap-3 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium">Simpanan Sukarela</p>
+                                        <p className="text-xs text-base-content/60">Setoran {teksBulanPotongan}</p>
+                                    </div>
+                                    <span className="shrink-0 whitespace-nowrap text-sm font-bold">{rupiah(potonganSukarela)}</span>
+                                </div>
+                            )}
                             <div className="flex items-center justify-between gap-3 py-2.5">
                                 <div className="min-w-0">
                                     <p className="text-sm font-medium">Simpanan Wajib</p>
