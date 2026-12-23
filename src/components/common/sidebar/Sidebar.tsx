@@ -130,7 +130,8 @@ export default function Sidebar({ session, awalCiut = false, hakAkses }: Sidebar
             icon: <Scissors size={18} />,
             subMenu: [
                 { id: '11-1', name: 'Titipan Dana', path: '/titipanDana' },
-                { id: '11-2', name: 'Tagihan Pulsa', path: '/tagihanPulsa' }
+                { id: '11-2', name: 'Tagihan Pulsa', path: '/tagihanPulsa' },
+                { id: '11-3', name: 'Bon Koperasi', path: '/bonKoperasi' }
             ]
         },
         {
