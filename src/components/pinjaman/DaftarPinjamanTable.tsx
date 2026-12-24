@@ -1,12 +1,12 @@
 'use client';
 
 import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
-import { formatPersen, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
+import { formatPersen, KOLOM_CARI_PINJAMAN, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
 import { ClipboardCheck, Eye, RotateCcw } from "lucide-react";
 import moment from "moment-timezone";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 type TablePinjaman = Pinjaman & Record<string, unknown>;
 
@@ -37,12 +37,15 @@ interface DaftarPinjamanTableProps {
     // periode tanggal pengajuan ("" = tanpa batas); data sudah difilter oleh pemanggil
     periode: { dari: string; sampai: string };
     onPeriode: (periode: { dari: string; sampai: string }) => void;
+    // kasbon (petugas): tombol cetak daftar, mengikuti status & pencarian tabel
+    tombolCetak?: (filter: { status: string; cari: string }) => ReactNode;
 }
 
 const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm");
 
-export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih, periode, onPeriode }: DaftarPinjamanTableProps) {
+export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih, periode, onPeriode, tombolCetak }: DaftarPinjamanTableProps) {
     const [status, setStatus] = useState("");
+    const [cari, setCari] = useState("");
     // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
     // statusTampil: disetujui yang angsurannya habis / dilunasi top up = "lunas"
     const data = useMemo(
@@ -176,7 +179,8 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
         <DataTable<TablePinjaman>
             dataAwal={data}
             columns={columns}
-            searchKeys={['noPinjaman', 'nama', 'kdPelanggan', 'divisi']}
+            searchKeys={KOLOM_CARI_PINJAMAN}
+            onCari={setCari}
             filenameExport={`Daftar_${namaFile.replace(/\s+/g, "_")}`}
             stickyHalaman
             toolbarExtra={
@@ -229,6 +233,7 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                     >
                         <RotateCcw size={15} />
                     </button>
+                    {tombolCetak?.({ status, cari })}
                 </div>
             }
             excelMapping={(p, idx) => ({

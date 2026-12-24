@@ -21,6 +21,8 @@ interface DataTableProps<T extends Record<string, unknown>> {
     excelMapping: (item: T, idx: number) => Record<string, unknown>;
     pdfMapping: (item: T, idx: number) => (string | number)[];
     toolbarExtra?: React.ReactNode;
+    // dipanggil saat isi pencarian berubah (mis. cetak yang mengikuti pencarian)
+    onCari?: (kata: string) => void;
     // true: tabel memanjang mengikuti halaman (scroll halaman), search + header kolom menempel di bawah navbar,
     // footer menempel di bawah layar, tombol Excel/PDF jadi tombol melayang
     stickyHalaman?: boolean;
@@ -41,6 +43,7 @@ export default function DataTable<T extends Record<string, unknown>>({
     excelMapping,
     pdfMapping,
     toolbarExtra,
+    onCari,
     stickyHalaman = false,
     tombolAtas
 }: DataTableProps<T>) {
@@ -350,7 +353,7 @@ export default function DataTable<T extends Record<string, unknown>>({
                 placeholder="Search..."
                 className="grow"
                 value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+                onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); onCari?.(e.target.value); }}
             />
         </label>
     );

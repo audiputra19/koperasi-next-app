@@ -4,7 +4,7 @@ import Modal from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { ajukanPinjaman, editPinjaman, prosesKasbonMassal } from "@/src/features/pinjaman/action";
-import { INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
+import { ikutDicetak, INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
 import { Calculator, CalendarCheck, CalendarClock, CheckCircle2, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Printer, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import moment from "moment-timezone";
@@ -60,10 +60,15 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const [kunciTtd, setKunciTtd] = useState(0);
     const [sedangEdit, setSedangEdit] = useState<Pinjaman | null>(null);
     const [idTopup, setIdTopup] = useState(0);
-    // kasbon (Admin): pilih banyak pengajuan → setujui sekaligus dengan satu tanggal acc, cetak daftar per tanggal acc
+    // kasbon (Admin): pilih banyak pengajuan → setujui sekaligus dengan satu tanggal acc, cetak daftar sesuai filter tabel
     const accMassal = info.mingguan && isPetugas;
     // filter periode tanggal pengajuan untuk tabel daftar ("" = tanpa batas). Aturan berjalan/top up tetap memakai semua data.
-    const [periode, setPeriode] = useState({ dari: "", sampai: "" });
+    // kasbon (Admin): bawaan tgl 1 bulan berjalan s/d hari ini
+    const [periode, setPeriode] = useState(() => {
+        if (!accMassal) return { dari: "", sampai: "" };
+        const hariIni = moment().tz("Asia/Jakarta");
+        return { dari: hariIni.format("YYYY-MM-01"), sampai: hariIni.format("YYYY-MM-DD") };
+    });
     const daftarTampil = useMemo(() => (!periode.dari && !periode.sampai) ? daftarPinjaman : daftarPinjaman.filter((p) => {
         const tgl = moment(p.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD");
         return (!periode.dari || tgl >= periode.dari) && (!periode.sampai || tgl <= periode.sampai);
@@ -84,10 +89,24 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
         if (baru.has(id)) baru.delete(id); else baru.add(id);
         return baru;
     });
-    const jumlahKasbonAcc = daftarPinjaman.filter((p) =>
-        (p.status === "disetujui" || p.status === "lunas") && p.tanggalProses
-        && moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") === tanggalAccMassal
-    ).length;
+    // cetak mengikuti semua filter tabel: periode, status, pencarian
+    const tombolCetak = (filterTabel: { status: string; cari: string }) => {
+        const filter = { ...periode, ...filterTabel };
+        const jumlah = daftarPinjaman.filter((p) => ikutDicetak(p, filter)).length;
+        return (
+            <Link
+                href={`/cetakKasbon?${new URLSearchParams(filter)}`}
+                aria-disabled={jumlah === 0}
+                title="Cetak daftar sesuai filter"
+                className={cn(
+                    "btn btn-primary btn-sm h-8 shrink-0 gap-1.5 rounded-lg text-xs whitespace-nowrap shadow-none",
+                    jumlah === 0 && "pointer-events-none opacity-50"
+                )}
+            >
+                <Printer size={14} /> Cetak ({jumlah})
+            </Link>
+        );
+    };
 
     const prosesTerpilih = async (aksi: "setujui" | "tolak") => {
         if (menyetujuiRef.current) return;
@@ -551,8 +570,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                     {isPetugas ? `Daftar Pengajuan ${info.nama}` : "Pengajuan Saya"}
                 </h2>
                 {accMassal && (
-                    <div className="flex flex-col gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm lg:flex-row lg:items-end">
-                        <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+                    <div className="flex flex-col gap-3 rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm xl:flex-row xl:items-end">
+                        <div className="flex min-w-0 items-center gap-3 xl:flex-1">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                                 <CalendarCheck size={18} />
                             </span>
@@ -561,7 +580,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                                 <p className="text-xs text-base-content/60">Pilih tanggal acc, centang pengajuan di tabel, lalu setujui atau tolak sekaligus.</p>
                             </div>
                         </div>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] sm:items-end">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
                             <div className="min-w-0">
                                 <label className="mb-1.5 block text-sm font-medium text-base-content/80">Tanggal Acc</label>
                                 <input
@@ -592,16 +611,6 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                             >
                                 <CheckCircle2 size={16} /> Setujui ({pilihanAktif.length})
                             </Button>
-                            <Link
-                                href={`/cetakKasbon?tanggal=${tanggalAccMassal}`}
-                                aria-disabled={!tanggalAccMassal || jumlahKasbonAcc === 0}
-                                className={cn(
-                                    "btn h-11 gap-2 rounded-xl border-base-300 bg-transparent font-bold whitespace-nowrap shadow-none",
-                                    (!tanggalAccMassal || jumlahKasbonAcc === 0) && "pointer-events-none opacity-50"
-                                )}
-                            >
-                                <Printer size={16} /> Cetak Daftar ({jumlahKasbonAcc})
-                            </Link>
                         </div>
                     </div>
                 )}
@@ -626,6 +635,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                     onTogglePilih={accMassal ? togglePilih : undefined}
                     periode={periode}
                     onPeriode={setPeriode}
+                    tombolCetak={accMassal ? tombolCetak : undefined}
                 />
             </div>
 

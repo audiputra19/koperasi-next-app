@@ -135,3 +135,25 @@ export function statusTampil(p: Pinjaman): { kunci: string; label: string } {
     const label: Record<string, string> = { menunggu: "Menunggu", disetujui: "Disetujui", ditolak: "Ditolak", batal: "Dibatalkan" };
     return { kunci: p.status, label: label[p.status] ?? p.status };
 }
+
+// filter daftar pinjaman yang ikut ke cetakan ("" = tanpa filter)
+export interface FilterCetak {
+    dari: string;
+    sampai: string;
+    status: string;
+    cari: string;
+}
+
+// kolom yang dicari di tabel daftar pinjaman
+export const KOLOM_CARI_PINJAMAN: (keyof Pinjaman)[] = ["noPinjaman", "nama", "kdPelanggan", "divisi"];
+
+// kasbon yang dicetak, dipakai angka di tombol Cetak & halaman /cetakKasbon.
+// Tanpa pilihan status: hanya yang disetujui & lunas (menunggu/ditolak/batal tidak ikut diam-diam di daftar tanda tangan)
+export function ikutDicetak(p: Pinjaman, f: FilterCetak): boolean {
+    const { kunci } = statusTampil(p);
+    if (f.status ? kunci !== f.status : kunci !== "disetujui" && kunci !== "lunas") return false;
+    const tgl = moment(p.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD");
+    if ((f.dari && tgl < f.dari) || (f.sampai && tgl > f.sampai)) return false;
+    const kata = f.cari.toLowerCase();
+    return !kata || KOLOM_CARI_PINJAMAN.some((k) => String(p[k] ?? "").toLowerCase().includes(kata));
+}

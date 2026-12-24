@@ -10,6 +10,10 @@ import { useActionState, useRef, useState } from "react";
 import { useToast } from "@/src/context/ToastContext";
 import { ubahKreditSaya } from "@/src/features/menu/pelanggan/action";
 import PilihTema from "@/src/components/common/PilihTema";
+import moment from "moment-timezone";
+
+const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 interface AkunAnggotaProps {
     pelanggan: DaftarPelanggan | null;
@@ -21,12 +25,13 @@ interface AkunAnggotaProps {
 export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: AkunAnggotaProps) {
     const initialState: AuthState = {};
     const [, formAction, isPending] = useActionState(logout, initialState);
-    const { showToast } = useToast();
+    const { showToast, konfirmasi } = useToast();
     const awalKredit = Number(pelanggan?.kredit) === 1;
     const awalLimit = Number(pelanggan?.limitBelanja ?? 0);
     // nilai tersimpan (diperbarui setelah simpan berhasil)
     const [tersimpan, setTersimpan] = useState({ kredit: awalKredit, limit: awalLimit });
-    const [kredit, setKredit] = useState(awalKredit);
+    // formulir batas belanja terbuka (saat mengaktifkan atau mengubah batas)
+    const [formTerbuka, setFormTerbuka] = useState(false);
     const [limitInput, setLimitInput] = useState(awalLimit > 0 ? String(awalLimit) : "");
     const [menyimpan, setMenyimpan] = useState(false);
     const sedangSimpan = useRef(false);
@@ -39,24 +44,32 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
             const hasil = await ubahKreditSaya(kreditBaru, limitBaru);
             if (hasil.error) {
                 showToast(hasil.error, "error");
-                setKredit(tersimpan.kredit);
                 return;
             }
             setTersimpan({ kredit: kreditBaru, limit: kreditBaru ? limitBaru : tersimpan.limit });
+            setFormTerbuka(false);
             showToast(hasil.success ?? "Tersimpan.", "success");
         } catch {
             showToast("Gagal terhubung ke server.", "error");
-            setKredit(tersimpan.kredit);
         } finally {
             sedangSimpan.current = false;
             setMenyimpan(false);
         }
     };
 
-    const gantiKredit = (nyala: boolean) => {
-        setKredit(nyala);
-        // dimatikan langsung disimpan; dinyalakan menunggu limit diisi lalu Simpan (kecuali limit lama sudah ada)
-        if (!nyala && tersimpan.kredit) simpanKredit(false, 0);
+    const bukaForm = () => {
+        setLimitInput(tersimpan.limit > 0 ? String(tersimpan.limit) : "");
+        setFormTerbuka(true);
+    };
+
+    const matikanKredit = async () => {
+        const ya = await konfirmasi({
+            judul: "Matikan pembayaran kredit?",
+            pesan: "Belanja berikutnya harus dibayar tunai atau QRIS. Belanja kredit yang sudah ada tetap dipotong dari gaji.",
+            teksYa: "Ya, Matikan",
+            teksBatal: "Tidak Jadi",
+        });
+        if (ya) simpanKredit(false, 0);
     };
 
     if (!pelanggan) {
@@ -71,7 +84,17 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
     const limitBerubah = !tersimpan.kredit || limitAngka !== tersimpan.limit;
     // periode limit dari menu Pengaturan (bawaan tgl 21 – 20)
     const tglReset = Number(tanggalResetLimit) || 21;
-    const teksPeriode = tglReset === 1 ? "Per bulan (tgl 1 – akhir bulan)" : `Per periode tgl ${tglReset} – ${tglReset - 1}`;
+    // contoh nyata periode berjalan: belanja 21 Des – 20 Jan → dipotong gaji Januari (sama dengan Ringkasan)
+    const sekarang = moment().tz("Asia/Jakarta");
+    const awalPeriode = tglReset === 1
+        ? sekarang.clone().startOf("month")
+        : (sekarang.date() >= tglReset ? sekarang.clone() : sekarang.clone().subtract(1, "month")).startOf("month").date(tglReset);
+    const akhirPeriode = awalPeriode.clone().add(1, "month").subtract(1, "day");
+    const tglBulan = (m: moment.Moment) => `${m.date()} ${NAMA_BULAN[m.month()]}`;
+    const teksPeriode = `${tglBulan(awalPeriode)} – ${tglBulan(akhirPeriode)}`;
+    const bulanGaji = NAMA_BULAN[akhirPeriode.month()];
+    // pelanggan umum tidak bisa mengatur kredit sendiri (lihat ubahKreditSaya)
+    const bisaAtur = !pelanggan.sumber || pelanggan.sumber === "karyawan";
     const isAnggota = Number(pelanggan.idKategori) === 1;
 
     const kartu = "min-w-0 overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm";
@@ -100,16 +123,16 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
                     <div className="flex items-center gap-3 px-5 py-3">
                         <CreditCard size={16} className="shrink-0 text-base-content/40" />
                         <dt className="flex-1 text-base-content/60">Pembayaran kredit</dt>
-                        <dd className={cn("font-medium", !tersimpan.kredit && "text-base-content/60")}>{tersimpan.kredit ? "Aktif" : "Tidak aktif"}</dd>
+                        <dd className={cn("font-medium", tersimpan.kredit ? "text-primary" : "text-base-content/60")}>{tersimpan.kredit ? "Aktif" : "Tidak aktif"}</dd>
                     </div>
                     <div className="flex items-center gap-3 px-5 py-3">
                         <Wallet size={16} className="shrink-0 text-base-content/40" />
-                        <dt className="flex-1 text-base-content/60">Limit kredit</dt>
-                        <dd className="whitespace-nowrap font-medium">{tersimpan.kredit && tersimpan.limit > 0 ? `Rp ${tersimpan.limit.toLocaleString("id-ID")}` : "-"}</dd>
+                        <dt className="flex-1 text-base-content/60">Batas belanja</dt>
+                        <dd className="whitespace-nowrap font-medium">{!tersimpan.kredit ? "-" : tersimpan.limit > 0 ? rupiah(tersimpan.limit) : "Tanpa batas"}</dd>
                     </div>
                     <div className="flex items-center gap-3 px-5 py-3">
                         <CalendarRange size={16} className="shrink-0 text-base-content/40" />
-                        <dt className="flex-1 text-base-content/60">Periode limit</dt>
+                        <dt className="flex-1 text-base-content/60">Periode belanja</dt>
                         <dd className="whitespace-nowrap text-right font-medium">tgl {tglReset === 1 ? "1 – akhir bulan" : `${tglReset} – ${tglReset - 1}`}</dd>
                     </div>
                 </dl>
@@ -130,52 +153,80 @@ export default function AkunAnggota({ pelanggan, onEdit, tanggalResetLimit }: Ak
             <div className="contents lg:flex lg:flex-col lg:gap-4">
 
             <div className={kartu}>
-                <label className="flex cursor-pointer items-center gap-3 px-5 py-4">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <div className="flex items-center gap-3 px-5 py-4">
+                    <span className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
+                        tersimpan.kredit ? "bg-linear-to-br from-primary to-blue-400 text-primary-content" : "bg-primary/10 text-primary"
+                    )}>
                         <CreditCard size={18} />
                     </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block font-bold">Pembayaran Kredit</span>
-                        <span className="block text-xs text-base-content/60">
-                            {tersimpan.kredit ? "Aktif · potong gaji" : "Tidak aktif · bayar tunai/QRIS"}
-                        </span>
-                    </span>
-                    <input
-                        type="checkbox"
-                        className="toggle toggle-primary"
-                        checked={kredit}
-                        disabled={menyimpan}
-                        onChange={(e) => gantiKredit(e.target.checked)}
-                    />
-                </label>
+                    <div className="min-w-0 flex-1">
+                        <h2 className="text-[15px] font-bold min-[380px]:text-base">Pembayaran Kredit</h2>
+                        <p className="text-xs text-base-content/60">
+                            {bisaAtur || tersimpan.kredit ? "Dipotong dari gaji" : "Hubungi petugas untuk mengaktifkan"}
+                        </p>
+                    </div>
+                    {formTerbuka ? (
+                        <Button type="button" size="sm" variant="outline" className="shrink-0 rounded-lg" disabled={menyimpan} onClick={() => setFormTerbuka(false)}>
+                            Batal
+                        </Button>
+                    ) : tersimpan.kredit ? (
+                        <span className="badge badge-primary shrink-0 text-xs font-semibold">Aktif</span>
+                    ) : bisaAtur && (
+                        <Button type="button" size="sm" className="shrink-0 rounded-lg px-2.5" onClick={bukaForm}>
+                            Aktifkan
+                        </Button>
+                    )}
+                </div>
 
-                {kredit && (
+                {tersimpan.kredit && !formTerbuka && (
+                    <div className="mx-5 mb-5 flex items-center gap-3 rounded-xl bg-primary/10 px-4 py-3">
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs text-base-content/60">Batas belanja per bulan</p>
+                            <p className="whitespace-nowrap text-xl font-bold">{tersimpan.limit > 0 ? rupiah(tersimpan.limit) : "Tanpa batas"}</p>
+                        </div>
+                        {bisaAtur && (
+                            <Button type="button" size="sm" variant="outline" className="shrink-0 rounded-lg bg-base-100" disabled={menyimpan} onClick={bukaForm}>
+                                Ubah
+                            </Button>
+                        )}
+                    </div>
+                )}
+
+                {formTerbuka && (
                     <form
-                        className="muncul-halus flex flex-col gap-1.5 border-t border-base-200 p-4 sm:p-5"
+                        className="muncul-halus flex flex-col gap-3 border-t border-base-200 p-5"
                         onSubmit={(e) => {
                             e.preventDefault();
-                            if (limitAngka <= 0) { showToast("Limit kredit wajib diisi.", "warning"); return; }
+                            if (limitAngka <= 0) { showToast("Isi batas belanja dulu.", "warning"); return; }
                             simpanKredit(true, limitAngka);
                         }}
                     >
-                        <label htmlFor="limit-kredit" className="text-sm font-medium text-base-content/80">Limit kredit</label>
-                        <div className="flex gap-2">
-                            <div className="relative min-w-0 flex-1">
-                                <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
-                                <input
-                                    id="limit-kredit"
-                                    inputMode="numeric"
-                                    className="input h-11 w-full rounded-xl pl-10 font-semibold"
-                                    placeholder="0"
-                                    value={limitInput ? Number(limitInput).toLocaleString("id-ID") : ""}
-                                    onChange={(e) => setLimitInput(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
-                                />
-                            </div>
-                            <Button type="submit" className="h-11 shrink-0 rounded-xl px-5" isLoading={menyimpan} disabled={!limitBerubah || menyimpan}>
-                                Simpan
-                            </Button>
+                        <label htmlFor="limit-kredit" className="text-sm font-medium">Batas belanja per bulan</label>
+                        <div className="relative">
+                            <span className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
+                            <input
+                                id="limit-kredit"
+                                inputMode="numeric"
+                                autoComplete="off"
+                                className="input h-11 w-full rounded-xl pl-10 font-semibold"
+                                placeholder="Contoh: 500.000"
+                                disabled={menyimpan}
+                                value={limitInput ? Number(limitInput).toLocaleString("id-ID") : ""}
+                                onChange={(e) => setLimitInput(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
+                            />
                         </div>
-                        <span className="text-xs text-base-content/50">{teksPeriode}</span>
+                        <p className="text-xs text-base-content/60">
+                            Termasuk belanja tunai dan QRIS. Belanja kredit {teksPeriode} dipotong dari gaji {bulanGaji}.
+                        </p>
+                        <Button type="submit" className="h-11 w-full rounded-xl" isLoading={menyimpan} disabled={limitAngka <= 0 || !limitBerubah || menyimpan}>
+                            {tersimpan.kredit ? "Simpan" : "Aktifkan Kredit"}
+                        </Button>
+                        {tersimpan.kredit && (
+                            <button type="button" className="cursor-pointer py-1 text-sm text-base-content/60 hover:underline" disabled={menyimpan} onClick={matikanKredit}>
+                                Matikan kredit
+                            </button>
+                        )}
                     </form>
                 )}
             </div>
