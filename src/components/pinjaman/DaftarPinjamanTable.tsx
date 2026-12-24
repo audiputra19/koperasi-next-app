@@ -4,7 +4,7 @@ import DataTable, { TableColumn } from "@/src/components/ui/DataTable";
 import { formatPersen, KOLOM_CARI_PINJAMAN, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { Pinjaman } from "@/src/types/pinjaman";
-import { ClipboardCheck, Eye, RotateCcw } from "lucide-react";
+import { ClipboardCheck, Eye, RotateCcw, SquarePen } from "lucide-react";
 import moment from "moment-timezone";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -34,6 +34,8 @@ interface DaftarPinjamanTableProps {
     // kasbon (petugas): centang pengajuan menunggu untuk disetujui sekaligus
     terpilih?: Set<number>;
     onTogglePilih?: (idPinjaman: number) => void;
+    // kasbon (izin kasbon.kelola): edit pengajuan menunggu / disetujui milik siapa pun
+    onEdit?: (pinjaman: Pinjaman) => void;
     // periode tanggal pengajuan ("" = tanpa batas); data sudah difilter oleh pemanggil
     periode: { dari: string; sampai: string };
     onPeriode: (periode: { dari: string; sampai: string }) => void;
@@ -43,7 +45,7 @@ interface DaftarPinjamanTableProps {
 
 const formatTanggal = (t: string) => moment(t).tz("Asia/Jakarta").format("YYYY-MM-DD HH:mm");
 
-export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih, periode, onPeriode, tombolCetak }: DaftarPinjamanTableProps) {
+export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, namaFile, terpilih, onTogglePilih, onEdit, periode, onPeriode, tombolCetak }: DaftarPinjamanTableProps) {
     const [status, setStatus] = useState("");
     const [cari, setCari] = useState("");
     // memo: formulir di atas tabel render ulang tiap ketikan, data tabel jangan ikut berganti
@@ -84,6 +86,17 @@ export default function DaftarPinjamanTable({ dataAwal, isPetugas, onPilih, nama
                         {isPetugas && p.status === "menunggu" ? <ClipboardCheck size={20} /> : <Eye size={20} />}
                     </button>
                 </div>
+                {onEdit && (p.status === "menunggu" || p.status === "disetujui" ? (
+                    <div className="tooltip" data-tip="Edit">
+                        <button
+                            className="p-1.5 rounded cursor-pointer hover:bg-base-300"
+                            onClick={() => onEdit(p)}
+                            aria-label={`Edit ${p.noPinjaman}`}
+                        >
+                            <SquarePen size={20} />
+                        </button>
+                    </div>
+                ) : <span className="w-8" />)}
                 </div>
             )
         },

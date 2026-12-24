@@ -36,7 +36,7 @@ export const routeAccess: Record<string, Role[]> = {
 // versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
 // hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
 // (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
-export const VERSI_HAK_AKSES = 7;
+export const VERSI_HAK_AKSES = 8;
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
 export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
@@ -94,6 +94,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "laporan.rekapTagihan", nama: "Laporan Rekap Tagihan Koperasi (potong gaji semua anggota)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"], sejak: 6 },
     { id: "laporan.semuaPelanggan", nama: "Laporan semua pelanggan (bukan hanya milik sendiri)", grup: "Laporan", menu: "/laporan", bawaan: ["Pengawas"] },
     { id: "pinjaman.proses", nama: "Lihat semua pengajuan, setujui / tolak, ubah tanggal acc & cetak", grup: "Pinjaman", menu: ["/kreditBarang","/kasbon", "/sukarela"], bawaan: [], sejak: 2 },
+    { id: "kasbon.kelola", nama: "Input kasbon atas nama anggota & edit kasbon anggota", grup: "Pinjaman", menu: "/kasbon", bawaan: [], sejak: 8 },
     { id: "simpanan.kelola", nama: "Input, ubah & hapus simpanan anggota", grup: "Simpanan", menu: "/simpanan", bawaan: [], sejak: 3 },
     { id: "titipan.kelola", nama: "Simpan & hapus titipan dana per bulan", grup: "Potongan Gaji", menu: "/titipanDana", bawaan: [], sejak: 4 },
     { id: "pulsa.kelola", nama: "Catat, ubah & hapus transaksi tagihan pulsa", grup: "Potongan Gaji", menu: "/tagihanPulsa", bawaan: [], sejak: 5 },

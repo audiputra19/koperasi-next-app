@@ -1,4 +1,5 @@
 import { kalauGagal } from "@/src/lib/apiClient";
+import { MenuService } from "@/src/features/menu/menu.service";
 import { PengaturanService } from "@/src/features/pengaturan/pengaturan.service";
 import { PinjamanService } from "@/src/features/pinjaman/pinjaman.service";
 import { INFO_JENIS } from "@/src/features/pinjaman/simulasi";
@@ -13,13 +14,16 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
     const [session, hakAkses, pengaturan] = await Promise.all([getSession(), PengaturanService.getHakAkses(), PengaturanService.getPengaturan()]);
     const kode = String(session?.userId ?? "-");
     const isPetugas = bolehAksi(session?.role, "pinjaman.proses", hakAkses);
+    // kasbon: input atas nama anggota & edit kasbon anggota
+    const bolehKelola = jenis === "kasbon" && bolehAksi(session?.role, "kasbon.kelola", hakAkses);
 
     // milik sendiri (semua jenis); data karyawan (status, divisi, tahun masuk) dari payroll
     const kosong = { statusKaryawan: "", divisi: "", tahunMasuk: "" };
-    const [milikSaya, semua, dataPayroll] = await Promise.all([
+    const [milikSaya, semua, dataPayroll, pelanggan] = await Promise.all([
         PinjamanService.getDaftarPinjaman({ kdPelanggan: kode }).catch(kalauGagal([])),
         isPetugas ? PinjamanService.getDaftarPinjaman({ jenis }).catch(kalauGagal([])) : Promise.resolve([]),
         PinjamanService.getDataKaryawan(kode).catch(kalauGagal(kosong)),
+        bolehKelola ? MenuService.getDaftarPelanggan().catch(kalauGagal([])) : Promise.resolve([]),
     ]);
     // yang kosong di payroll: isian pengajuan terakhir (pemohon mengisi sendiri)
     const terakhir = milikSaya[0];
@@ -39,6 +43,9 @@ export default async function HalamanPinjaman({ jenis }: { jenis: JenisPinjaman 
                 pinjamanSaya={milikSaya.filter((p) => p.jenis === jenis)}
                 role={session?.role ?? ""}
                 pesanTutup={pesanTutup}
+                bolehKelola={bolehKelola}
+                daftarAnggota={pelanggan.filter((p) => p.sumber === "karyawan").map((p) => ({ kode: String(p.kode), nama: p.nama }))}
+                batasKasbon={Number(pengaturan.data.batasKasbonAnggota) || 0}
                 dataPayroll={dataPayroll}
                 dataTerakhir={terakhir ? { statusKaryawan: terakhir.statusKaryawan, divisi: terakhir.divisi, tahunMasuk: terakhir.tahunMasuk } : kosong}
             />

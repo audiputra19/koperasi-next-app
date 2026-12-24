@@ -18,8 +18,8 @@ interface AturanTransaksiProps {
 }
 
 type KunciAturan = "tanggalResetLimit" | "metodeDefault" | "batasEditHari" | "hariKedaluwarsa" | "belanjaBuka" | "pesanTutup" | "jamBuka" | "jamTutup"
-    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman" | "simpananWajibBulanan" | "jenisPulsa";
-const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman", "simpananWajibBulanan", "jenisPulsa"];
+    | "metodeAktif" | "metodePembelianAktif" | "daftarSatuan" | "pinjamanTutup" | "pesanTutupPinjaman" | "batasKasbonAnggota" | "simpananWajibBulanan" | "jenisPulsa";
+const KUNCI: KunciAturan[] = ["tanggalResetLimit", "metodeDefault", "batasEditHari", "hariKedaluwarsa", "belanjaBuka", "pesanTutup", "jamBuka", "jamTutup", "metodeAktif", "metodePembelianAktif", "daftarSatuan", "pinjamanTutup", "pesanTutupPinjaman", "batasKasbonAnggota", "simpananWajibBulanan", "jenisPulsa"];
 
 const METODE = [
     { v: "1", judul: "Tunai", icon: <Banknote size={18} /> },
@@ -291,6 +291,20 @@ export default function AturanTransaksi({ pengaturan }: AturanTransaksiProps) {
                                 <input maxLength={255} value={isi.pesanTutupPinjaman} onChange={(e) => ubah("pesanTutupPinjaman", e.target.value)} className="input h-11 w-full rounded-xl" placeholder="Pengajuan pinjaman sedang ditutup sementara." />
                             </div>
                         )}
+                        <div>
+                            <label className="mb-1.5 block text-sm font-medium text-base-content/80">Batas kasbon yang diajukan anggota sendiri</label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
+                                <input
+                                    inputMode="numeric"
+                                    value={isi.batasKasbonAnggota ? Number(isi.batasKasbonAnggota).toLocaleString("id-ID") : ""}
+                                    onChange={(e) => ubah("batasKasbonAnggota", e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 9))}
+                                    className="input h-11 w-full rounded-xl pl-10"
+                                    placeholder="Tanpa batas"
+                                />
+                            </div>
+                            <p className="mt-1 text-xs text-base-content/60">Di atas nilai ini anggota diminta menghubungi petugas koperasi. Maksimal kasbon tetap {INFO_JENIS.kasbon.maksJumlah.toLocaleString("id-ID")}.</p>
+                        </div>
                         <Catatan>Pengajuan yang masih menunggu tetap bisa diedit, disetujui, atau ditolak. Pinjaman berjalan tidak terpengaruh.</Catatan>
                     </Kartu>
 

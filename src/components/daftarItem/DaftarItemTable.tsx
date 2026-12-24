@@ -13,6 +13,11 @@ import { useState } from "react";
 
 type TableItem = DaftarItem & Record<string, unknown>;
 
+// habis = stok 0 atau minus, menipis = masih ada tapi sudah di batas stok minimum
+type KondisiStok = "habis" | "menipis" | "aman";
+const kondisiStok = (p: DaftarItem): KondisiStok =>
+    Number(p.stok) <= 0 ? "habis" : Number(p.stok) <= Number(p.stokMinimal) ? "menipis" : "aman";
+
 interface DaftarItemTableProps {
     dataAwal: DaftarItem[];
     onEdit: (item: DaftarItem) => void;
@@ -33,6 +38,11 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
     const bolehEdit = boleh("item.edit");
     const bolehHapus = boleh("item.hapus");
     const canEdit = bolehEdit || bolehHapus;
+    // filter kondisi stok ("" = semua), ikut ke Excel/PDF
+    const [stok, setStok] = useState<KondisiStok | "">("");
+    const daftarItem = dataAwal.filter((p) => !idDihapus.includes(p.kode));
+    const jumlahStok = { habis: 0, menipis: 0, aman: 0 };
+    daftarItem.forEach((p) => { jumlahStok[kondisiStok(p)]++; });
 
     const handleDelete = async (kode: string) => {
         const confirmed = await konfirmasi({ judul: "Hapus Item", pesan: "Item ini akan dihapus. Tindakan ini tidak bisa dibatalkan.", teksYa: "Hapus", bahaya: true });
@@ -190,12 +200,25 @@ export default function DaftarItemTable({ dataAwal, onEdit, onStock, onHistory, 
 
     return (
         <DataTable<TableItem>
-            dataAwal={dataAwal.filter((p) => !idDihapus.includes(p.kode)) as TableItem[]}
+            dataAwal={(stok ? daftarItem.filter((p) => kondisiStok(p) === stok) : daftarItem) as TableItem[]}
             columns={columns}
             searchKeys={['kode', 'nama']}
             filenameExport="Daftar_Item"
             stickyHalaman
             tombolAtas={tombolAtas}
+            toolbarExtra={
+                <select
+                    aria-label="Filter stok"
+                    className="select select-sm bg-base-200 border-0 w-full lg:w-[170px]"
+                    value={stok}
+                    onChange={(e) => setStok(e.target.value as KondisiStok | "")}
+                >
+                    <option value="">Semua Stok ({daftarItem.length})</option>
+                    <option value="habis">Stok Habis ({jumlahStok.habis})</option>
+                    <option value="menipis">Stok Menipis ({jumlahStok.menipis})</option>
+                    <option value="aman">Stok Aman ({jumlahStok.aman})</option>
+                </select>
+            }
             excelMapping={(p, idx) => ({
                 No: idx + 1,
                 Kode: p.kode,

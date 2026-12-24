@@ -53,21 +53,25 @@ function cekPayload(payload: PinjamanPayload): string | null {
     return null;
 }
 
-// pengajuan selalu atas nama pengguna yang login
-export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuState> {
+// pengajuan atas nama pengguna yang login; kasbon: petugas (izin kasbon.kelola) boleh atas nama anggota lain
+export async function ajukanPinjaman(payload: PinjamanPayload, atasNama?: { kode: string; nama: string }): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
         return { error: "Sesi habis, silakan login ulang." };
     }
     const salah = cekPayload(payload);
     if (salah) return { error: salah };
+    const orangLain = !!atasNama && atasNama.kode !== String(session.userId);
+    if (orangLain && (payload.jenis !== "kasbon" || !bolehAksi(session.role, "kasbon.kelola", await PengaturanService.getHakAkses()))) {
+        return { error: "Anda tidak punya izin menginput kasbon atas nama anggota." };
+    }
 
     const jumlah = Math.round(Number(payload.jumlah));
     const lamaAngsuran = Number(payload.lamaAngsuran);
     return kirimPinjaman("/input-pinjaman", {
         jenis: payload.jenis,
-        kdPelanggan: String(session.userId),
-        nama: session.nama,
+        kdPelanggan: orangLain ? atasNama.kode : String(session.userId),
+        nama: orangLain ? atasNama.nama : session.nama,
         statusKaryawan: payload.statusKaryawan,
         divisi: payload.divisi,
         tahunMasuk: payload.tahunMasuk,
@@ -81,7 +85,7 @@ export async function ajukanPinjaman(payload: PinjamanPayload): Promise<MenuStat
     }, "Gagal mengirim pengajuan.");
 }
 
-// edit pengajuan sendiri selama masih menunggu persetujuan
+// edit pengajuan sendiri selama masih menunggu persetujuan (kasbon: juga petugas dengan izin kasbon.kelola, dicek backend)
 export async function editPinjaman(idPinjaman: number, payload: PinjamanPayload): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
@@ -110,7 +114,8 @@ export async function ubahStatusPinjaman(
     aksi: "setujui" | "tolak" | "batal",
     catatan?: string,
     ttdPenyetuju?: string,
-    tanggalAcc?: string // "YYYY-MM-DD", untuk setujui (kosong = hari ini)
+    tanggalAcc?: string, // "YYYY-MM-DD", untuk setujui (kosong = hari ini)
+    ubahan?: { jumlah: number; lamaAngsuran: number } // setujui dengan jumlah/lama yang diubah Admin (kosong = sesuai pengajuan)
 ): Promise<MenuState> {
     const session = await getSession();
     if (!session) {
@@ -132,6 +137,7 @@ export async function ubahStatusPinjaman(
         kdPelanggan: isPetugas ? undefined : String(session.userId),
         ttdPenyetuju: aksi === "setujui" ? ttdPenyetuju : undefined,
         tanggalAcc: aksi === "setujui" ? tanggalAcc : undefined,
+        ...(aksi === "setujui" && ubahan ? { jumlah: Math.round(Number(ubahan.jumlah)), lamaAngsuran: Number(ubahan.lamaAngsuran) } : {}),
     }, "Gagal mengubah status pengajuan.");
 }
 

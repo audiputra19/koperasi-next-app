@@ -8,6 +8,8 @@ import { TitipanDanaService } from "@/src/features/titipanDana/titipanDana.servi
 import { bulanPertamaAngsuran, hitungSimulasi } from "@/src/features/pinjaman/simulasi";
 import { Pengaturan } from "@/src/types/pengaturan";
 import { BarisRekapTagihan, DataRekapTagihan } from "@/src/types/laporan";
+import { Pinjaman } from "@/src/types/pinjaman";
+import { SaldoSimpanan } from "@/src/types/simpanan";
 
 const TZ = "Asia/Jakarta";
 const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -17,7 +19,7 @@ const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Jul
 // titipan dana & tagihan pulsa bulan itu; simpanan wajib dari Pengaturan;
 // simpanan sukarela = setoran di menu Simpanan bertanggal 1 s/d akhir bulan itu (penarikan tidak dihitung).
 // Dipakai laporan Rekap Tagihan dan Bon Koperasi (kirim ke payroll) agar angkanya selalu sama.
-export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, kdPelanggan = ""): Promise<{ data: DataRekapTagihan; gagal: string[] }> {
+export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, kdPelanggan = ""): Promise<{ data: DataRekapTagihan; gagal: string[]; pinjaman: Pinjaman[]; saldo: SaldoSimpanan[] }> {
     const bulanAwal = moment.tz(`${bulan}-01`, "YYYY-MM-DD", TZ);
 
     const tglReset = Number(pengaturan.tanggalResetLimit) || 21;
@@ -129,5 +131,6 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
         baris,
     };
 
-    return { data, gagal };
+    // pinjaman & saldo: data mentah yang sudah diambil, dipakai dashboard agar tidak mengambil dua kali
+    return { data, gagal, pinjaman: Array.isArray(pinjamanList) ? pinjamanList : [], saldo: Array.isArray(saldoList) ? saldoList : [] };
 }

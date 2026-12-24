@@ -20,6 +20,7 @@ export interface Pengaturan {
     metodePembelianAktif: string; // metode pembelian yang bisa dipilih ("1,2")
     pinjamanTutup: string; // jenis pinjaman yang ditutup sementara, dipisah koma ("" = semua buka)
     pesanTutupPinjaman: string;
+    batasKasbonAnggota: string; // kasbon di atas nilai ini harus lewat petugas (rupiah), "" = tanpa batas
     simpananWajibBulanan: string; // simpanan wajib dipotong dari gaji tiap bulan (rupiah), "" = belum diatur
     jenisPulsa: string; // pilihan jenis di Tagihan Pulsa, dipisah koma
     // penanda tangan laporan Rekap Tagihan Koperasi (nama kosong = garis untuk ditulis tangan)
@@ -69,6 +70,7 @@ export const PENGATURAN_BAWAAN: Pengaturan = {
     metodePembelianAktif: "1,2",
     pinjamanTutup: "",
     pesanTutupPinjaman: "",
+    batasKasbonAnggota: "100000",
     simpananWajibBulanan: "",
     jenisPulsa: "Pulsa / Data,Token Listrik,Tag. HP,Tag. Wifi,Tag. Internet",
     ttdKoperasiNama: "",

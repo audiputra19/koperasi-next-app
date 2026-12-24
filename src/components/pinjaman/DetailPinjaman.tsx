@@ -18,6 +18,7 @@ interface DetailPinjamanProps {
     pinjaman: Pinjaman;
     isPetugas: boolean;
     milikSaya: boolean;
+    bolehEdit: boolean; // pemohon sendiri (menunggu), atau kasbon dengan izin kasbon.kelola (menunggu / disetujui)
     onSuccess: () => void;
     onEdit: (pinjaman: Pinjaman) => void; // pemohon mengubah pengajuannya selama menunggu
 }
@@ -27,7 +28,7 @@ const hariIni = () => moment().tz("Asia/Jakarta").format("YYYY-MM-DD");
 // "YYYY-MM-DD" → tengah hari WIB (agar bulan angsuran tidak bergeser karena zona waktu)
 const tanggalWib = (t: string) => moment.tz(`${t} 12:00`, "YYYY-MM-DD HH:mm", "Asia/Jakarta").toDate();
 
-export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSuccess, onEdit }: DetailPinjamanProps) {
+export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, bolehEdit, onSuccess, onEdit }: DetailPinjamanProps) {
     const { showToast, konfirmasi } = useToast();
     const [catatan, setCatatan] = useState("");
     const [proses, setProses] = useState<"setujui" | "tolak" | "batal" | null>(null);
@@ -44,6 +45,20 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         disetujui && p.tanggalProses ? moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") : hariIni()
     );
     const [simpanTanggal, setSimpanTanggal] = useState(false);
+    // Admin boleh mengubah jumlah & lama angsuran saat menyetujui (bawaan: sesuai pengajuan)
+    const info = INFO_JENIS[p.jenis];
+    const bisaUbah = menunggu && isPetugas && !kasbon;
+    const [jumlahAcc, setJumlahAcc] = useState(p.jumlah);
+    const [lamaAcc, setLamaAcc] = useState(p.lamaAngsuran);
+    const diubah = bisaUbah && (jumlahAcc !== p.jumlah || lamaAcc !== p.lamaAngsuran);
+    const salahJumlah = !bisaUbah ? ""
+        : jumlahAcc <= 0 ? "Jumlah pinjaman wajib diisi."
+            : jumlahAcc > info.maksJumlah ? `Maksimal ${formatRupiah(info.maksJumlah)}.`
+                : p.noTopup && jumlahAcc <= p.sisaPokokTopup ? `Harus lebih besar dari sisa pokok pinjaman lama (${formatRupiah(p.sisaPokokTopup)}).`
+                    : "";
+    // angka yang dipakai rincian & simulasi di popup
+    const jumlahTampil = bisaUbah && !salahJumlah ? jumlahAcc : p.jumlah;
+    const lamaTampil = bisaUbah ? lamaAcc : p.lamaAngsuran;
     const bulanMulaiAcc = tanggalAcc ? namaBulanAngsuran(bulanPertamaAngsuran(tanggalWib(tanggalAcc)), 1) : "-";
     const tanggalAccTersimpan = disetujui && p.tanggalProses ? moment(p.tanggalProses).tz("Asia/Jakarta").format("YYYY-MM-DD") : "";
 
@@ -74,6 +89,10 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
 
     const jalankan = async (aksi: "setujui" | "tolak" | "batal") => {
         if (prosesRef.current) return;
+        if (aksi === "setujui" && salahJumlah) {
+            showToast(salahJumlah, "error");
+            return;
+        }
         // kasbon & sukarela: tanda tangan penyetuju opsional
         if (aksi === "setujui" && !ttdPenyetuju && !INFO_JENIS[p.jenis]?.sederhana) {
             showToast("Tanda tangan penyetuju wajib diisi.", "error");
@@ -81,7 +100,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         }
 
         const teks = {
-            setujui: { judul: "Setujui Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} sebesar ${formatRupiah(p.jumlah)} disetujui tanggal ${moment(tanggalAcc).format("DD/MM/YYYY")}, angsuran pertama ${bulanMulaiAcc}.${p.noTopup ? ` Pinjaman ${p.noTopup} akan dilunasi dengan top up.` : ""}`, ya: "Setujui", bahaya: false },
+            setujui: { judul: "Setujui Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} sebesar ${formatRupiah(jumlahAcc)} selama ${lamaAcc} bulan${diubah ? ` (diajukan ${formatRupiah(p.jumlah)}, ${p.lamaAngsuran} bulan)` : ""} disetujui tanggal ${moment(tanggalAcc).format("DD/MM/YYYY")}, angsuran pertama ${bulanMulaiAcc}.${p.noTopup ? ` Pinjaman ${p.noTopup} akan dilunasi dengan top up.` : ""}`, ya: "Setujui", bahaya: false },
             tolak: { judul: "Tolak Pengajuan", pesan: `Pengajuan ${p.noPinjaman} atas nama ${p.nama} akan ditolak.`, ya: "Tolak", bahaya: true },
             batal: { judul: "Batalkan Pengajuan", pesan: `Pengajuan ${p.noPinjaman} akan dibatalkan.`, ya: "Batalkan", bahaya: true },
         }[aksi];
@@ -90,7 +109,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
         prosesRef.current = true;
         setProses(aksi);
         try {
-            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan, ttdPenyetuju, tanggalAcc);
+            const result = await ubahStatusPinjaman(p.idPinjaman, aksi, catatan, ttdPenyetuju, tanggalAcc, diubah ? { jumlah: jumlahAcc, lamaAngsuran: lamaAcc } : undefined);
             if (result.error) {
                 showToast(result.error, "error");
                 return;
@@ -133,6 +152,7 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                 {baris("Divisi", p.divisi || "-")}
                 {baris("Tahun Masuk Kerja", p.tahunMasuk || "-")}
                 {p.keterangan && baris("Keterangan", p.keterangan)}
+                {kasbon && p.userBuat && p.userBuat !== p.nama && baris("Diinput oleh", p.userBuat)}
                 {!menunggu && p.userProses && baris(
                     p.status === "batal" ? "Dibatalkan" : p.status === "ditolak" ? "Ditolak" : "Disetujui (tanggal acc)",
                     `${p.userProses}${p.tanggalProses ? ` · ${formatWaktu(p.tanggalProses)}` : ""}`
@@ -140,15 +160,66 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
                 {(disetujui || p.status === "lunas") && baris("Angsuran terbayar", `${progres.terbayar} dari ${p.lamaAngsuran} bulan · sisa pokok ${formatRupiah(progres.sisaPokok)}`)}
                 {p.lunasOleh && baris("Dilunasi top up", `${p.lunasOleh}${p.tanggalLunas ? ` · ${formatWaktu(p.tanggalLunas)}` : ""}`)}
                 {p.noTopup && baris("Top up pinjaman", `${p.noTopup} · sisa pokok ${formatRupiah(p.sisaPokokTopup)}`)}
-                {p.noTopup && baris("Dana diterima", formatRupiah(p.diterima))}
+                {p.noTopup && baris("Dana diterima", formatRupiah(bisaUbah ? jumlahTampil - p.sisaPokokTopup : p.diterima))}
                 {p.catatanProses && baris("Catatan", p.catatanProses)}
                 {p.tanggalUbah && baris("Terakhir diubah", formatWaktu(p.tanggalUbah))}
             </div>
 
+            {/* Admin: jumlah & lama angsuran yang disetujui, simulasi di bawahnya langsung mengikuti */}
+            {bisaUbah && (
+                <div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                            <label htmlFor="jumlah-acc" className="mb-1.5 block text-sm font-medium text-base-content/80">Jumlah Disetujui</label>
+                            <div className="relative">
+                                <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
+                                <input
+                                    id="jumlah-acc"
+                                    className="input h-11 w-full rounded-xl pl-10 font-semibold"
+                                    inputMode="numeric"
+                                    value={jumlahAcc ? jumlahAcc.toLocaleString("id-ID") : ""}
+                                    onChange={(e) => setJumlahAcc(Math.min(Number(e.target.value.replace(/\D/g, "")) || 0, 999_999_999_999))}
+                                    placeholder="0"
+                                    disabled={!!proses}
+                                />
+                            </div>
+                        </div>
+                        <div>
+                            <label htmlFor="lama-acc" className="mb-1.5 block text-sm font-medium text-base-content/80">Lama Angsuran</label>
+                            <select
+                                id="lama-acc"
+                                className="select h-11 w-full rounded-xl"
+                                value={lamaAcc}
+                                onChange={(e) => setLamaAcc(Number(e.target.value))}
+                                disabled={!!proses}
+                            >
+                                {Array.from({ length: info.maksLama }, (_, i) => i + 1).map((n) => (
+                                    <option key={n} value={n}>{n} bulan</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+                    {salahJumlah && <p className="mt-1 text-xs text-error">{salahJumlah}</p>}
+                    <p className="mt-1 text-xs text-base-content/60">
+                        Diajukan: <b>{formatRupiah(p.jumlah)}</b>, <b>{p.lamaAngsuran} bulan</b>
+                        {diubah && (
+                            <button
+                                type="button"
+                                className="ml-2 cursor-pointer font-semibold text-primary hover:underline"
+                                disabled={!!proses}
+                                onClick={() => { setJumlahAcc(p.jumlah); setLamaAcc(p.lamaAngsuran); }}
+                            >
+                                Kembalikan
+                            </button>
+                        )}
+                    </p>
+                </div>
+            )}
+
             <TabelSimulasi
                 jenis={p.jenis}
-                jumlah={p.jumlah}
-                lamaAngsuran={p.lamaAngsuran}
+                jumlah={jumlahTampil}
+                lamaAngsuran={lamaTampil}
                 bungaPersen={p.bungaPersen}
                 // disetujui/lunas: dari tanggal acc; menunggu: perkiraan dari tanggal acc yang dipilih / hari ini
                 tanggalAcuan={p.tanggalProses && (disetujui || p.status === "lunas") ? p.tanggalProses : menunggu ? tanggalWib(tanggalAcc || hariIni()) : undefined}
@@ -211,14 +282,14 @@ export default function DetailPinjaman({ pinjaman: p, isPetugas, milikSaya, onSu
             )}
 
             {/* tombol menempel di bawah popup */}
-            {(!kasbon || (menunggu && (isPetugas || milikSaya))) && <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
+            {(!kasbon || bolehEdit || (menunggu && (isPetugas || milikSaya))) && <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
                 {!kasbon && <Link
                     href={`/cetakPinjaman?id=${p.idPinjaman}`}
                     className={cn("btn h-11 flex-1 gap-2 rounded-xl border-base-300 bg-transparent font-bold shadow-none", menunggu && (isPetugas || milikSaya) && "max-sm:basis-full", menunggu && isPetugas && milikSaya && "sm:basis-full")}
                 >
                     <Printer size={16} /> Cetak Formulir
                 </Link>}
-                {menunggu && milikSaya && (
+                {bolehEdit && (
                     <Button
                         type="button"
                         variant="outline"
