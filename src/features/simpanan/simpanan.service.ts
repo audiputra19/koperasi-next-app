@@ -1,5 +1,5 @@
 import { apiFetch } from "@/src/lib/apiClient"
-import { SaldoSimpanan, Simpanan } from "@/src/types/simpanan"
+import { BulanSimpananRutin, SaldoSimpanan, Simpanan } from "@/src/types/simpanan"
 
 export const SimpananService = {
     // riwayat setor/tarik (tanpa kdPelanggan = semua anggota), terbaru di atas
@@ -10,6 +10,17 @@ export const SimpananService = {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(filter),
+            cache: 'no-store'
+        })
+    },
+    // daftar setoran rutin 1 bulan (YYYY-MM)
+    getSimpananRutin: async (bulan: string): Promise<BulanSimpananRutin> => {
+        return apiFetch<BulanSimpananRutin>('/get-simpanan-rutin', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ bulan }),
             cache: 'no-store'
         })
     },

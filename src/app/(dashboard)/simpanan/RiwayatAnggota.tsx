@@ -55,6 +55,9 @@ export default function RiwayatAnggota({ saldo }: RiwayatAnggotaProps) {
                             <div className="min-w-0">
                                 <p className="font-medium">
                                     {s.tipe === "tarik" ? "Tarik" : "Setor"} {NAMA_JENIS_SIMPANAN[s.jenis] ?? s.jenis}
+                                    {moment(s.tanggal).isAfter(moment().tz("Asia/Jakarta").endOf("day")) && (
+                                        <span className="ml-1.5 whitespace-nowrap rounded-full bg-base-200 px-1.5 py-0.5 text-[10px] font-semibold text-base-content/60">Belum masuk</span>
+                                    )}
                                 </p>
                                 <p className="break-words text-xs text-base-content/60">
                                     <span className="whitespace-nowrap">{moment(s.tanggal).tz("Asia/Jakarta").format("DD/MM/YYYY")}</span>

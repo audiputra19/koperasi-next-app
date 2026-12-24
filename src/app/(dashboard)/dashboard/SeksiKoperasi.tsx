@@ -4,8 +4,9 @@ import { BulanBonPayroll } from "@/src/types/bonKoperasi";
 import { DataRekapTagihan } from "@/src/types/laporan";
 import { JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
 import { SaldoSimpanan } from "@/src/types/simpanan";
-import { ChartColumn, ChartPie, HandCoins, PiggyBank, Scissors, Send } from "lucide-react";
+import { ChartColumn, ChartPie, HandCoins, HeartHandshake, PiggyBank, Scissors, Send, ShoppingBag, Wallet } from "lucide-react";
 import moment from "moment-timezone";
+import { ReactNode } from "react";
 import GrafikBatang from "./Grafik";
 import { BarisTindakan, BatangDatar, Donat, KartuAngka, NAMA_BULAN, TZ, judulKartu, kartu, kosong, lihat, ringkas, rupiah } from "./bagian";
 
@@ -67,21 +68,26 @@ export async function AngkaPinjaman({ koperasi }: { koperasi: Promise<DataKopera
 }
 
 // ===== baris di "Perlu Tindakan" =====
-export async function TindakanPinjaman({ koperasi }: { koperasi: Promise<DataKoperasi> }) {
+// satu baris per jenis pinjaman, langsung ke halamannya
+const IKON_JENIS: Record<JenisPinjaman, ReactNode> = {
+    kredit_barang: <ShoppingBag size={20} />,
+    kasbon: <Wallet size={20} />,
+    sukarela: <HeartHandshake size={20} />,
+};
+
+export async function TindakanPinjaman({ koperasi, menu }: { koperasi: Promise<DataKoperasi>; menu: string[] }) {
     const { pinjaman } = await koperasi;
-    const menunggu = (pinjaman ?? []).filter((p) => p.status === "menunggu");
-    const perJenis = URUTAN_JENIS
-        .map((jenis) => ({ jenis, jumlah: menunggu.filter((p) => p.jenis === jenis).length }))
-        .sort((a, b) => b.jumlah - a.jumlah);
-    const ket = perJenis.filter((x) => x.jumlah > 0).map((x) => `${x.jumlah} ${INFO_JENIS[x.jenis].nama}`).join(", ");
-    return (
-        <BarisTindakan
-            judul="Pengajuan Pinjaman" icon={<HandCoins size={20} />} path={INFO_JENIS[perJenis[0].jenis].path}
-            nilai={pinjaman ? String(menunggu.length) : "-"}
-            ket={!pinjaman ? "gagal dimuat" : ket || "tidak ada yang menunggu"}
-            aktif={menunggu.length > 0}
-        />
-    );
+    return URUTAN_JENIS.filter((jenis) => menu.includes(INFO_JENIS[jenis].path)).map((jenis) => {
+        const menunggu = (pinjaman ?? []).filter((p) => p.jenis === jenis && p.status === "menunggu").length;
+        return (
+            <BarisTindakan
+                key={jenis} judul={INFO_JENIS[jenis].nama} icon={IKON_JENIS[jenis]} path={INFO_JENIS[jenis].path}
+                nilai={pinjaman ? String(menunggu) : "-"}
+                ket={!pinjaman ? "gagal dimuat" : menunggu > 0 ? "pengajuan perlu di-acc" : "tidak ada pengajuan"}
+                aktif={menunggu > 0}
+            />
+        );
+    });
 }
 
 export async function TindakanBon({ koperasi }: { koperasi: Promise<DataKoperasi> }) {

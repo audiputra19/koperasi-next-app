@@ -4,10 +4,12 @@ import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { simpanSimpanan } from "@/src/features/simpanan/action";
+import { namaBulanRutin } from "@/src/components/simpanan/DaftarSimpananRutinTable";
+import { bulanPertamaAngsuran } from "@/src/features/pinjaman/simulasi";
 import { cn } from "@/src/lib/cn";
 import { DaftarPelanggan } from "@/src/types/menu";
 import { JenisSimpanan, SaldoSimpanan, TipeSimpanan } from "@/src/types/simpanan";
-import { ArrowDownToLine, ArrowUpFromLine, Save, Users, X } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, CalendarClock, Save, Users, X } from "lucide-react";
 import moment from "moment-timezone";
 import { useMemo, useRef, useState } from "react";
 
@@ -15,7 +17,8 @@ interface FormSimpananProps {
     pelanggan: DaftarPelanggan[];
     saldo: SaldoSimpanan[];
     wajibBulanan: number;
-    onSuccess: () => void;
+    rutinAktif: { kdPelanggan: string; jenis: JenisSimpanan }[];
+    onSuccess: (bulanRutin?: string) => void;
 }
 
 type Anggota = { kode: string; nama: string; label: string; kategori: number };
@@ -35,12 +38,15 @@ const formatInput = (teks: string) => {
 };
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
-export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess }: FormSimpananProps) {
+export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, rutinAktif, onSuccess }: FormSimpananProps) {
     const { showToast, konfirmasi } = useToast();
     const hariIni = moment().tz("Asia/Jakarta");
     const [tanggal, setTanggal] = useState(hariIni.format("YYYY-MM-DD"));
     const [jenis, setJenis] = useState<JenisSimpanan>("wajib");
     const [tipe, setTipe] = useState<TipeSimpanan>("setor");
+    // setoran rutin tiap bulan (wajib & sukarela), berlanjut sampai dihapus. Bulan mulai bawaan: tgl 21 ke atas = bulan depan
+    const [cara, setCara] = useState<"sekali" | "rutin">("sekali");
+    const [mulaiBulan, setMulaiBulan] = useState(bulanPertamaAngsuran(hariIni.toDate()).format("YYYY-MM"));
     const [keterangan, setKeterangan] = useState("");
     const [baris, setBaris] = useState<Baris[]>([]);
     const [isiSemua, setIsiSemua] = useState(wajibBulanan ? wajibBulanan.toLocaleString("id-ID") : "");
@@ -65,11 +71,19 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
     const saldoJenis = useMemo(() => new Map(saldo.map((s) => [s.kdPelanggan, s[jenis]])), [saldo, jenis]);
     const punyaSimpanan = useMemo(() => new Set(saldo.map((s) => s.kdPelanggan)), [saldo]);
 
+    const rutin = tipe === "setor" && jenis !== "pokok" && cara === "rutin";
+    const sudahRutin = useMemo(() => new Set(rutinAktif.filter((r) => r.jenis === jenis).map((r) => r.kdPelanggan)), [rutinAktif, jenis]);
+    const pilihanBulan = [0, 1].map((n) => hariIni.clone().startOf("month").add(n, "month").format("YYYY-MM"));
+
     const jumlahBawaan = () => (jenis === "wajib" && tipe === "setor" && wajibBulanan ? wajibBulanan.toLocaleString("id-ID") : "");
 
     const tambah = (a: Anggota) => {
         if (baris.some((b) => b.kode === a.kode)) {
             showToast(`${a.nama || a.kode} sudah ada di daftar.`, "info");
+            return;
+        }
+        if (rutin && sudahRutin.has(a.kode)) {
+            showToast(`${a.nama || a.kode} sudah punya setoran rutin. Ubah nominalnya di tab Setoran Rutin.`, "info");
             return;
         }
         setBaris((lama) => [...lama, { kode: a.kode, nama: a.nama, jumlah: jumlahBawaan() }]);
@@ -79,11 +93,11 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
     const tambahSemua = () => {
         const ada = new Set(baris.map((b) => b.kode));
         const baru = daftarAnggota
-            .filter((a) => (a.kategori === 1 || punyaSimpanan.has(a.kode)) && !ada.has(a.kode))
+            .filter((a) => (a.kategori === 1 || punyaSimpanan.has(a.kode)) && !ada.has(a.kode) && !(rutin && sudahRutin.has(a.kode)))
             .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
             .map((a) => ({ kode: a.kode, nama: a.nama, jumlah: jumlahBawaan() }));
         if (baru.length === 0) {
-            showToast("Semua anggota sudah ada di daftar.", "info");
+            showToast(rutin ? "Semua anggota sudah ada di daftar atau sudah punya setoran rutin." : "Semua anggota sudah ada di daftar.", "info");
             return;
         }
         setBaris((lama) => [...lama, ...baru]);
@@ -99,7 +113,7 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
 
     const total = baris.reduce((s, b) => s + angka(b.jumlah), 0);
     const namaJenis = JENIS.find((j) => j.v === jenis)?.judul ?? jenis;
-    const placeholderKet = jenis === "wajib" && tipe === "setor"
+    const placeholderKet = rutin ? "Keterangan (opsional)" : jenis === "wajib" && tipe === "setor"
         ? `Potongan simpanan wajib ${BULAN[moment(tanggal).month()] ?? ""} ${moment(tanggal).year() || ""}`.trim()
         : tipe === "tarik" ? "Alasan penarikan" : "Keterangan (opsional)";
 
@@ -109,14 +123,19 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
             showToast("Tambahkan minimal 1 anggota.", "warning");
             return;
         }
+        const dobel = rutin ? baris.find((b) => sudahRutin.has(b.kode)) : undefined;
+        if (dobel) {
+            showToast(`${dobel.nama || dobel.kode} sudah punya setoran rutin. Hapus dari daftar ini atau ubah nominalnya di tab Setoran Rutin.`, "warning");
+            return;
+        }
         const kosong = baris.find((b) => angka(b.jumlah) <= 0);
         if (kosong) {
             showToast(`Jumlah untuk ${kosong.nama || kosong.kode} belum diisi.`, "warning");
             return;
         }
-        if (baris.length > 1 && !(await konfirmasi({
-            judul: `${tipe === "tarik" ? "Tarik" : "Setor"} Simpanan ${namaJenis}`,
-            pesan: `${baris.length} anggota, total ${rupiah(total)}, tanggal ${moment(tanggal).format("DD/MM/YYYY")}.`,
+        if ((rutin || baris.length > 1) && !(await konfirmasi({
+            judul: `${tipe === "tarik" ? "Tarik" : rutin ? "Setoran Rutin" : "Setor"} Simpanan ${namaJenis}`,
+            pesan: rutin ? `${baris.length} anggota, ${rupiah(total)} per bulan mulai ${namaBulanRutin(mulaiBulan)}, berlanjut otomatis sampai dihapus.` : `${baris.length} anggota, total ${rupiah(total)}, tanggal ${moment(tanggal).format("DD/MM/YYYY")}.`,
             teksYa: "Simpan",
             teksBatal: "Periksa lagi",
         }))) return;
@@ -128,15 +147,16 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
                 tanggal,
                 jenis,
                 tipe,
-                keterangan: keterangan.trim() || (jenis === "wajib" && tipe === "setor" ? placeholderKet : ""),
+                keterangan: keterangan.trim() || (jenis === "wajib" && tipe === "setor" && !rutin ? placeholderKet : ""),
                 items: baris.map((b) => ({ kdPelanggan: b.kode, nama: b.nama, jumlah: angka(b.jumlah) })),
+                ...(rutin ? { rutin: { mulaiBulan } } : {}),
             });
             if (hasil.error) {
                 showToast(hasil.error, "error");
                 return;
             }
             showToast(hasil.success || "Simpanan tersimpan.", "success");
-            onSuccess();
+            onSuccess(rutin ? mulaiBulan : undefined);
         } catch {
             showToast("Gagal terhubung ke server, data belum tersimpan.", "error");
         } finally {
@@ -174,10 +194,30 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
                         </button>
                     </div>
                 </div>
-                <div>
-                    <label className="mb-1.5 block text-sm font-medium">Tanggal</label>
-                    <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} className="input h-11 w-full rounded-xl" />
-                </div>
+                {tipe === "setor" && jenis !== "pokok" && (
+                    <div className="sm:col-span-2">
+                        <p className="mb-1.5 text-sm font-medium">Cara setor</p>
+                        <div className="grid grid-cols-2 gap-2">
+                            <button type="button" className={tombolPilihan(!rutin)} onClick={() => setCara("sekali")}>Sekali saja</button>
+                            <button type="button" className={tombolPilihan(rutin)} onClick={() => setCara("rutin")}>
+                                <CalendarClock size={16} className="max-sm:hidden" /> Rutin tiap bulan
+                            </button>
+                        </div>
+                    </div>
+                )}
+                {rutin ? (
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium">Mulai bulan</label>
+                        <select value={mulaiBulan} onChange={(e) => setMulaiBulan(e.target.value)} className="select h-11 w-full rounded-xl">
+                            {pilihanBulan.map((b) => <option key={b} value={b}>{namaBulanRutin(b)}</option>)}
+                        </select>
+                    </div>
+                ) : (
+                    <div>
+                        <label className="mb-1.5 block text-sm font-medium">Tanggal</label>
+                        <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} className="input h-11 w-full rounded-xl" />
+                    </div>
+                )}
                 <div>
                     <label className="mb-1.5 block text-sm font-medium">Keterangan</label>
                     <input maxLength={255} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="input h-11 w-full rounded-xl" placeholder={placeholderKet} />
@@ -233,7 +273,7 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
                                             {b.kode} · <span className="whitespace-nowrap">saldo {rupiah(s)}</span>
                                         </p>
                                     </div>
-                                    <div className="relative w-[130px] shrink-0 sm:w-[150px]">
+                                    <div className="relative w-[130px] shrink-0 max-[350px]:w-[112px] sm:w-[150px]">
                                         <span className="pointer-events-none absolute z-10 left-3 top-1/2 -translate-y-1/2 text-xs text-base-content/50">Rp</span>
                                         <input
                                             inputMode="numeric"
@@ -262,10 +302,17 @@ export default function FormSimpanan({ pelanggan, saldo, wajibBulanan, onSuccess
                 )}
             </div>
 
+            {rutin && (
+                <p className="rounded-xl bg-primary/5 px-3 py-2.5 text-xs leading-relaxed text-base-content/70">
+                    Mulai <b>{namaBulanRutin(mulaiBulan)}</b>, bulan berikutnya terisi otomatis sampai anggota dihapus dari daftar Setoran Rutin. Masuk ke saldo setiap tanggal 21.{" "}
+                    {jenis === "sukarela" ? "Otomatis ikut potongan gaji." : "Potongan gaji simpanan wajib tetap memakai nominal di Pengaturan."}
+                </p>
+            )}
+
             {/* tombol menempel di bawah popup */}
             <div className="sticky -bottom-5 z-20 -mx-5 -mb-5 flex items-center gap-3 border-t border-base-300 bg-base-100 px-5 py-4">
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs text-base-content/60">{tipe === "tarik" ? "Total penarikan" : "Total setoran"} · {baris.length} anggota</p>
+                    <p className="text-xs text-base-content/60">{tipe === "tarik" ? "Total penarikan" : rutin ? "Per bulan" : "Total setoran"} · {baris.length} anggota</p>
                     <p className="truncate text-base font-bold text-primary">{rupiah(total)}</p>
                 </div>
                 <Button type="button" variant="primary" className="h-11 gap-2 rounded-xl" isLoading={proses} disabled={proses} onClick={simpan}>

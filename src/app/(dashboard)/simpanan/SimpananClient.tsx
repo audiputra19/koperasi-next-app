@@ -1,14 +1,15 @@
 'use client';
 
 import DaftarSaldoSimpananTable from "@/src/components/simpanan/DaftarSaldoSimpananTable";
+import DaftarSimpananRutinTable from "@/src/components/simpanan/DaftarSimpananRutinTable";
 import DaftarSimpananTable from "@/src/components/simpanan/DaftarSimpananTable";
 import { Button } from "@/src/components/ui/Button";
 import Modal from "@/src/components/ui/Modal";
 import { useBoleh } from "@/src/context/HakAksesContext";
 import { cn } from "@/src/lib/cn";
 import { DaftarPelanggan } from "@/src/types/menu";
-import { SaldoSimpanan, Simpanan } from "@/src/types/simpanan";
-import { History, PiggyBank, Plus, SquarePen, Wallet } from "lucide-react";
+import { BulanSimpananRutin, SaldoSimpanan, Simpanan } from "@/src/types/simpanan";
+import { CalendarClock, History, PiggyBank, Plus, SquarePen, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,9 +18,10 @@ import FormUbahSimpanan from "./FormUbahSimpanan";
 import RiwayatAnggota from "./RiwayatAnggota";
 
 interface SimpananClientProps {
-    tab: "saldo" | "riwayat";
+    tab: "saldo" | "rutin" | "riwayat";
     saldo: SaldoSimpanan[];
     riwayat: Simpanan[];
+    rutin: BulanSimpananRutin;
     pelanggan: DaftarPelanggan[];
     tglDari: string;
     tglSampai: string;
@@ -28,7 +30,7 @@ interface SimpananClientProps {
 
 const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString("id-ID")}`;
 
-export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari, tglSampai, wajibBulanan }: SimpananClientProps) {
+export default function SimpananClient({ tab, saldo, riwayat, rutin, pelanggan, tglDari, tglSampai, wajibBulanan }: SimpananClientProps) {
     const router = useRouter();
     // izin dari Pengaturan → Hak Akses (Admin selalu boleh)
     const bolehKelola = useBoleh()("simpanan.kelola");
@@ -58,9 +60,11 @@ export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari
         </Button>
     ) : undefined;
 
-    const selesai = () => {
+    // bulanRutin: setoran rutin baru → langsung buka daftar bulan mulainya
+    const selesai = (bulanRutin?: string) => {
         setFormInput(false);
         setUbah(null);
+        if (bulanRutin) router.push(`/simpanan?tab=rutin&bulan=${bulanRutin}`);
         router.refresh();
     };
 
@@ -83,10 +87,13 @@ export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari
                         </div>
                         <div role="tablist" className="flex w-full min-w-0 gap-1 rounded-xl bg-base-200 p-1 sm:w-fit sm:shrink-0">
                             <Link href="/simpanan" role="tab" className={kelasTab(tab === "saldo")}>
-                                <Wallet size={16} /> Saldo Anggota
+                                <Wallet size={16} className="max-sm:hidden" /> <span>Saldo<span className="max-sm:hidden"> Anggota</span></span>
+                            </Link>
+                            <Link href="/simpanan?tab=rutin" role="tab" className={kelasTab(tab === "rutin")}>
+                                <CalendarClock size={16} className="max-sm:hidden" /> <span><span className="max-sm:hidden">Setoran </span>Rutin</span>
                             </Link>
                             <Link href="/simpanan?tab=riwayat" role="tab" className={kelasTab(tab === "riwayat")}>
-                                <History size={16} /> Riwayat Transaksi
+                                <History size={16} className="max-sm:hidden" /> <span>Riwayat<span className="hidden xl:inline"> Transaksi</span></span>
                             </Link>
                         </div>
                     </div>
@@ -103,6 +110,8 @@ export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari
 
             {tab === "saldo" ? (
                 <DaftarSaldoSimpananTable dataAwal={saldo} onLihat={setLihat} tombolAtas={tombolInput} />
+            ) : tab === "rutin" ? (
+                <DaftarSimpananRutinTable key={rutin.bulan} dataAwal={rutin.data} bulan={rutin.bulan} onUbah={setUbah} tombolAtas={tombolInput} />
             ) : (
                 <DaftarSimpananTable
                     dataAwal={riwayat}
@@ -122,7 +131,7 @@ export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari
                 className="max-w-[760px]"
             >
                 {formInput && (
-                    <FormSimpanan pelanggan={pelanggan} saldo={saldo} wajibBulanan={wajibBulanan} onSuccess={selesai} />
+                    <FormSimpanan pelanggan={pelanggan} saldo={saldo} wajibBulanan={wajibBulanan} rutinAktif={rutin.aktif} onSuccess={selesai} />
                 )}
             </Modal>
 
@@ -134,7 +143,7 @@ export default function SimpananClient({ tab, saldo, riwayat, pelanggan, tglDari
                 icon={<SquarePen size={20} />}
                 className="max-w-[520px]"
             >
-                {ubah && <FormUbahSimpanan data={ubah} onSuccess={selesai} />}
+                {ubah && <FormUbahSimpanan data={ubah} onSuccess={() => selesai()} />}
             </Modal>
 
             <Modal

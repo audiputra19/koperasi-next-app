@@ -31,12 +31,13 @@ export const routeAccess: Record<string, Role[]> = {
     "/tagihanPulsa": ["Admin", "Pengawas"],
     // total potongan koperasi per karyawan yang dikirim ke payroll (slip gaji)
     "/bonKoperasi": ["Admin", "Pengawas"],
+    "/forkis": ["Admin", "Pengawas"],
 };
 
 // versi daftar menu & aksi yang bisa diatur. Naikkan saat menambah menu/aksi baru dan beri "sejak" versi itu:
 // hak akses yang disimpan dengan versi lebih lama belum mengenal menu/aksi tersebut, jadi memakai bawaannya
 // (tanpa ini, menu baru langsung tertutup untuk role yang hak aksesnya sudah pernah disimpan).
-export const VERSI_HAK_AKSES = 8;
+export const VERSI_HAK_AKSES = 9;
 
 // menu yang bisa diatur per role (urutan & grup mengikuti sidebar). /settings selalu khusus Admin.
 export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: number }[] = [
@@ -59,6 +60,7 @@ export const DAFTAR_MENU: { path: string; nama: string; grup: string; sejak?: nu
     { path: "/titipanDana", nama: "Titipan Dana", grup: "Potongan Gaji", sejak: 4 },
     { path: "/tagihanPulsa", nama: "Tagihan Pulsa", grup: "Potongan Gaji", sejak: 5 },
     { path: "/bonKoperasi", nama: "Bon Koperasi", grup: "Potongan Gaji", sejak: 7 },
+    { path: "/forkis", nama: "Forkis", grup: "Potongan Gaji", sejak: 9 },
     { path: "/kreditBarang", nama: "Kredit Barang", grup: "Pinjaman", sejak: 2 },
     { path: "/kasbon", nama: "Kasbon Mingguan", grup: "Pinjaman", sejak: 2 },
     { path: "/sukarela", nama: "Sukarela", grup: "Pinjaman", sejak: 2 },
@@ -99,6 +101,7 @@ export const DAFTAR_AKSI: { id: string; nama: string; grup: string; menu: string
     { id: "titipan.kelola", nama: "Simpan & hapus titipan dana per bulan", grup: "Potongan Gaji", menu: "/titipanDana", bawaan: [], sejak: 4 },
     { id: "pulsa.kelola", nama: "Catat, ubah & hapus transaksi tagihan pulsa", grup: "Potongan Gaji", menu: "/tagihanPulsa", bawaan: [], sejak: 5 },
     { id: "bon.kirim", nama: "Kirim, ubah & hapus bon koperasi di payroll", grup: "Potongan Gaji", menu: "/bonKoperasi", bawaan: [], sejak: 7 },
+    { id: "forkis.kelola", nama: "Tambah, ubah & hapus potongan Forkis di payroll", grup: "Potongan Gaji", menu: "/forkis", bawaan: [], sejak: 9 },
 ];
 
 // role punya salah satu menu yang dibutuhkan aksi

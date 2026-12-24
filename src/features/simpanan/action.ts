@@ -47,17 +47,20 @@ export async function simpanSimpanan(payload: SimpananPayload): Promise<MenuStat
     if (!session) return TOLAK;
     if (!JENIS.includes(payload.jenis)) return { error: "Pilih jenis simpanan." };
     if (payload.tipe !== "setor" && payload.tipe !== "tarik") return { error: "Pilih setor atau tarik." };
-    if (!TANGGAL.test(payload.tanggal)) return { error: "Tanggal wajib diisi." };
+    const rutin = payload.rutin;
+    if (rutin) {
+        if (!/^\d{4}-\d{2}$/.test(rutin.mulaiBulan)) return { error: "Pilih bulan mulai." };
+        if (payload.jenis === "pokok" || payload.tipe !== "setor") return { error: "Setoran rutin hanya untuk setoran Simpanan Wajib & Sukarela." };
+    } else if (!TANGGAL.test(payload.tanggal)) return { error: "Tanggal wajib diisi." };
     const items = payload.items
         .map((i) => ({ kdPelanggan: String(i.kdPelanggan), nama: i.nama, jumlah: Math.round(Number(i.jumlah)) }));
     if (items.length === 0) return { error: "Pilih minimal 1 anggota." };
     const kosong = items.find((i) => !Number.isFinite(i.jumlah) || i.jumlah <= 0);
     if (kosong) return { error: `Jumlah untuk ${kosong.nama || kosong.kdPelanggan} belum diisi.` };
 
-    return kirimSimpanan("/input-simpanan", {
-        tanggal: payload.tanggal,
+    return kirimSimpanan(rutin ? "/input-simpanan-rutin" : "/input-simpanan", {
+        ...(rutin ? { mulaiBulan: rutin.mulaiBulan } : { tanggal: payload.tanggal, tipe: payload.tipe }),
         jenis: payload.jenis,
-        tipe: payload.tipe,
         keterangan: payload.keterangan,
         items,
         userBuat: session.nama,

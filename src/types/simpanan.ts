@@ -16,6 +16,18 @@ export interface Simpanan {
     tanggalBuat: string | null;
     userUbah: string | null;
     tanggalUbah: string | null;
+    idRutin?: number | null; // baris bulanan dari setoran rutin
+}
+
+// setoran rutin 1 anggota pada 1 bulan (berlanjut otomatis tiap bulan sampai dihapus)
+export interface SimpananRutin extends Simpanan {
+    rutinMulai: string; // YYYY-MM
+}
+
+export interface BulanSimpananRutin {
+    bulan: string; // YYYY-MM
+    data: SimpananRutin[];
+    aktif: { kdPelanggan: string; jenis: JenisSimpanan }[]; // yang rutinnya masih berjalan
 }
 
 // saldo per anggota (setor - tarik)
@@ -35,6 +47,8 @@ export interface SimpananPayload {
     tipe: TipeSimpanan;
     keterangan: string;
     items: { kdPelanggan: string; nama: string; jumlah: number }[];
+    // setoran rutin tiap bulan (tanggal & tipe tidak dipakai, jumlah = per bulan)
+    rutin?: { mulaiBulan: string }; // YYYY-MM
 }
 
 export interface UbahSimpananPayload {

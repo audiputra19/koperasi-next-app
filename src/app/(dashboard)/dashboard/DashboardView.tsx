@@ -148,7 +148,7 @@ export default function DashboardView({
                 {judul}
                 <span className="rounded-full bg-base-content/5 px-2.5 py-0.5 text-xs">{teksItem(total)}</span>
             </div>
-            {total === 0 ? kosong(teksKosong) : <div className={cn("max-h-[236px] divide-y divide-base-300/60 overflow-y-auto pr-2", koperasi && boleh.prosesPinjaman && "xl:max-h-[340px]")}>{isi}</div>}
+            {total === 0 ? kosong(teksKosong) : <div className={cn("max-h-[236px] divide-y divide-base-300/60 overflow-y-auto pr-2", koperasi && boleh.prosesPinjaman && "xl:max-h-[450px]")}>{isi}</div>}
         </div>
     );
     const barisBarang = (kunci: string, nama: string, ket: string, nilai: string, ketNilai: string) => (
@@ -222,7 +222,7 @@ export default function DashboardView({
                         {judulKartu(<ClipboardCheck size={20} />, "Perlu Tindakan")}
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
                             {koperasi && boleh.prosesPinjaman && (
-                                <Suspense fallback={<div className="skeleton h-14 rounded-2xl" />}><TindakanPinjaman koperasi={koperasi} /></Suspense>
+                                <Suspense fallback={[1, 2, 3].map((i) => <div key={i} className="skeleton h-14 rounded-2xl" />)}><TindakanPinjaman koperasi={koperasi} menu={boleh.menu} /></Suspense>
                             )}
                             {tindakan.map((t) => (
                                 <BarisTindakan key={t.judul} judul={t.judul} nilai={t.nilai.toLocaleString("id-ID")} ket={t.ket} icon={t.icon} path={t.path} aktif={t.nilai > 0} />

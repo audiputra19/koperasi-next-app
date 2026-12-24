@@ -42,7 +42,7 @@ export default function DaftarSimpananTable({ dataAwal, tglDari, tglSampai, onUb
     const hapus = async (s: Simpanan) => {
         const ya = await konfirmasi({
             judul: "Hapus Simpanan",
-            pesan: `${s.tipe === "tarik" ? "Penarikan" : "Setoran"} ${NAMA_JENIS_SIMPANAN[s.jenis]} ${s.nama || s.kdPelanggan} sebesar Rp ${s.jumlah.toLocaleString("id-ID")} (${s.noSimpanan}) akan dihapus.`,
+            pesan: s.idRutin ? `Setoran rutin ${NAMA_JENIS_SIMPANAN[s.jenis]} ${s.nama || s.kdPelanggan} dihapus mulai bulan ${moment(s.tanggal).tz("Asia/Jakarta").format("MM/YYYY")} dan bulan-bulan sesudahnya.` : `${s.tipe === "tarik" ? "Penarikan" : "Setoran"} ${NAMA_JENIS_SIMPANAN[s.jenis]} ${s.nama || s.kdPelanggan} sebesar Rp ${s.jumlah.toLocaleString("id-ID")} (${s.noSimpanan}) akan dihapus.`,
             teksYa: "Hapus",
             teksBatal: "Batal",
             bahaya: true,

@@ -1,9 +1,11 @@
 'use client';
 
 import { NAMA_JENIS_SIMPANAN } from "@/src/components/simpanan/DaftarSimpananTable";
+import { namaBulanRutin } from "@/src/components/simpanan/DaftarSimpananRutinTable";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { ubahSimpanan } from "@/src/features/simpanan/action";
+import { cn } from "@/src/lib/cn";
 import { Simpanan } from "@/src/types/simpanan";
 import { Save } from "lucide-react";
 import moment from "moment-timezone";
@@ -25,6 +27,8 @@ export default function FormUbahSimpanan({ data, onSuccess }: FormUbahSimpananPr
     const [tanggal, setTanggal] = useState(moment(data.tanggal).tz("Asia/Jakarta").format("YYYY-MM-DD"));
     const [jumlah, setJumlah] = useState(data.jumlah.toLocaleString("id-ID"));
     const [keterangan, setKeterangan] = useState(data.keterangan);
+    // setoran rutin: hanya nominal, berlaku untuk bulan itu dan seterusnya
+    const rutin = data.idRutin ? namaBulanRutin(moment(data.tanggal).tz("Asia/Jakarta").format("YYYY-MM")) : "";
     const [proses, setProses] = useState(false);
     const prosesRef = useRef(false);
 
@@ -66,24 +70,26 @@ export default function FormUbahSimpanan({ data, onSuccess }: FormUbahSimpananPr
                     <p className="font-semibold">{data.tipe === "tarik" ? "Tarik" : "Setor"} {NAMA_JENIS_SIMPANAN[data.jenis] ?? data.jenis}</p>
                 </div>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
+            <div className={cn("grid grid-cols-1 gap-3", !rutin && "sm:grid-cols-2")}>
+                {!rutin && <div>
                     <label className="mb-1.5 block text-sm font-medium">Tanggal</label>
                     <input type="date" value={tanggal} onChange={(e) => setTanggal(e.target.value)} className="input h-11 w-full rounded-xl" />
-                </div>
+                </div>}
                 <div>
-                    <label className="mb-1.5 block text-sm font-medium">Jumlah</label>
+                    <label className="mb-1.5 block text-sm font-medium">{rutin ? "Setoran per bulan" : "Jumlah"}</label>
                     <div className="relative">
                         <span className="pointer-events-none absolute z-10 left-3.5 top-1/2 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
                         <input inputMode="numeric" value={jumlah} onChange={(e) => setJumlah(formatInput(e.target.value))} className="input h-11 w-full rounded-xl pl-10 text-right" />
                     </div>
                 </div>
             </div>
-            <div>
+            {!rutin && <div>
                 <label className="mb-1.5 block text-sm font-medium">Keterangan</label>
                 <input maxLength={255} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} className="input h-11 w-full rounded-xl" />
-            </div>
-            <p className="text-xs text-base-content/50">Anggota, jenis, atau setor/tarik yang salah: hapus transaksinya lalu input ulang.</p>
+            </div>}
+            <p className="text-xs text-base-content/50">
+                {rutin ? `Berlaku mulai ${rutin} dan bulan-bulan sesudahnya. Bulan sebelumnya tidak berubah.` : "Anggota, jenis, atau setor/tarik yang salah: hapus transaksinya lalu input ulang."}
+            </p>
 
             <div className="sticky -bottom-5 z-20 -mx-5 -mb-5 flex gap-2 border-t border-base-300 bg-base-100 px-5 py-4">
                 <Button type="button" variant="primary" className="h-11 flex-1 gap-2 rounded-xl" isLoading={proses} disabled={proses} onClick={simpan}>

@@ -54,7 +54,9 @@ export default async function RingkasanPage() {
 
     // ===== simpanan =====
     const saldoSimpanan = (Array.isArray(saldoList) ? saldoList : []).find((x) => x.kdPelanggan === kode) ?? null;
-    const riwayatSimpanan = (Array.isArray(riwayatSimpananList) ? riwayatSimpananList : []).slice(0, 5);
+    // setoran rutin yang bulannya belum tiba tidak ditampilkan
+    const akhirHariIni = moment().tz(TZ).endOf("day");
+    const riwayatSimpanan = (Array.isArray(riwayatSimpananList) ? riwayatSimpananList : []).filter((x) => !moment(x.tanggal).isAfter(akhirHariIni)).slice(0, 5);
     const NAMA_JENIS_SIMPANAN: Record<string, string> = { pokok: "Pokok", wajib: "Wajib", sukarela: "Sukarela" };
     // simpanan wajib bulanan (Pengaturan) untuk anggota koperasi / yang sudah punya simpanan
     const wajibBulanan = Number(pengaturan.data.simpananWajibBulanan) || 0;

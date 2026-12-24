@@ -5,7 +5,7 @@ import { Autocomplete } from "@/src/components/ui/AutoComplete";
 import { Button } from "@/src/components/ui/Button";
 import { useToast } from "@/src/context/ToastContext";
 import { ajukanPinjaman, editPinjaman, prosesKasbonMassal } from "@/src/features/pinjaman/action";
-import { ikutDicetak, INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman } from "@/src/features/pinjaman/simulasi";
+import { ikutDicetak, INFO_JENIS, formatRupiah, hariKasbonTerakhir, hitungSimulasi, pinjamanBerjalan, progresPinjaman, statusTampil } from "@/src/features/pinjaman/simulasi";
 import { DataKaryawan, JenisPinjaman, Pinjaman } from "@/src/types/pinjaman";
 import { Calculator, CalendarCheck, CalendarClock, CheckCircle2, CircleAlert, FileText, HeartHandshake, Layers, Lock, Wallet, HandCoins, Printer, Save, Send, ShoppingBag, SquarePen, X } from "lucide-react";
 import moment from "moment-timezone";
@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/src/lib/cn";
 import { useMemo, useRef, useState } from "react";
+import DaftarPinjamanBerjalanTable from "./DaftarPinjamanBerjalanTable";
 import DaftarPinjamanTable from "./DaftarPinjamanTable";
 import DetailPinjaman from "./DetailPinjaman";
 import TabelSimulasi from "./TabelSimulasi";
@@ -52,6 +53,9 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const [divisi, setDivisi] = useState(dataPayroll.divisi || dataTerakhir.divisi);
     const [tahunMasuk, setTahunMasuk] = useState(dataPayroll.tahunMasuk || dataTerakhir.tahunMasuk);
     const [jumlah, setJumlah] = useState(0);
+    // kredit barang & sukarela: tampilan pinjaman yang masih diangsur
+    const [tab, setTab] = useState<"pengajuan" | "berjalan">("pengajuan");
+    const daftarBerjalan = useMemo(() => daftarPinjaman.filter((p) => statusTampil(p).kunci === "disetujui"), [daftarPinjaman]);
     // kasbon selalu 1x angsuran
     const lamaTetap = info.maksLama === 1 ? 1 : 0;
     const [lamaAngsuran, setLamaAngsuran] = useState(lamaTetap);
@@ -324,7 +328,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             {/* judul */}
             <div className="overflow-hidden rounded-2xl border border-base-300 bg-base-100 shadow-sm">
                 <div className="h-1.5 bg-linear-to-r from-primary to-blue-400" />
-                <div className="flex items-center gap-4 p-4 sm:p-5">
+                <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex min-w-0 items-center gap-4">
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25">
                         {jenis === "kredit_barang" ? <ShoppingBag size={24} />
                             : jenis === "kasbon" ? <Wallet size={24} />
@@ -336,8 +341,36 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         <p className="text-sm text-base-content/60">{info.keteranganBunga}</p>
                     </div>
                 </div>
+                {!info.mingguan && (
+                    <div role="tablist" className="flex w-full min-w-0 gap-1 rounded-xl bg-base-200 p-1 sm:w-fit sm:shrink-0">
+                        {([["pengajuan", "Pengajuan"], ["berjalan", `Berjalan (${daftarBerjalan.length})`]] as const).map(([v, judul]) => (
+                            <button
+                                key={v}
+                                type="button"
+                                role="tab"
+                                aria-selected={tab === v}
+                                onClick={() => setTab(v)}
+                                className={cn(
+                                    "flex-1 cursor-pointer whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold transition-colors sm:flex-none",
+                                    tab === v
+                                        ? "bg-linear-to-r from-primary to-blue-400 text-primary-content shadow-md shadow-primary/25"
+                                        : "text-base-content/60 hover:bg-base-100 hover:text-base-content"
+                                )}
+                            >
+                                {judul}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                </div>
             </div>
 
+            {tab === "berjalan" && (
+                <DaftarPinjamanBerjalanTable jenis={jenis} dataAwal={daftarBerjalan} isPetugas={isPetugas} onPilih={setDipilih} />
+            )}
+
+            {/* disembunyikan (bukan dilepas) supaya isian formulir tidak hilang saat pindah tab */}
+            <div className={tab === "berjalan" ? "hidden" : "contents"}>
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                 {/* formulir (format sama dengan formulir pinjaman dana kertas) */}
                 <form
@@ -691,6 +724,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                     onPeriode={setPeriode}
                     tombolCetak={accMassal ? tombolCetak : undefined}
                 />
+            </div>
             </div>
 
             <Modal
