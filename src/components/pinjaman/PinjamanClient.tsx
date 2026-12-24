@@ -70,6 +70,8 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
     const pemohon = sedangEdit ? { kode: String(sedangEdit.kdPelanggan), nama: sedangEdit.nama } : bolehKelola ? anggota : { kode, nama };
     const sendiri = pemohon?.kode === kode;
     const kodePemohon = pemohon?.kode;
+    // edit kasbon oleh petugas: nominal bebas (pengajuan baru tetap maksimal sesuai jenis)
+    const nominalBebas = bolehKelola && !!sedangEdit;
     // batas yang bisa diajukan sendiri tanpa petugas (nominal dari petugas boleh dipertahankan saat diedit)
     const batasSendiri = info.mingguan && !bolehKelola && batasKasbon > 0 && batasKasbon < info.maksJumlah ? batasKasbon : 0;
     const lewatBatas = batasSendiri > 0 && jumlah > Math.max(batasSendiri, sedangEdit?.jumlah ?? 0);
@@ -247,7 +249,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
             showToast("Isi jumlah pinjaman dan lama angsuran untuk melihat simulasi.", "error");
             return;
         }
-        if (jumlah > info.maksJumlah) {
+        if (!nominalBebas && jumlah > Math.max(info.maksJumlah, info.mingguan ? sedangEdit?.jumlah ?? 0 : 0)) {
             showToast(`Maksimal ${info.nama} ${formatRupiah(info.maksJumlah)}.`, "error");
             return;
         }
@@ -500,7 +502,7 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                         )}
                         <div className={cn("grid grid-cols-1 gap-3", !lamaTetap && "sm:grid-cols-2")}>
                             <div>
-                                <label className={labelClass}>Sebesar <span className="font-normal text-base-content/50">(maks. {formatRupiah(batasSendiri || info.maksJumlah)})</span></label>
+                                <label className={labelClass}>Sebesar <span className="font-normal text-base-content/50">{nominalBebas ? "(bebas)" : `(maks. ${formatRupiah(batasSendiri || info.maksJumlah)})`}</span></label>
                                 <div className="relative">
                                     <span className="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-sm text-base-content/50">Rp</span>
                                     <input
@@ -512,6 +514,9 @@ export default function PinjamanClient({ jenis, nama, kode, isPetugas, daftarPin
                                         required
                                     />
                                 </div>
+                                {nominalBebas && jumlah > info.maksJumlah && (
+                                    <p className="mt-1.5 text-xs font-semibold text-primary">Melebihi maksimal kasbon {formatRupiah(info.maksJumlah)}, pastikan nominalnya benar.</p>
+                                )}
                                 {batasSendiri > 0 && (
                                     <p className={cn("mt-1.5 text-xs", lewatBatas ? "font-semibold text-error" : "text-base-content/60")}>
                                         Kasbon di atas {formatRupiah(batasSendiri)} silakan hubungi petugas koperasi.

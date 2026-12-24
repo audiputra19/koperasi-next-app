@@ -39,13 +39,14 @@ async function kirimPinjaman(endpoint: string, body: unknown, pesanGagal: string
     }
 }
 
-function cekPayload(payload: PinjamanPayload): string | null {
+// edit kasbon: batas nominal dicek backend (petugas dengan izin kasbon.kelola bebas mengubah nominal)
+function cekPayload(payload: PinjamanPayload, edit = false): string | null {
     const info = INFO_JENIS[payload.jenis];
     if (!info) return "Jenis pinjaman tidak valid.";
     const jumlah = Math.round(Number(payload.jumlah));
     const lamaAngsuran = Number(payload.lamaAngsuran);
     if (!Number.isFinite(jumlah) || jumlah <= 0) return "Jumlah pinjaman wajib diisi.";
-    if (jumlah > info.maksJumlah) return `Maksimal ${info.nama} Rp ${info.maksJumlah.toLocaleString("id-ID")}.`;
+    if (jumlah > info.maksJumlah && !(edit && info.mingguan)) return `Maksimal ${info.nama} Rp ${info.maksJumlah.toLocaleString("id-ID")}.`;
     if (!Number.isInteger(lamaAngsuran) || lamaAngsuran < 1 || lamaAngsuran > info.maksLama) {
         return `Lama angsuran 1 - ${info.maksLama} bulan.`;
     }
@@ -91,7 +92,7 @@ export async function editPinjaman(idPinjaman: number, payload: PinjamanPayload)
     if (!session) {
         return { error: "Sesi habis, silakan login ulang." };
     }
-    const salah = cekPayload(payload);
+    const salah = cekPayload(payload, true);
     if (salah) return { error: salah };
 
     return kirimPinjaman("/update-pinjaman", {
