@@ -17,7 +17,7 @@ export const ringkas = (n: number) => {
 };
 
 // min-w-0: kartu tidak ikut melebar mengikuti isi (HP tidak scroll ke samping)
-export const kartu = "min-w-0 rounded-[20px] bg-base-100";
+export const kartu = "min-w-0 rounded-2xl border border-base-300 bg-base-100 shadow-sm";
 
 export const kotakIkon = (ikon: ReactNode) => (
     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">{ikon}</span>

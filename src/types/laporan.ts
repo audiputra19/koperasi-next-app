@@ -26,7 +26,8 @@ export interface BarisRekapTagihan {
     karyawan: boolean; // false = pelanggan umum (PT, BP, dll), dihitung terpisah
     bon: number; // belanja kredit periode tanggal reset
     pulsa: number;
-    kasbon: number; // angsuran kasbon + pinjaman sukarela bulan itu
+    kasbon: number; // angsuran kasbon bulan itu
+    pinjamanSukarela: number; // angsuran pinjaman sukarela bulan itu
     kbPokok: number; // kredit barang: angsuran pokok
     kbBagiHasil: number;
     kbAngsuran: number; // pokok + bagi hasil

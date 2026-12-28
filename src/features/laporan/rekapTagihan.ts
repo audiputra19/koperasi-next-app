@@ -56,7 +56,7 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
             const p = infoPelanggan.get(kode);
             b = {
                 kode, nama: p?.nama || nama || kode, karyawan: p ? p.sumber !== "umum" : karyawan ?? true,
-                bon: 0, pulsa: 0, kasbon: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, kbSisa: 0, titipan: {}, totalPiutang: 0, sukarela: 0, wajib: 0, net: 0,
+                bon: 0, pulsa: 0, kasbon: 0, pinjamanSukarela: 0, kbPokok: 0, kbBagiHasil: 0, kbAngsuran: 0, kbSisa: 0, titipan: {}, totalPiutang: 0, sukarela: 0, wajib: 0, net: 0,
             };
             peta.set(kode, b);
         }
@@ -94,7 +94,7 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
         b.titipan[x.keterangan] = (b.titipan[x.keterangan] ?? 0) + Number(x.jumlah || 0);
     }
 
-    // angsuran pinjaman disetujui yang jatuh di bulan ini (kasbon & sukarela digabung seperti format Excel)
+    // angsuran pinjaman disetujui yang jatuh di bulan ini
     for (const p of Array.isArray(pinjamanList) ? pinjamanList : []) {
         if (p.status !== "disetujui" || !p.tanggalProses) continue;
         const ke = bulanAwal.diff(bulanPertamaAngsuran(p.tanggalProses), "months") + 1;
@@ -107,6 +107,8 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
             b.kbBagiHasil += jadwal.bunga;
             b.kbAngsuran += jadwal.angsuran;
             b.kbSisa += p.lamaAngsuran - ke;
+        } else if (p.jenis === "sukarela") {
+            b.pinjamanSukarela += jadwal.angsuran;
         } else {
             b.kasbon += jadwal.angsuran;
         }
@@ -116,7 +118,7 @@ export async function hitungRekapTagihan(bulan: string, pengaturan: Pengaturan, 
         .filter((b) => !kdPelanggan || b.kode === kdPelanggan)
         .map((b) => {
             const totalTitipan = Object.values(b.titipan).reduce((s, n) => s + n, 0);
-            const totalPiutang = b.bon + b.pulsa + b.kasbon + b.kbAngsuran + totalTitipan;
+            const totalPiutang = b.bon + b.pulsa + b.kasbon + b.pinjamanSukarela + b.kbAngsuran + totalTitipan;
             return { ...b, totalPiutang, net: totalPiutang + b.sukarela + b.wajib };
         })
         .filter((b) => b.net > 0)

@@ -136,7 +136,7 @@ export async function GrafikKoperasi({ koperasi, boleh }: Props) {
     const potongan = [
         kolom("Belanja Kredit", (b) => b.bon),
         kolom("Kredit Barang", (b) => b.kbAngsuran),
-        kolom("Kasbon & Pinjaman Sukarela", (b) => b.kasbon),
+        kolom("Kasbon & Pinjaman Sukarela", (b) => b.kasbon + b.pinjamanSukarela),
         kolom("Tagihan Pulsa", (b) => b.pulsa),
         kolom("Titipan Dana", (b) => Object.values(b.titipan).reduce((s, n) => s + n, 0)),
         kolom("Simpanan Wajib & Sukarela", (b) => b.wajib + b.sukarela),

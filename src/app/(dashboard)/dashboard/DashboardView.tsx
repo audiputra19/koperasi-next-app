@@ -166,14 +166,14 @@ export default function DashboardView({
     const ketBarang = (barcode: string, rak: string) => [barcode, rak && `Rak ${rak}`].filter(Boolean).join(" · ");
 
     return (
-        <main className="flex w-full grow justify-center bg-base-content/[.04] p-4 sm:p-5">
+        <main className="flex w-full grow justify-center p-4 sm:p-5">
             <div className="flex w-full min-w-0 max-w-[1440px] flex-col gap-4 sm:gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0">
                         <h1 className="break-words text-lg font-semibold leading-tight tracking-tight sm:text-xl">{salam}{namaPendek && `, ${namaPendek}`}</h1>
                         <p className="mt-0.5 text-xs text-base-content/60 sm:text-sm">Pantau penjualan, stok, dan keuangan koperasi hari ini.</p>
                     </div>
-                    <span className="flex shrink-0 items-center gap-2 rounded-full bg-base-100 px-3.5 py-2 text-xs font-medium">
+                    <span className="flex shrink-0 items-center gap-2 rounded-full border border-base-300 bg-base-100 px-3.5 py-2 text-xs font-medium shadow-sm">
                         <CalendarDays size={16} className="text-primary" />
                         {NAMA_HARI[sekarang.day()]}, {sekarang.date()} {NAMA_BULAN[sekarang.month()]} {sekarang.year()}
                     </span>

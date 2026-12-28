@@ -51,7 +51,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
     const karyawan = data.baris.filter((b) => b.karyawan);
     const umum = data.baris.filter((b) => !b.karyawan);
     const total = jumlahRekapTagihan(data.baris, kolomTitipan);
-    const jumlahKolom = 12 + kolomTitipan.length;
+    const jumlahKolom = 13 + kolomTitipan.length;
     const hariIni = moment().tz("Asia/Jakarta");
 
     const sel = "border border-black px-1 py-0.5";
@@ -63,6 +63,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
             <td className={`${sel} text-right`}>{angka(b.bon)}</td>
             <td className={`${sel} text-right`}>{angka(b.pulsa)}</td>
             <td className={`${sel} text-right`}>{angka(b.kasbon)}</td>
+            <td className={`${sel} text-right`}>{angka(b.pinjamanSukarela)}</td>
             <td className={`${sel} text-right`}>{angka(b.kbAngsuran)}</td>
             <td className={`${sel} text-center`}>{b.kbAngsuran ? b.kbSisa : "-"}</td>
             {kolomTitipan.map((k) => (
@@ -82,6 +83,7 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                 <td className={`${sel} text-right`}>{angka(t.bon)}</td>
                 <td className={`${sel} text-right`}>{angka(t.pulsa)}</td>
                 <td className={`${sel} text-right`}>{angka(t.kasbon)}</td>
+                <td className={`${sel} text-right`}>{angka(t.pinjamanSukarela)}</td>
                 <td className={`${sel} text-right`}>{angka(t.kbAngsuran)}</td>
                 <td className={sel}></td>
                 {kolomTitipan.map((k) => (
@@ -108,7 +110,8 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
     const rekapJenis = [
         { nama: "Bon Belanja (kredit)", nilai: total.bon },
         { nama: "Tagihan Pulsa", nilai: total.pulsa },
-        { nama: "Kasbon & Pinjaman Sukarela", nilai: total.kasbon },
+        { nama: "Kasbon", nilai: total.kasbon },
+        { nama: "Pinjaman Sukarela", nilai: total.pinjamanSukarela },
         { nama: "Kredit Barang - Pokok", nilai: total.kbPokok },
         { nama: "Kredit Barang - Bagi Hasil", nilai: total.kbBagiHasil },
         ...kolomTitipan.map((k) => ({ nama: `Titipan ${k}`, nilai: total.titipan[k] })),
@@ -182,12 +185,12 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                                 <th rowSpan={2} className={`${sel} min-w-[150px] print:min-w-0`}>NAMA</th>
                                 <th rowSpan={2} className={sel}>Bon Belanja</th>
                                 <th rowSpan={2} className={sel}>Tagihan Pulsa</th>
-                                <th rowSpan={2} className={sel}>Kasbon &amp; Sukarela</th>
+                                <th rowSpan={2} className={sel}>Kasbon</th>
+                                <th rowSpan={2} className={sel}>Pinjaman<br />Sukarela</th>
                                 <th colSpan={2} className={sel}>Kredit Barang</th>
                                 {kolomTitipan.length > 0 && <th colSpan={kolomTitipan.length} className={sel}>Titipan Dana</th>}
                                 <th rowSpan={2} className={sel}>TOTAL PIUTANG</th>
-                                <th rowSpan={2} className={sel}>Simpanan Sukarela</th>
-                                <th rowSpan={2} className={sel}>Simpanan Wajib</th>
+                                <th colSpan={2} className={sel}>Simpanan</th>
                                 <th rowSpan={2} className={sel}>NET</th>
                             </tr>
                             <tr className="bg-gray-100">
@@ -196,6 +199,8 @@ export default function LaporanRekapTagihanClient({ pengaturan, data, autoPrint 
                                 {kolomTitipan.map((k) => (
                                     <th key={k} className={sel}>{k}</th>
                                 ))}
+                                <th className={sel}>Sukarela</th>
+                                <th className={sel}>Wajib</th>
                             </tr>
                         </thead>
                         <tbody>
